@@ -357,7 +357,7 @@ async function ordnerLesen(h){
   try{const pl=await h.getDirectoryHandle("planung");aufgaben=aufgabenLesen(await lies(await pl.getFileHandle("aufgaben.md")))}catch{}
   try{const pl=await h.getDirectoryHandle("planung");const t=await lies(await pl.getFileHandle("stundenplan.ics"));if(t&&!plan.events.length)planUebernehmen(t,"Datei planung/stundenplan.ics")}catch{}
   await kalDateienLesen(h);await namenSammeln(sdr,gruppen.map(g=>g.id));await verknLaden(sdr);
-  ordner={zustand:"an",gruppen,profil,hatAkten:!!lg,aufgaben};
+  ordner={zustand:"an",gruppen,profil,hatAkten:!!lg,aufgaben,nurAkten:!prof&&!werk};   // nurAkten: verbunden ist vermutlich der Schülerdaten-Ordner statt des Datenordners
   renderWoche();if(!$("#kal-sec").hidden)renderKalender();
   if(window.saNachLesen)window.saNachLesen().catch(e=>console.warn(e));   // umzug.js: Einstellungen mitnehmen, Kürzellisten für den Helfer
 }
@@ -1458,9 +1458,9 @@ function einrPunkte(){
       hilfe:kannOrdner?"Dieser Browser kann den Datenordner lesen.":"Öffne diese Seite in Microsoft Edge oder Google Chrome. Firefox und Safari können den Datenordner nicht lesen."},
     {id:"dateien",pflicht:true,ok:!fehlt.length,titel:"Werkzeug-Dateien der Startseite",
       hilfe:fehlt.length?"Fehlt: "+fehlt.join(", ")+". Die Seite muss im Datenordner liegen, daneben der Ordner werkzeuge/startseite/. Liegt der Ordner in einem Cloud-Speicher (z. B. OneDrive), warte, bis alles synchronisiert ist.":"kacheln.js und meine-einstellungen.js gefunden."},
-    {id:"ordner",pflicht:true,ok:ordner.zustand==="an",titel:"Datenordner verbunden",
-      hilfe:ordner.zustand==="an"?"Akten, Aufgaben und Kürzellisten werden gelesen.":ordner.zustand==="erlauben"?"Der Browser fragt nach dem Zugriff, bitte erlauben.":DATENORDNER_HILFE()+" Das ist auf jedem PC und in jedem Browser einmal nötig.",
-      knopf:ordner.zustand==="an"||!kannOrdner?null:["Datenordner verbinden",()=>ordner.zustand==="erlauben"?ordnerStart(true):ordnerVerbinden()]},
+    {id:"ordner",pflicht:true,ok:ordner.zustand==="an"&&!ordner.nurAkten,titel:"Datenordner verbunden",
+      hilfe:ordner.zustand==="an"&&ordner.nurAkten?"Verbunden ist ein Ordner ohne profil/ und werkzeuge/, vermutlich der Schülerdaten-Ordner. "+DATENORDNER_HILFE():ordner.zustand==="an"?"Akten, Aufgaben und Kürzellisten werden gelesen.":ordner.zustand==="erlauben"?"Der Browser fragt nach dem Zugriff, bitte erlauben.":DATENORDNER_HILFE()+" Das ist auf jedem PC und in jedem Browser einmal nötig.",
+      knopf:!kannOrdner?null:ordner.zustand==="an"?(ordner.nurAkten?["Anderen Datenordner wählen",ordnerVerbinden]:null):["Datenordner verbinden",()=>ordner.zustand==="erlauben"?ordnerStart(true):ordnerVerbinden()]},
     ...(sdExtern()?[{id:"schuelerdaten",pflicht:true,ok:sdZustand==="an",titel:"Schülerdaten-Ordner verbunden",
       hilfe:sdZustand==="an"?`Akten und Kürzellisten werden aus ${sdPfad("")} gelesen.`:sdDav()?(sdZustand==="helfer"?"Braucht den Schulassistenz-Helfer ab Version 0.4 (unten).":sdZustand==="anmelden"?"Einmal je Browser-Sitzung bei IServ anmelden, dann „Erneut versuchen“.":"IServ nicht erreichbar"+(davFehler?": "+davFehler:"")+"."):`Akten und Kürzellisten liegen in ${E.schuelerdaten}. Zu Hause muss dafür das IServ-Laufwerk im Explorer verbunden sein (Anleitung der Startseite, Abschnitt „Schülerdaten auf IServ“).`,
       knopf:sdZustand==="an"||ordner.zustand!=="an"?null:sdDav()?[sdZustand==="anmelden"?"Bei IServ anmelden":"Erneut versuchen",()=>sdZustand==="anmelden"?sdVerbinden():sdOeffnen()]:[sdZustand==="erlauben"?"Schülerdaten öffnen":"Schülerdaten-Ordner verbinden",()=>sdZustand==="erlauben"?sdOeffnen():sdVerbinden()]}]:[]),
