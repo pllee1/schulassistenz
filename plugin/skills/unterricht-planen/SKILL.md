@@ -210,6 +210,8 @@ Jede Methode wird aus ihrer **Funktion** abgeleitet – aus dem Methodenpool ode
   2. **Zeichentabelle:** je Symbol eine Zeile: Zeichen · Bedeutung · Einheit (auch Δ, Faktoren wie ½ und Konstanten mit Wert).
   3. **Beispielrechnung:** mit anderen Zahlen als in der Aufgabe, in nummerierten Schritten; jeder Schritt mit kurzer Überschrift und einer Rechenzeile mit Einheiten bis zum Ergebnis.
   Größen mit festem Wert, die im Aufgabentext vorkommen, werden dort in Worten erklärt (z. B. „Das molare Volumen eines Gases (Volumen pro Stoffmenge) beträgt bei 20 °C: V<sub>m</sub> = 24 ml/mmol.“), nie nur als Kürzel. In Chemie stehen Reaktionsgleichungen in einer eigenen, zentrierten Zeile mit den Teilchennamen klein darunter.
+  - **Hilfekarte zum Rechenweg:** Zusätzlich zum Kasten erklärt eine gestufte Hilfekarte (an der Aufgabe verwiesen, siehe oben) den Rechenweg genauer: Gegeben/Gesucht → Formel → ggf. umstellen → einsetzen mit Einheiten → Ergebnis mit Antwortsatz, zu jedem Schritt ein kurzer Kommentar, was und warum gerechnet wird. Ist das Finden des Rechenwegs selbst das Lernziel, bleibt die Beispielrechnung im Kasten knapp und die Hilfekarte trägt die Erklärung.
+  - **Kl. 1–4:** Rechenweg als Bild (Plättchen, Zahlenstrahl, Rechenhaus) mit Symbolen und wenigen Worten statt Zeichentabelle in Sätzen.
 - **Sprachbildung**: Satzanfänge/Formulierungshilfen für die fachtypischen Sprachhandlungen (erklären, begründen, vergleichen, beurteilen), Wortspeicher, Hilfen für Lernende mit Deutsch als Zweitsprache.
 - **Differenzierung**: gleiche Kernfrage, unterschiedliche Offenheit/Unterstützung; G/E, gA/eA oder sonderpädagogischer Förderbedarf ausweisen; Expertenaufgabe auf AFB III.
 - **Verbindliche Teilergebnisse und Rollen** aktivieren auch ruhige Lernende.

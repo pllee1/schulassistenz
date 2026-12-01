@@ -133,6 +133,8 @@ Fehlt in der Anfrage ein Dokument, nachfragen, welches Material umgesetzt werden
               f'<span style="padding:.4mm .8mm 0">{n}</span></span>')
   ```
 - **Reaktionsgleichung (Chemie):** zweizeilige Tabelle, zentriert; oben die Formeln (ca. 11 pt, halbfett, mit Aggregatzuständen), unten die Teilchennamen (ca. 7,4 pt, grau).
+- **Hilfekarte zum Rechenweg:** ergänzt den Kasten und erklärt den Rechenweg genauer (Hilfekarte nach Abschnitt 3, an der Aufgabe verwiesen): links die Rechenschritte Gegeben/Gesucht → Formel → Umstellen → Einsetzen mit Einheiten → Ergebnis mit Antwortsatz, rechts grau kursiv je ein kurzer Kommentar („Masse durch molare Masse teilen, g kürzt sich“). Andere Zahlen als in der Aufgabe. Lehrerblatt: Lösung im selben Schema.
+- **Kl. 1–4:** Rechenweg als Bild (Plättchen, Zahlenstrahl, Rechenhaus) mit Symbolen und wenigen Worten statt Zeichentabelle in Sätzen.
 - **Check:** jedes Symbol der Formelzeile steht in der Tabelle; Beispielzahlen ≠ Aufgabenzahlen; Ergebnis nachgerechnet; kein Seitenumbruch im Kasten.
 
 ## 4. Klassenarbeiten, Klausuren, Tests
