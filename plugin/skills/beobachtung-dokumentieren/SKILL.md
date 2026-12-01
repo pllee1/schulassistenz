@@ -9,7 +9,7 @@ Macht aus kurzen Notizen am Rechner eine belastbare Grundlage für mündliche No
 
 ## 0. Vorher
 
-- Profil über **schulprofil** lesen: Freigabe der Schulleitung, Datenordner, Kriterienraster (Vorlage der Schule), Stufen, Notenskala, Gewichtung mündlich.
+- Profil über **schulprofil** lesen: Freigabe der Schulleitung, Datenordner, Kriterienraster (Vorlage der Schule), Stufen, Notenskala, Gewichtung mündlich, Konferenzbeschlüsse (`bewertung.beschluesse`, passend nach Fach + Jahrgang): Skala der Gruppe (`skala`: Symbole, Noten oder Punkte, mit Prozentbedeutung der Symbole), was als mündliche/fachspezifische Leistung zählt (z. B. Protokolle, Tests, Präsentationen), Mindestzahl mündlicher Noten je Halbjahr (`muendlich_min_je_hj`).
 - Ist die Freigabe für Schülerdaten „offen“ oder „nicht erteilt“: nur mit ausgedachten Testkürzeln arbeiten, nichts in die lernstandsakte schreiben und das kurz sagen.
 - Nur Kürzel (z. B. K07, S12 oder Schüler-Code). Kommt ein Name vor, nicht übernehmen und nach dem Kürzel fragen.
 
@@ -106,7 +106,7 @@ Auf Wunsch, z. B. vor Zeugnissen, Konferenzen oder Elterngesprächen:
 
 - **Verlauf je Kind:** Einträge chronologisch, Häufung je Kategorie, Entwicklung (früher/jetzt), Stärken. Hat das Kind laut `lerngruppen/kuerzel-verknuepfung.md` weitere Kürzel, auf Wunsch die Beobachtungen aus diesen Lerngruppen daneben zeigen (je Lerngruppe getrennt): AV und SV dürfen fachübergreifend verglichen werden, MM nicht.
 - **Überblick je Klasse:** Tabelle Kürzel × Kategorie mit Anzahl und Tendenz; Kinder mit wenigen Beobachtungen markiert.
-- **Vorschlag mündliche Teilnote:** nur aus den MM-Einträgen der jeweiligen Lerngruppe (also des Fachs), nie aus verknüpften Akten anderer Fächer, nach der Skala des Profils, mit Begründung (Anzahl der Beobachtungen, Verteilung der Stufen, Entwicklung). Bei weniger als 5 Beobachtungen im Zeitraum deutliche Warnung „Datenlage dünn“. Immer als `Vorschlag` mit Status `offen`; die Note setzt die Lehrkraft.
+- **Vorschlag mündliche Teilnote:** nur aus den MM-Einträgen der jeweiligen Lerngruppe (also des Fachs), nie aus verknüpften Akten anderer Fächer, nach der Skala des Profils, mit Begründung (Anzahl der Beobachtungen, Verteilung der Stufen, Entwicklung). Bei weniger als 5 Beobachtungen im Zeitraum deutliche Warnung „Datenlage dünn“. Gibt ein Konferenzbeschluss eine Mindestzahl mündlicher/fachspezifischer Noten je Halbjahr vor (z. B. drei, gleich gewichtet), zeigen, wie viele schon vorliegen (Mitarbeitsnote, Tests, Protokolle, Referate) und welche fehlen; Symbole nach der Prozentbedeutung des Beschlusses lesen (z. B. ++ = Lernziele sicher erreicht). Immer als `Vorschlag` mit Status `offen`; die Note setzt die Lehrkraft.
 - **ASV-Formulierungsbausteine:** sachliche, stärkenorientierte Sätze passend zu den Kategorien und Stufen der Schule, mit `«Vorname»` als Platzhalter, für zeugnis-vorbereiten und lernentwicklung-dokumentieren.
 - **Export:** Excel (.xlsx) für die Notenliste (Kürzel, Anzahl, Vorschlag MM, ASV-Tendenz), mit leerem Blatt `Klassenliste` für Namen per Serienbrief nach lernstandsakte, Abschnitt 6.
 
