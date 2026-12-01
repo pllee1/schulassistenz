@@ -1,6 +1,6 @@
 ---
 name: "schulprofil"
-description: "Legt das Schulprofil der Lehrkraft an, liest es, passt hochgeladene Schulvorlagen (ILE-Bogen, Zeugnisformular, Briefkopf, Anträge) an und füllt sie als Word-Datei. Jeder schulassistenz-Skill fragt zuerst hier nach. Auch für die Datenschutz-Checkliste beim ersten Start."
+description: "Legt das Schulprofil der Lehrkraft an, liest es, passt hochgeladene Schulvorlagen (ILE-Bogen, Zeugnisformular, Briefkopf, Anträge) und Konferenzbeschlüsse zur Leistungsbewertung an und füllt sie als Word-Datei. Jeder schulassistenz-Skill fragt zuerst hier nach. Auch für die Datenschutz-Checkliste beim ersten Start."
 ---
 
 # Schulprofil
@@ -56,7 +56,7 @@ In kurzen Runden fragen, nie alles auf einmal. Was die Lehrkraft nicht weiß ode
 
 Runde 1, Rahmen: Bundesland, Schulform, Schulname (optional) und eigenes Kürzel, unterrichtete Fächer und Jahrgänge, Zielgruppen (z. B. Förderschwerpunkte, Bildungsgänge, DaZ, Niveaukurse), Lehrplan bzw. Kerncurriculum.
 
-Runde 2, Bewertung: Notenskala je Stufe, Notenschlüssel (Prozentgrenzen) je Fachgruppe, Rundungsregel, Gewichtung schriftlich zu mündlich, Operatorenliste, ob Klassenarbeiten mit Schüler-Code statt Namen geschrieben werden.
+Runde 2, Bewertung: Notenskala je Stufe, Notenschlüssel (Prozentgrenzen) je Fachgruppe, Rundungsregel, Gewichtung schriftlich zu mündlich, Operatorenliste, ob Klassenarbeiten mit Schüler-Code statt Namen geschrieben werden. Gibt es Beschlüsse der Fachkonferenzen zur Leistungsbewertung, darum bitten und nach Abschnitt 4c übernehmen.
 
 Runde 3, Vorlagen und Layout: „Hast du Vorlagen deiner Schule, die das Plugin füllen soll? Zum Beispiel Briefkopf, ILE-Bogen, Zeugnisformular, Förderplan, Protokollvorlage, Anträge an die Schulleitung.“ Jede hochgeladene Vorlage nach Abschnitt 4 verarbeiten. Dazu Logo, Schrift, Fachfarben, Sonderregeln (z. B. Grundschrift in der Primarstufe).
 
@@ -96,6 +96,7 @@ Fester Bestandteil von schulassistenz. Ab Helfer 0.9 wohnt die Startseite im Sch
 - Fehlt ein Wert, den die Aufgabe zwingend braucht (z. B. der Notenschlüssel für eine Klausur), einmal nachfragen und anbieten, ihn ins Profil zu übernehmen.
 - Fehlt ein Wert, der nur Komfort ist (z. B. Logo), neutralen Standard nehmen und das im Ergebnis kurz sagen.
 - Nie Werte erfinden, die nach Schule oder Bundesland unterschiedlich sind (Notengrenzen, Fristen, Formulare).
+- **Beschlüsse zuerst:** Für Bewertungsfragen (Notenschlüssel, Skala, Gewichtung, Anzahl und Dauer der Arbeiten, AFB, Operatoren, Jahresnote, Kurswechsel) zuerst `bewertung.beschluesse` prüfen. Passend ist ein Eintrag, wenn ein Fach aus `faecher` im Fach der Lerngruppe steckt (z. B. „Naturwissenschaften (WPK)“ enthält „Naturwissenschaften“), der Jahrgang in `jahrgaenge` liegt und, falls gesetzt, `kursart` zur Lerngruppe passt (Feld `kurs` in gruppe.md oder im Fach, z. B. WPK). Treffen mehrere zu, ergänzen sie sich; der Eintrag mit `kursart` gewinnt bei gleichen Feldern. Was ein Beschluss nicht regelt, kommt aus den allgemeinen Werten unter `bewertung`. Im Ergebnis kurz nennen, nach welchem Beschluss gerechnet wurde (z. B. „Notenschlüssel nach Beschluss der Fachkonferenz NaWi, Jg. 9–10“). Für Wortlaut und Details die Datei unter `datei` lesen.
 
 ## 4. Vorlage adaptieren
 
@@ -160,7 +161,17 @@ Auslöser: „Schau dir den Fachgruppenordner an“, „Lies unseren SAP Chemie�
 1. **Überblick:** Die freigegebenen Gruppenordner durchsehen (Ordner- und Dateinamen, höchstens drei Ebenen, nichts öffnen) oder `materiallager/bestand-schulserver.csv` lesen, wenn die Startseite sie angelegt hat. Kurze Übersicht je Ordner: was dort liegt (Arbeitspläne, Vorlagen, Formulare, Material nach Jahrgängen, Protokolle), was davon für die Lehrkraft nützlich ist, was Schülerdaten enthalten könnte (nicht öffnen).
 2. **Vorschlag:** Welche Ordner kommen nach `ablage.schulserver_ordner`, welche Dokumente werden Vorlagen (Abschnitt 4) oder Arbeitspläne (Schritt 3), welches Material gehört ins Register des **materiallager**. Erst nach Bestätigung eintragen.
 3. **Schuleigener Arbeitsplan (SAP):** Datei lesen und als `profil/vorlagen/sap-<fach>.md` zusammenfassen: je Jahrgang bzw. Halbjahr die Themen bzw. Einheiten in Reihenfolge, Stundenansatz, verbindliche Kompetenzen, Methoden- und Medienbezüge, Experimente, Leistungsnachweise (Anzahl, Art), Fachgruppenabsprachen (z. B. Bewertung, Operatoren). Wortlaut verbindlicher Vorgaben übernehmen, nichts ergänzen; Unklares mit „[im SAP prüfen]“ markieren. Im Kopf `original` (Pfad auf dem Schulserver) und `stand`. **unterricht-planen**, **einheit-planen** und **pruefung-entwerfen** lesen diese Zusammenfassung; das Original nur, wenn Details fehlen.
-4. **Fachgruppenabsprachen** (Notenschlüssel, Gewichtung, Operatorenliste) aus dem Ordner als Vorschlag für Runde 2 nutzen, nie stillschweigend überschreiben.
+4. **Fachgruppenabsprachen** (Notenschlüssel, Gewichtung, Operatorenliste) aus dem Ordner als Vorschlag für Runde 2 nutzen, nie stillschweigend überschreiben; Konferenzbeschlüsse nach Abschnitt 4c übernehmen.
+
+## 4c. Beschlüsse der Konferenzen übernehmen
+
+Auslöser: Die Lehrkraft lädt Beschlüsse einer Fach-, Fachbereichs- oder Gesamtkonferenz hoch (Leistungsbewertung, Notenschlüssel, Klassenarbeiten, Kurseinstufung), oder Abschnitt 4b findet sie im Gruppenordner.
+
+1. **Lesen und gliedern:** je Fach(gruppe) und Jahrgangsbereich die Regeln herausziehen: Skala (Symbole, Noten, Punkte) mit Prozentgrenzen, Gewichtung mündlich/fachspezifisch zu schriftlich (feste Zahl oder Rahmen), Anzahl der Klassenarbeiten bzw. Klausuren und der mündlichen Noten je Halbjahr, Dauer, AFB-Schwerpunkt, Operatorenliste, was als mündliche/fachspezifische Leistung zählt (z. B. Tests, Protokolle), Berechnung der Jahresnote, Kurswechsel- und Einstufungsgrenzen, Pflichtbemerkungen in Zeugnis oder LEB, Sonderregeln (Wahlpflichtkurse, Nachschreiben, Höchstzahl Klausuren je Tag/Woche).
+2. **Abgleich mit dem Profil:** Jede Abweichung zu den bisherigen Werten (vor allem Gewichtung und Notenschlüssel) der Lehrkraft als kurze Gegenüberstellung zeigen und fragen, was gilt, bevor etwas überschrieben wird. Werte, die nur für andere Fächer gelten, nicht auf alle Fächer übertragen.
+3. **Unklares markieren:** Widersprüche im Beschluss (z. B. sich überschneidende Prozentbereiche) nicht still auflösen: Lesart vorschlagen, mit `[prüfen]` kennzeichnen und nennen.
+4. **Ablegen:** Zusammenfassung mit Wortlaut der verbindlichen Sätze als `profil/vorlagen/beschluss-<fach>-<jahrgaenge>.md`, Original in `profil/vorlagen/original/`, Eintrag unter `vorlagen` (`art: beschluss`) und die rechenbaren Werte unter `bewertung.beschluesse` (Aufbau in Abschnitt 5). Ein Eintrag je Jahrgangsbereich mit gleichen Regeln; Sonderfälle wie Wahlpflichtkurse als eigener Eintrag mit `kursart`.
+5. **Bestätigen lassen,** dann speichern. Die Startseite (Notenübersicht, Live-Beobachtung) liest `bewertung.beschluesse` direkt.
 
 ## 5. Aufbau von profil.md
 
@@ -185,11 +196,32 @@ bewertung:
   notenschluessel_sek1: {1: 87, 2: 73, 3: 59, 4: 45, 5: 18}
   rundung: im Zweifel zugunsten der Schülerin / des Schülers
   schueler_code: {jahrgaenge: 5-10, format: "2 Buchstaben + 3 Ziffern, z. B. KV001"}
+  gewichtung: {muendlich_sonstige: 60, schriftlich: 40}   # Prozent, allgemein; Beschlüsse unten haben Vorrang
+  beschluesse:   # Konferenzbeschlüsse (Abschnitt 4c); gelten vor den allgemeinen Werten, passend nach Fach + Jahrgang (+ kursart)
+    - id: <z. B. nawi-9-10>
+      gremium: <z. B. Fachkonferenz Naturwissenschaften>
+      datei: vorlagen/beschluss-<fach>-<jahrgaenge>.md
+      faecher: [<Fach>, <weiteres Fach>]
+      jahrgaenge: <z. B. 9-10>
+      kursart: <optional, z. B. WPK>
+      skala: <sym | note | np>
+      symbole: {"++": 85, "+": 68, "o": 50, "-": 0}   # nur bei skala sym: Prozent ab
+      notenschluessel: {1: 89, 2: 76, 3: 63, 4: 50, 5: 25}   # Prozent ab; bei np: notenschluessel_np {15: 95, …}
+      gewichtung: {muendlich_fachspezifisch: 60, schriftlich: 40}   # oder gewichtung_rahmen: {schriftlich_min: 33, schriftlich_max: 50}
+      muendlich_min_je_hj: 3
+      klassenarbeiten_je_hj: 2   # Oberstufe: klausuren_je_hj
+      dauer_max_min: 90
+      afb: <z. B. Schwerpunkt II, I stärker als III>
+      operatoren: <z. B. verpflichtend, Liste in der Datei>
+      ganzjahr: halbjahre_50_50   # Jahresnote = Mittel der Halbjahresnoten (Kommazahlen, zwei Stellen)
+      kurswechsel: {e_nach_g_ab: 4.4, g_nach_e_bis: 2.3}
+      klausuren_max: {tag: 1, woche: 3}
 vorlagen:
   - {art: ile, datei: vorlagen/ile-bogen-5-6.felder.md}
   - {art: sap, fach: <Fach>, jahrgaenge: <z. B. 5-10>, datei: vorlagen/sap-<fach>.md, original: <Pfad auf dem Schulserver>}
   - {art: briefkopf, datei: vorlagen/<schule>-briefkopf.docx, beschreibung: vorlagen/<schule>-briefkopf.felder.md}
   - {art: antrag, anlass: unterschreitung, datei: vorlagen/<…>.docx, beschreibung: vorlagen/<…>.felder.md}
+  - {art: beschluss, gremium: <Fachkonferenz …>, faecher: <Fach>, jahrgaenge: <z. B. 5-10>, datei: vorlagen/beschluss-<fach>-<jahrgaenge>.md, original: vorlagen/original/<Datei>.pdf, stand: <Datum>}
 layout:
   standard: <Name des Layouts oder Verweis auf einen Layout-Skill>
 ablage:

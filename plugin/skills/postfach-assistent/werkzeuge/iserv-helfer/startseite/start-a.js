@@ -1754,7 +1754,9 @@ const SYM=[["MM","++","mm"],["MM","+","mm"],["MM","o","mm"],["MM","-","mm"],["AV
 /* Skala für mündliche Mitarbeit je Lerngruppe: Symbole, Noten 1–6 oder Notenpunkte 0–15 */
 const SKALEN={sym:{name:"Symbole",werte:["++","+","o","-","--"]},note:{name:"Noten 1–6",werte:["1","2","3","4","5","6"]},np:{name:"Punkte 0–15",werte:["15","14","13","12","11","10","9","8","7","6","5","4","3","2","1","0"]}};
 function skalaStandard(gid,gruppeText){const j=+(((gruppeText||"").match(/^jahrgang:\s*(\d+)/m)||[])[1]||(String(gid).match(/^(\d{1,2})/)||[])[1]||0);
-  const e=(E.live_skala||{})[gid];return e&&SKALEN[e]?e:j>=11?"np":j>=9?"note":"sym"}
+  const e=(E.live_skala||{})[gid];if(e&&SKALEN[e])return e;
+  const b=beschlussFuer(gruppeText,gid);if(b&&SKALEN[b.skala])return b.skala;
+  return j>=11?"np":j>=9?"note":"sym"}
 const mmText=(st,sk)=>sk==="symw"?`≈${SYMW[Math.round(parseFloat(String(st).replace(",",".")))]||"o"} (${st})`:sk==="note"?"N"+st:sk==="np"?st+"P":st;
 const notenWertText=(st,sk)=>sk==="np"?st+" NP":"Note "+st;
 const symText=(kat,st,sk,art)=>kat==="NO"?`${art||"Note"} ${sk==="np"?st+" P":st}`:kat==="A"?(st==="spät"?`zu spät ${sk} min`:st):kat==="N"?"Notiz":kat==="MM"?mmText(st,sk):kat==="!"||kat==="*"?kat:kat+st;
@@ -2075,8 +2077,34 @@ function notenAusAkte(text){
   }
   return r;
 }
-function gewichtung(){const t=(ordner.profil&&ordner.profil.text)||"";const m=t.match(/gewichtung:\s*\{([^}]*)\}/);let mu=50,sc=50;
-  if(m){const a=m[1].match(/m(ü|ue)ndlich[a-z_]*:\s*(\d+)/i),b=m[1].match(/schriftlich:\s*(\d+)/i);if(a)mu=+a[2];if(b)sc=+b[1]}return {mu,sc,ausProfil:!!m}}
+/* Konferenzbeschlüsse aus profil.md (bewertung.beschluesse, siehe Skill schulprofil 4c): Einträge „- id: …“ mit
+   einfachen Werten, [Listen] und {Zuordnungen}. Passend nach Fach + Jahrgang (+ kursart); mehrere ergänzen sich,
+   der Eintrag mit kursart gewinnt. */
+function beschlussWert(s){s=String(s).trim();const roh=x=>x.trim().replace(/^["'„]|["'“]$/g,"");const zahlOd=x=>/^-?\d+(?:[.,]\d+)?$/.test(x)?+x.replace(",","."):x;
+  if(/^\{.*\}$/.test(s)){const o={};s.slice(1,-1).split(",").forEach(p=>{const m=p.match(/^\s*["']?([^"':]+?)["']?\s*:\s*(.+)$/);if(m)o[m[1].trim()]=zahlOd(roh(m[2]))});return o}
+  if(/^\[.*\]$/.test(s))return s.slice(1,-1).split(",").map(roh).filter(Boolean);
+  return zahlOd(roh(s))}
+function beschlussBlock(t){const L=String(t||"").split(/\r?\n/);const i=L.findIndex(z=>/^\s*beschluesse:/.test(z));if(i<0)return null;
+  const ein=L[i].match(/^\s*/)[0].length;let k=i+1;for(;k<L.length;k++){const z=L[k];if(!z.trim()||/^\s*#/.test(z))continue;if(z.match(/^\s*/)[0].length<=ein)break}
+  return {L,von:i,bis:k}}
+function beschluesse(){const B=beschlussBlock(ordner.profil&&ordner.profil.text);if(!B)return [];const out=[];let cur=null;
+  for(let k=B.von+1;k<B.bis;k++){const m=B.L[k].replace(/\s+#.*$/,"").match(/^\s*(-\s+)?([A-Za-z_]\w*):\s*(.*)$/);if(!m)continue;
+    if(m[1]){cur={};out.push(cur)}if(cur&&m[3]!=="")cur[m[2]]=beschlussWert(m[3])}
+  return out}
+const jgIn=(spec,j)=>[].concat(spec).join(",").split(/[,;]/).some(p=>{const m=p.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);return m?j>=+m[1]&&j<=+m[2]:p.trim()!==""&&+p.trim()===j});
+function beschlussFuer(gruppeText,gid){const gt=gruppeText||"";const f=k=>((gt.match(new RegExp("^"+k+":\\s*(.+)$","m"))||[])[1]||"").trim();
+  const j=+((f("jahrgang").match(/\d+/)||[])[0]||(String(gid).match(/^(\d{1,2})/)||[])[1]||0);
+  const norm=s=>String(s||"").toLowerCase().replace(/\bnawi\b/g,"naturwissenschaften");
+  const fach=norm(f("fach")),kurs=norm(f("kurs")+" "+f("fach")+" "+gid);if(!fach||!j)return null;
+  const l=beschluesse().filter(b=>b.jahrgaenge!=null&&jgIn(b.jahrgaenge,j)&&[].concat(b.faecher||[]).some(x=>x&&fach.includes(norm(x)))&&(!b.kursart||kurs.includes(norm(b.kursart))));
+  if(!l.length)return null;l.sort((a,b)=>(a.kursart?1:0)-(b.kursart?1:0));
+  const r=Object.assign({},...l);r.ids=l.map(b=>b.id).filter(Boolean);r.kurs=f("kurs");return r}
+function gewichtung(b){
+  if(b&&b.gewichtung&&typeof b.gewichtung==="object"){const g=b.gewichtung;const a=Object.keys(g).find(k=>/m(ü|ue)ndlich/i.test(k));const mu=+g[a],sc=+g.schriftlich;
+    if(a&&mu>=0&&sc>=0&&mu+sc>0)return {mu,sc,ausProfil:true,beschluss:b.gremium||"Konferenzbeschluss"}}
+  let t=(ordner.profil&&ordner.profil.text)||"";const B=beschlussBlock(t);if(B)t=B.L.slice(0,B.von).concat(B.L.slice(B.bis)).join("\n");
+  const m=t.match(/gewichtung:\s*\{([^}]*)\}/);let mu=50,sc=50;
+  if(m){const a=m[1].match(/m(ü|ue)ndlich[a-z_]*:\s*(\d+)/i),c=m[1].match(/schriftlich:\s*(\d+)/i);if(a)mu=+a[2];if(c)sc=+c[1]}return {mu,sc,ausProfil:!!m,beschluss:b&&b.gremium?b.gremium:null,rahmen:b&&b.gewichtung_rahmen||null}}
 const mittel=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 /* Änderungen in der Noteneinsicht: erst als Entwurf (localStorage noten-aend-<gruppe>), dann „Speichern“ schreibt in die Akten.
    Korrektur: alte Zeile bekommt Status „ersetzt <Datum>“, darunter eine neue Zeile mit Verweis. Streichen: Status „gestrichen <Datum>“. */
@@ -2142,7 +2170,9 @@ async function zeigeNoten(gidStart,opt){
     const np=skalaStandard(gid,g.gruppeText)==="np";
     const sj=(g.gruppeText.match(/^schuljahr:\s*(\d{4})/m)||[])[1]||String(new Date().getMonth()>=7?new Date().getFullYear():new Date().getFullYear()-1);
     const hj2=`${+sj+1}-02-01`;const imZr=d=>zr==="sj"?true:zr==="hj1"?d<hj2:d>=hj2;
-    const W=gewichtung();
+    const BS=beschlussFuer(g.gruppeText,gid);const W=gewichtung(BS);
+    const halbjahre=!!(BS&&BS.ganzjahr==="halbjahre_50_50"&&zr==="sj");
+    const hjAkt=zr==="hj2"?2:zr==="hj1"?1:(heuteISO()>=hj2?2:1);const imHjAkt=d=>hjAkt===1?d<hj2:d>=hj2;
     const zeig=v=>v==null?"":np?String(Math.round(Math.max(0,Math.min(15,17-3*v)))):komma(v,1);
     const zeigGenau=v=>v==null?"":np?komma(Math.max(0,Math.min(15,17-3*v)),1):komma(v,2);
     const zeugnis=v=>v==null?"":np?String(Math.round(Math.max(0,Math.min(15,17-3*v))))+" P":String(Math.min(6,Math.max(1,Math.round(v))));
@@ -2150,8 +2180,20 @@ async function zeigeNoten(gidStart,opt){
     const daten=g.akten.map(a=>{const ap=opsAnwenden(a.text,O.filter(o=>o.k===a.kuerzel));ap.fehl.forEach(o=>fehlAlle.push(o));ap.neu.forEach(z=>neuAlle.add(z));
       const r=notenAusAkte(ap.t);const f=x=>x.filter(e=>imZr(e.d)).sort((p,q)=>p.d.localeCompare(q.d));
       const mm=f(r.mm),te=f(r.test),ka=f(r.ka);let n=0;ka.forEach(e=>{if(!e.alt)n++;e.key="Nr. "+(e.nr||(e.alt?n+1:n))});
-      const gilt=x=>x.filter(e=>!e.alt);const mu=mittel([...gilt(mm),...gilt(te)].map(e=>e.v)),sc=mittel(gilt(ka).map(e=>e.v));
-      const z=mu!=null&&sc!=null?(W.mu*mu+W.sc*sc)/(W.mu+W.sc):mu??sc;return {k:a.kuerzel,mm,te,ka,mu,sc,z,mmAlle:r.mm,mq:r.mq}});
+      const gilt=x=>x.filter(e=>!e.alt);
+      const rechne=(m1,t1,k1)=>{const mu=mittel([...gilt(m1),...gilt(t1)].map(e=>e.v)),sc=mittel(gilt(k1).map(e=>e.v));return {mu,sc,z:mu!=null&&sc!=null?(W.mu*mu+W.sc*sc)/(W.mu+W.sc):mu??sc}};
+      let {mu,sc,z}=rechne(mm,te,ka);const r2=v=>v==null?null:Math.round(v*100)/100;
+      // Beschluss „ganzjahr: halbjahre_50_50“: Jahreswert = Mittel der Halbjahreswerte (Kommazahlen, zwei Stellen)
+      const h=(x,n)=>x.filter(e=>n===1?e.d<hj2:e.d>=hj2);const hjw=[1,2].map(n=>r2(rechne(h(mm,n),h(te,n),h(ka,n)).z));
+      if(halbjahre){const v=hjw.filter(x=>x!=null);z=v.length?mittel(v):null}
+      const nMu=gilt([...mm,...te]).filter(e=>imHjAkt(e.d)).length,nKa=gilt(ka).filter(e=>imHjAkt(e.d)).length;
+      return {k:a.kuerzel,mm,te,ka,mu,sc,z,hjw,nMu,nKa,mmAlle:r.mm,mq:r.mq}});
+    // Kurswechsel nach Beschluss (E-/G-Kurs, Wert des aktuellen Halbjahres)
+    const kw=BS&&BS.kurswechsel&&typeof BS.kurswechsel==="object"?BS.kurswechsel:null;const kursE=/\bE[- ]?Kurs|erweitert/i.test(BS&&BS.kurs||""),kursG=/\bG[- ]?Kurs|grund/i.test(BS&&BS.kurs||"");
+    const wechsel=d=>{if(!kw)return null;const v=d.hjw[hjAkt-1];if(v==null)return null;
+      if(kursE&&kw.e_nach_g_ab!=null&&v>=+kw.e_nach_g_ab)return {txt:"→ G",tip:`${hjAkt}. Halbjahr ${komma(v,2)}: laut Beschluss Wechsel in den G-Kurs (ab ${komma(+kw.e_nach_g_ab,1)}), nach jetzigem Stand`};
+      if(kursG&&kw.g_nach_e_bis!=null&&v<=+kw.g_nach_e_bis)return {txt:"→ E möglich",tip:`${hjAkt}. Halbjahr ${komma(v,2)}: laut Beschluss darf in den E-Kurs gewechselt werden (bis ${komma(+kw.g_nach_e_bis,1)}), nach jetzigem Stand`};
+      return null};
     // Klausur-Spalten: nach Nr., sonst nach Reihenfolge
     const kaSp=[];daten.forEach(d=>d.ka.forEach(e=>{if(!kaSp.includes(e.key))kaSp.push(e.key)}));
     kaSp.sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
@@ -2173,8 +2215,17 @@ async function zeigeNoten(gidStart,opt){
         <td class="m b">${zeigGenau(d.mu)}</td>
         ${kaSp.map(key=>`<td class="m">${zellen(kaVon(d,key),k)}</td>`).join("")}
         <td class="m b">${zeigGenau(d.sc)}</td>
-        <td class="m z">${zeugnis(d.z)}${d.z!=null?`<small> (${zeigGenau(d.z)})</small>`:""}</td>${bearb?`<td><button type="button" class="btn ghost small n-plus" data-k="${esc(k)}" aria-label="Neue Note für ${esc(k)}" title="Neue Note für ${esc(k)}">+ Note</button></td>`:""}</tr>`});
+        <td class="m z">${zeugnis(d.z)}${d.z!=null?`<small> (${zeigGenau(d.z)})</small>`:""}${halbjahre&&d.hjw.every(x=>x!=null)?`<small title="Halbjahreswerte"> HJ ${d.hjw.map(x=>zeigGenau(x)).join(" / ")}</small>`:""}${(w=>w?` <span class="n-wechsel" title="${esc(w.tip)}">${esc(w.txt)}</span>`:"")(wechsel(d))}</td>${bearb?`<td><button type="button" class="btn ghost small n-plus" data-k="${esc(k)}" aria-label="Neue Note für ${esc(k)}" title="Neue Note für ${esc(k)}">+ Note</button></td>`:""}</tr>`});
     const zeilenHTML=reihe.length?zeilen.join(""):"";
+    const beschlussHinweis=()=>{if(!BS)return "";const t=[];const hjName=`${hjAkt}. Halbjahr`;
+      const minMu=+BS.muendlich_min_je_hj||0,minKa=+(BS.klassenarbeiten_je_hj||BS.klausuren_je_hj)||0;
+      if(minMu||minKa){const wenig=daten.filter(d=>minMu&&d.nMu<minMu).map(d=>d.k);const maxKa=Math.max(0,...daten.map(d=>d.nKa));
+        t.push(`Je Halbjahr ${[minMu?`mindestens ${minMu} mündliche/fachspezifische Noten`:"",minKa?`${minKa} ${BS.klausuren_je_hj?(minKa===1?"Klausur":"Klausuren"):(minKa===1?"Klassenarbeit":"Klassenarbeiten")}`:""].filter(Boolean).join(" und ")}. Im ${hjName} bisher: ${minKa?`${maxKa} von ${minKa} ${BS.klausuren_je_hj?"Klausuren":"Klassenarbeiten"}`:""}${minKa&&minMu?"; ":""}${minMu?(wenig.length?`${wenig.length} ${wenig.length===1?"Kind hat":"Kinder haben"} weniger als ${minMu} mündliche Noten (${esc(wenig.join(", "))})`:"alle haben genug mündliche Noten"):""}.`)}
+      if(halbjahre)t.push("Jahresnote = Mittel der beiden Halbjahreswerte (je mit zwei Nachkommastellen).");
+      const ws=reihe.map(k=>[k,wechsel(daten.find(x=>x.k===k))]).filter(x=>x[1]);
+      if(kw&&(kursE||kursG))t.push(ws.length?`Kurswechsel nach jetzigem Stand: ${ws.map(([k,w])=>esc(k)+" "+esc(w.txt)).join(", ")}.`:`Kurswechsel: nach jetzigem Stand niemand an der Grenze (E-Kurs ab ${komma(+kw.e_nach_g_ab,1)} in G, G-Kurs bis ${komma(+kw.g_nach_e_bis,1)} in E).`);
+      if(W.rahmen&&W.rahmen.schriftlich_min!=null){const s=100*W.sc/(W.mu+W.sc);if(s<+W.rahmen.schriftlich_min-0.5||s>+W.rahmen.schriftlich_max+0.5)t.push(`<strong>Achtung:</strong> Der schriftliche Anteil (${Math.round(s)} %) liegt außerhalb des Rahmens im Beschluss (${W.rahmen.schriftlich_min}–${W.rahmen.schriftlich_max} %).`)}
+      return `<div class="note n-beschluss"><strong>${esc(BS.gremium||"Konferenzbeschluss")}</strong>${BS.ids&&BS.ids.length?` (${esc(BS.ids.join(", "))})`:""}: ${t.join(" ")||"Gewichtung und Skala nach Beschluss."}</div>`};
     const ds=a=>{const v=a.filter(x=>x!=null);return v.length?zeigGenau(mittel(v)):""};
     const naechsteNr=Math.max(0,...daten.flatMap(d=>gilt(d.ka).map(e=>e.nr||0)),kaSp.length)+1;
     const wertHinweis=np?"Punkte 0–15":"Note 1–6, z. B. 2- oder 2,3";
@@ -2236,11 +2287,11 @@ async function zeigeNoten(gidStart,opt){
       </div>
       ${lebStandHTML}
       ${meldung?`<div class="guard" id="n-guard">${esc(meldung)}</div>`:`<div class="guard" id="n-guard" hidden></div>`}
-      ${aendHTML}${edHTML}
+      ${aendHTML}${edHTML}${beschlussHinweis()}
       <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Mitarbeit</th>${hatTests?"<th>Tests/sonst.</th>":""}<th>Ø mündl./sonst.</th>${kaSp.map(x=>`<th>Klausur ${esc(x)}</th>`).join("")}<th>Ø schriftl.</th><th>Zeugnis (Vorschlag)</th>${bearb?"<th></th>":""}</tr></thead>
       <tbody>${zeilenHTML||`<tr><td colspan="9">Keine Akten in dieser Lerngruppe.</td></tr>`}</tbody>
       <tfoot><tr><td>Ø Gruppe</td>${zeigN?"<td></td>":""}<td></td>${hatTests?"<td></td>":""}<td class="m">${ds(daten.map(d=>d.mu))}</td>${kaSp.map(key=>`<td class="m">${ds(daten.flatMap(d=>gilt(kaVon(d,key)).map(e=>e.v)))}</td>`).join("")}<td class="m">${ds(daten.map(d=>d.sc))}</td><td class="m">${ds(daten.map(d=>d.z))}</td>${bearb?"<td></td>":""}</tr></tfoot></table></div>
-      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.ausProfil?" (aus deinem Profil)":" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
+      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
     meldung="";
     const fehler=t=>{const g=$("#n-guard");g.hidden=false;g.textContent=t};
     const opDazu=o=>{const l=ops();l.push(o);opsSetzen(l);ed=null;zeichnen()};
