@@ -113,10 +113,29 @@ Fehlt in der Anfrage ein Dokument, nachfragen, welches Material umgesetzt werden
 - Versuchsblätter: Material → Durchführung → Sicherheit (rot) → **Versuchsskizze** → Messtabelle → Beobachtung/Auswertung.
 - Schulbuchabbildungen zuschneiden (Randnotizen weg), Quellenzeile 7,5 pt grau. Urheberrecht beachten: nur Abbildungen aus Material, das die Lehrkraft nutzen darf.
 - **Hilfekarten-Verweis an der Aufgabe (immer):** Gibt es zu einer Teilaufgabe Hilfekarten, steht der Verweis direkt an dieser Teilaufgabe – rechtsbündig in der Aufgabenzeile oder als eigene Zeile darunter, 9 pt, grau, mit 💡: „💡 Hilfekarte 2a“ bzw. „💡 Hilfekarten 2a · 2b · 2c“. Die Karten heißen nach Aufgabe und Stufe (2a/2b/2c) und tragen im Kartenkopf den Rückverweis („Hilfekarte 2a · zu AB 1, Aufgabe 2“). Keine Karte ohne Verweis, kein Verweis ohne Karte; im Lehrerblatt (Spalte Material) dieselben Nummern verwenden. Kl. 1–4: nur 💡 + Kartennummer bzw. Kartenbild, kein Text.
-- **Rechnungen mit Legende und Beispielrechnung (immer):** Steht auf einem AB, im Tafelbild oder im Lehrerblatt eine Formel oder Rechnung, wird sie gesetzt als (1) **Legende** direkt unter der Formel – kleine zweispaltige Tabelle Zeichen | Bedeutung und Einheit, Konstanten mit Wert – und (2) **Beispielrechnung** im Merk- oder Jokerkasten bei der Aufgabe: Gegeben/Gesucht → Formel → Umstellen → Einsetzen mit Einheiten → Ergebnis mit Einheit und Antwortsatz; links die Rechenschritte, rechts grau kursiv je ein kurzer Kommentar („Masse durch molare Masse teilen, g kürzt sich“). Beispielzahlen anders als in der Aufgabe; ist der Rechenweg selbst das Lernziel, kommt die Beispielrechnung auf eine Hilfekarte (an der Aufgabe verwiesen), die Legende bleibt auf dem AB. Tafelbild: Musterrechnung mit Legende. Lehrerblatt: Lösung im selben Schema. Kl. 1–4: Rechenweg als Bild (Plättchen, Zahlenstrahl, Rechenhaus) statt Text-Legende.
 - Ein AB möglichst eine Seite, sonst genau zwei. Seitenumbruch vor jedem AB.
 - **Gesamtdatei:** AB 1, AB 2 … → Seite „Hilfekarten zum Ausschneiden“ (2×2-Karten, 84 mm, orange, grauer Rahmen) + „Exit-Tickets (2 pro Seite) ✂“ → Lehrerblatt (eine Seite, 8,6 pt): Ablauf-Tabelle (Zeit | Phase | Was passiert | Material, letzte Zeile Reserve), „Bewusst weggelassen“, Lösungen-Tabelle, Hinweise (Sicherheit, [prüfen], Messhinweise wie Schaltung und Messbereich) → **Tafelbild** (eigene Seite, s. u.).
 - **Tafelbild (immer, eigene Seite nach dem Lehrerblatt):** A4 **quer**, damit es auch per Beamer gezeigt werden kann. Kopfzeile wie oben, rechts „Tafelbild“ statt Name/Datum (kein „nicht für SuS“, da zeigbar). Inhalt: Überschrift/Leitfrage (22 pt fett, Fachfarbe) → Struktur des Stundenergebnisses (Gegenüberstellung, Pfeilkette, Tabelle oder Skizze; Text 16–18 pt, gut lesbar aus der letzten Reihe) → Merksatz im orangen Kasten. Satzbreite quer 261 mm (Kästen/Tabellen entsprechend breit, `box(..., w=261*mm)`). Wenige Worte, so wie es an der Tafel stehen soll; Teile, die erst im Unterricht entstehen, als Lücke mit grauem Lösungstext kennzeichnen. Kreidefarben optional klein in Grau in Klammern („gelb“). Kl. 1–4: Primarschrift, Logo nach Profil, bildhaft. Ein Tafelbild pro Stunde; bei mehreren Stunden je eine Seite.
+
+### Formelkasten „Formeln und Zeichen“ (bei neu eingeführten Rechnungen, jedes Fach)
+- Steht direkt unter der Aufgabe, Hintergrund wie die Datenkarte (`var(--joker)`), Überschrift fett „Formeln und Zeichen“.
+- **Oben:** Formelzeile, ca. 11 pt, Formeln nebeneinander (`display:flex; justify-content:space-around`). Keine Schrägstrich-Schreibweise.
+- **Darunter zweispaltig** (Grid ca. 1.15fr / 1fr):
+  - **links** Zeichentabelle, drei Spalten (Zeichen fett · Bedeutung · Einheit), dünne Trennlinien, ca. 8,4 pt;
+  - **rechts** „Beispiel (andere Zahlen): …“, nummerierte Schritte, je Schritt eine graue Überschrift und darunter eine Rechenzeile in Bruchschreibweise.
+- **Bruch setzen** als Inline-Flex-Spalte; den Bruchstrich als eigenes Element mit Hintergrundfarbe zeichnen (`border-top` wird im PDF nicht zuverlässig gedruckt):
+
+  ```python
+  def bruch(z, n):
+      return ('<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 1mm">'
+              f'<span style="padding:0 .8mm .4mm">{z}</span>'
+              '<span style="display:block;align-self:stretch;height:.8pt;background:#1d2a33"></span>'
+              f'<span style="padding:.4mm .8mm 0">{n}</span></span>')
+  ```
+- **Reaktionsgleichung (Chemie):** zweizeilige Tabelle, zentriert; oben die Formeln (ca. 11 pt, halbfett, mit Aggregatzuständen), unten die Teilchennamen (ca. 7,4 pt, grau).
+- **Hilfekarte zum Rechenweg:** ergänzt den Kasten und erklärt den Rechenweg genauer (Hilfekarte nach Abschnitt 3, an der Aufgabe verwiesen): links die Rechenschritte Gegeben/Gesucht → Formel → Umstellen → Einsetzen mit Einheiten → Ergebnis mit Antwortsatz, rechts grau kursiv je ein kurzer Kommentar („Masse durch molare Masse teilen, g kürzt sich“). Andere Zahlen als in der Aufgabe. Lehrerblatt: Lösung im selben Schema.
+- **Kl. 1–4:** Rechenweg als Bild (Plättchen, Zahlenstrahl, Rechenhaus) mit Symbolen und wenigen Worten statt Zeichentabelle in Sätzen.
+- **Check:** jedes Symbol der Formelzeile steht in der Tabelle; Beispielzahlen ≠ Aufgabenzahlen; Ergebnis nachgerechnet; kein Seitenumbruch im Kasten.
 
 ## 4. Klassenarbeiten, Klausuren, Tests
 
