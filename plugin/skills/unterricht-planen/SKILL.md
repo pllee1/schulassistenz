@@ -211,6 +211,11 @@ Jede Methode wird aus ihrer **Funktion** abgeleitet – aus dem Methodenpool ode
   - **Andere Zahlen bzw. anderer Kontext** als in der Aufgabe, damit die Beispielrechnung die Aufgabe nicht vorwegnimmt. Ist das Finden des Rechenwegs selbst das Lernziel, steht die Beispielrechnung als gestufte Hilfekarte bereit (an der Aufgabe verwiesen) statt offen auf dem AB; die Legende bleibt immer sichtbar.
   - **Ort:** auf dem AB als Merk- oder Jokerkasten bei der Aufgabe, im Tafelbild als Musterrechnung mit Legende, im Lehrerblatt die vollständige Lösung im selben Schema.
   - **Kl. 1–4:** Rechenweg bildlich (Plättchen, Zahlenstrahl, Rechenhaus) mit Symbolen und wenigen Worten statt Legende in Sätzen.
+- **Neue Rechnung oder Formel einführen (Pflicht, jedes Fach):** Wird in der Stunde eine Rechnung oder Formel neu eingeführt, plant die Stunde direkt unter dieser Aufgabe einen Kasten „Formeln und Zeichen“ ein (Satz siehe material-gestalten):
+  1. **Formelzeile:** alle benötigten Formeln mathematisch gesetzt (echte Brüche, Indizes, Überstriche), nebeneinander in einer eigenen Zeile.
+  2. **Zeichentabelle:** je Symbol eine Zeile: Zeichen · Bedeutung · Einheit (auch Δ, Faktoren wie ½ und Konstanten mit Wert).
+  3. **Beispielrechnung:** mit anderen Zahlen als in der Aufgabe, in nummerierten Schritten; jeder Schritt mit kurzer Überschrift und einer Rechenzeile mit Einheiten bis zum Ergebnis.
+  Größen mit festem Wert, die im Aufgabentext vorkommen, werden dort in Worten erklärt (z. B. „Das molare Volumen eines Gases (Volumen pro Stoffmenge) beträgt bei 20 °C: V<sub>m</sub> = 24 ml/mmol.“), nie nur als Kürzel. In Chemie stehen Reaktionsgleichungen in einer eigenen, zentrierten Zeile mit den Teilchennamen klein darunter.
 - **Sprachbildung**: Satzanfänge/Formulierungshilfen für die fachtypischen Sprachhandlungen (erklären, begründen, vergleichen, beurteilen), Wortspeicher, Hilfen für Lernende mit Deutsch als Zweitsprache.
 - **Differenzierung**: gleiche Kernfrage, unterschiedliche Offenheit/Unterstützung; G/E, gA/eA oder sonderpädagogischer Förderbedarf ausweisen; Expertenaufgabe auf AFB III.
 - **Verbindliche Teilergebnisse und Rollen** aktivieren auch ruhige Lernende.

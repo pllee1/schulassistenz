@@ -118,6 +118,24 @@ Fehlt in der Anfrage ein Dokument, nachfragen, welches Material umgesetzt werden
 - **Gesamtdatei:** AB 1, AB 2 … → Seite „Hilfekarten zum Ausschneiden“ (2×2-Karten, 84 mm, orange, grauer Rahmen) + „Exit-Tickets (2 pro Seite) ✂“ → Lehrerblatt (eine Seite, 8,6 pt): Ablauf-Tabelle (Zeit | Phase | Was passiert | Material, letzte Zeile Reserve), „Bewusst weggelassen“, Lösungen-Tabelle, Hinweise (Sicherheit, [prüfen], Messhinweise wie Schaltung und Messbereich) → **Tafelbild** (eigene Seite, s. u.).
 - **Tafelbild (immer, eigene Seite nach dem Lehrerblatt):** A4 **quer**, damit es auch per Beamer gezeigt werden kann. Kopfzeile wie oben, rechts „Tafelbild“ statt Name/Datum (kein „nicht für SuS“, da zeigbar). Inhalt: Überschrift/Leitfrage (22 pt fett, Fachfarbe) → Struktur des Stundenergebnisses (Gegenüberstellung, Pfeilkette, Tabelle oder Skizze; Text 16–18 pt, gut lesbar aus der letzten Reihe) → Merksatz im orangen Kasten. Satzbreite quer 261 mm (Kästen/Tabellen entsprechend breit, `box(..., w=261*mm)`). Wenige Worte, so wie es an der Tafel stehen soll; Teile, die erst im Unterricht entstehen, als Lücke mit grauem Lösungstext kennzeichnen. Kreidefarben optional klein in Grau in Klammern („gelb“). Kl. 1–4: Primarschrift, Logo nach Profil, bildhaft. Ein Tafelbild pro Stunde; bei mehreren Stunden je eine Seite.
 
+### Formelkasten „Formeln und Zeichen“ (bei neu eingeführten Rechnungen, jedes Fach)
+- Steht direkt unter der Aufgabe, Hintergrund wie die Datenkarte (`var(--joker)`), Überschrift fett „Formeln und Zeichen“.
+- **Oben:** Formelzeile, ca. 11 pt, Formeln nebeneinander (`display:flex; justify-content:space-around`). Keine Schrägstrich-Schreibweise.
+- **Darunter zweispaltig** (Grid ca. 1.15fr / 1fr):
+  - **links** Zeichentabelle, drei Spalten (Zeichen fett · Bedeutung · Einheit), dünne Trennlinien, ca. 8,4 pt;
+  - **rechts** „Beispiel (andere Zahlen): …“, nummerierte Schritte, je Schritt eine graue Überschrift und darunter eine Rechenzeile in Bruchschreibweise.
+- **Bruch setzen** als Inline-Flex-Spalte; den Bruchstrich als eigenes Element mit Hintergrundfarbe zeichnen (`border-top` wird im PDF nicht zuverlässig gedruckt):
+
+  ```python
+  def bruch(z, n):
+      return ('<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 1mm">'
+              f'<span style="padding:0 .8mm .4mm">{z}</span>'
+              '<span style="display:block;align-self:stretch;height:.8pt;background:#1d2a33"></span>'
+              f'<span style="padding:.4mm .8mm 0">{n}</span></span>')
+  ```
+- **Reaktionsgleichung (Chemie):** zweizeilige Tabelle, zentriert; oben die Formeln (ca. 11 pt, halbfett, mit Aggregatzuständen), unten die Teilchennamen (ca. 7,4 pt, grau).
+- **Check:** jedes Symbol der Formelzeile steht in der Tabelle; Beispielzahlen ≠ Aufgabenzahlen; Ergebnis nachgerechnet; kein Seitenumbruch im Kasten.
+
 ## 4. Klassenarbeiten, Klausuren, Tests
 
 - **Code statt Name**, wenn das Profil einen Schüler-Code für den Jahrgang vorsieht (`bewertung.schueler_code`, im Gerüst `CODE`): **kein Namensfeld**, die Lernenden tragen ihren Code ein (Format aus dem Profil). Die Zuordnung Code → Name führt nur die Lehrkraft; sie steht nirgends auf der Arbeit. Gilt auf allen Seiten. Ohne Code: Feld „Kürzel“ empfehlen (Akten-Kürzel aus der Kürzelliste), damit **pruefung-korrigieren** die Ergebnisse ohne Schwärzen der Akte zuordnen kann; „Name“ nur, wenn die Lehrkraft das will.
