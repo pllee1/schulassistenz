@@ -12,7 +12,7 @@ const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const f1=x=>x==null?"":x.toFixed(1).replace(".",",");
 const X=n=>((Math.min(6,Math.max(1,n))-1)/5*100).toFixed(3)+"%";
 const OPT_KEY="folie-optionen";
-const OPT_STD={schnittGraph:true,schnittRechts:true,teilSchnitte:true,kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
+const OPT_STD={ziffern:true,schnittGraph:true,schnittRechts:true,teilSchnitte:true,kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
 const opt=()=>({...OPT_STD,...(store.get(OPT_KEY,{})||{})});
 const optSet=(k,v)=>{const o=opt();o[k]=v;store.set(OPT_KEY,o)};
 
@@ -68,13 +68,13 @@ css.textContent=`
 .fo-folie{--schr:#c9a3ec;--mdl:#efe8da}.fo-folie.hell{--schr:#7a48a8;--mdl:#24211d}
 .fo-folie .ein{position:absolute;top:-1px;width:21px;height:21px;margin-left:-10.5px;border-radius:50%;border:1.5px solid var(--mdl);background:var(--surface);color:var(--mdl);z-index:3;font:700 13.5px/18px var(--f-body);text-align:center}
 .fo-folie .ein.s{top:auto;bottom:-1px;border-radius:3px;border-color:var(--schr);background:var(--schr);color:var(--bg)}
-.fo-folie .leg .ein{width:16px;height:16px;line-height:13px;font-size:10px}
+.fo-folie .skala .ein.klein{width:12px;height:12px;margin-left:-6px}.fo-folie .leg .ein{width:16px;height:16px;line-height:13px;font-size:10px}
 .fo-folie .mm{color:var(--mdl)}.fo-folie .ss{color:var(--schr)}.fo-folie .note small{white-space:nowrap}
 .fo-folie .note{font-family:var(--f-display);font-weight:700;font-size:30px;text-align:right;line-height:1}.fo-folie .note small{font-family:var(--f-body);font-weight:400;font-size:15px;color:var(--muted);display:block;margin-top:2px}
 .fo-folie .note .schn{font:600 14px var(--f-body);color:var(--accent);margin-right:8px;vertical-align:middle}
 .fo-folie .note.hakt{color:var(--err)}.fo-folie .note.knapp{color:var(--warn)}
 .fo-folie .achse{display:grid;grid-template-columns:180px 1fr 120px;font-size:16px;color:var(--muted);margin-top:4px}.fo-folie .achse div{position:relative;height:20px;margin:0 14px}.fo-folie .achse span{position:absolute;transform:translateX(-50%)}.fo-folie .achse.oben{margin:0 0 2px;font-weight:700}
-.fo-folie .leg{display:flex;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.fo-folie .leg span{display:inline-flex;align-items:center;gap:6px}.fo-folie .leg .dot,.fo-folie .leg .ein{position:static;margin:0!important;box-shadow:none}.fo-folie .leg .dot{width:12px;height:12px}
+.fo-folie .leg{display:flex;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.fo-folie .leg span{display:inline-flex;align-items:center;gap:6px}.fo-folie .skala .ein.klein{width:12px;height:12px;margin-left:-6px}.fo-folie .leg .dot,.fo-folie .leg .ein{position:static;margin:0!important;box-shadow:none}.fo-folie .leg .dot{width:12px;height:12px}
 .fo-folie .leiter{display:flex;gap:6px;margin:4px 0 12px}.fo-folie .stufe{flex:1;border-radius:10px;padding:8px 10px;font-size:13px;border:1px solid var(--line);color:var(--muted)}.fo-folie .stufe b{display:block;font-size:15.5px;color:var(--ink);line-height:1.2}
 .fo-folie .stufe.ok{background:var(--ok-soft);border-color:var(--ok)}.fo-folie .stufe.ok b::before{content:"✓ ";color:var(--ok)}
 .fo-folie .stufe.ausgl{background:var(--warn-soft);border-color:var(--warn)}.fo-folie .stufe.ziel{border-color:var(--warn);border-style:dashed}
@@ -172,7 +172,7 @@ function folieHTML(D,x,o,hell){
   const reihen=faecher.map(v=>{
     // Einzelnoten in zwei Spuren: oben mündlich (○), unten schriftlich (■); gleiche Noten nebeneinander
     const spur=art=>{const l=v.ein.filter(n=>art==="s"?n.art==="s":n.art!=="s");const z={},c={};l.forEach(n=>c[n.note]=(c[n.note]||0)+1);
-      return l.map(n=>{const i=z[n.note]=(z[n.note]||0)+1;return `<div class="ein ${art}" style="left:calc(${X(n.note)} + ${((i-1)-(c[n.note]-1)/2)*23}px)" title="${art==="s"?"schriftlich":"mündlich"} ${n.note}${n.datum?" · "+e(datumDE(n.datum)):""}">${n.note}</div>`}).join("")};
+      return l.map(n=>{const i=z[n.note]=(z[n.note]||0)+1;return `<div class="ein ${art}${o.ziffern?"":" klein"}" style="left:calc(${X(n.note)} + ${((i-1)-(c[n.note]-1)/2)*23}px)" title="${art==="s"?"schriftlich":"mündlich"} ${n.note}${n.datum?" · "+e(datumDE(n.datum)):""}">${o.ziffern?n.note:""}</div>`}).join("")};
     const einz=o.einzel?spur("m")+spur("s"):"";
     const unter=v.quelle==="zeugnis"?"Zeugnis":v.quelle==="leb"?"LEB Ø "+f1(v.wert):`<span class="mm">○ ${v.m!=null?f1(v.m):"–"}</span> <span class="ss">■ ${v.s!=null?f1(v.s):"–"}</span>`;
     return `<div class="reihe"><div class="fach">${e(v.name)}${v.kurs?`<i>${e(v.kurs)}</i>`:""}</div><div class="skala">${[1,2,3,4,5,6].map(i=>`<div class="sp" style="left:${X(i)}"></div>`).join("")}
@@ -288,7 +288,7 @@ async function zeigen(daten,startK){
   if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
-  const opts=[["einzel","Einzelnoten im Graphen"],["schnittGraph","Ø im Graphen"],["schnittRechts","Ø rechts bei der Note"],["teilSchnitte","Ø mündl./schriftl."],["kurswechsel","Kurswechsel"],["monate","Fehlzeiten je Monat"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen der Lehrkräfte"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detailseite mitdrucken"]];
+  const opts=[["einzel","Einzelnoten im Graphen"],["ziffern","Ziffern in den Einzelnoten"],["schnittGraph","Ø im Graphen"],["schnittRechts","Ø rechts bei der Note"],["teilSchnitte","Ø mündl./schriftl."],["kurswechsel","Kurswechsel"],["monate","Fehlzeiten in den Monaten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen der Lehrkräfte"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detailseite mitdrucken"]];
   over.innerHTML=`<div class="fo-bar"><b>${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
     <details class="fo-opt"><summary>Anzeigen ▾</summary><div class="pop">${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}</div></details><span class="sp"></span>
     <button id="fo-det" title="Ausführliche Erklärung der Abschlussprognose (Taste D)">Detail</button><button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Dieses Kind drucken oder als PDF speichern, hell, A4 quer">Drucken</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
