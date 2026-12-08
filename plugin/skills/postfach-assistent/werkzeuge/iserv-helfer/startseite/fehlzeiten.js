@@ -485,6 +485,7 @@ function zeichnen(meldung){
     tabelle=`<div class="fz-tab-wrap"><table class="fz-tab"><thead><tr><th></th><th>Kürzel</th><th style="text-align:right">unentsch.${inTagen?"<br>Tage":""}</th><th style="text-align:right">offen${inTagen?"<br>Tage":""}</th><th style="text-align:right">entsch.${inTagen?"<br>Tage":""}</th><th style="text-align:right">zu spät</th><th>Nächster Schritt</th></tr></thead><tbody>${a.map(x=>{
       const nm=zeigeNamen&&namen[x.k]?`<div class="nm">${esc([namen[x.k].vor,namen[x.k].nach].filter(Boolean).join(" "))}</div>`:"";
       return `<tr class="${x.farbe}"><td><span class="fz-dot ${x.farbe}" title="${x.farbe==="rot"?"rot":x.farbe==="gelb"?"gelb":"grün"}"></span></td><td><span class="k">${esc(x.k)}</span>${nm}</td>${inTagen?(()=>{const t=tageMap.get(x.k)||{unentschuldigt:0,entschuldigt:0,offen:0};return `<td class="z">${fmt(t.unentschuldigt)}<div class="nm">${fmt(x.unent)} Std.</div></td><td class="z">${fmt(t.offen)}<div class="nm">${fmt(x.offenStd)} Std.</div></td><td class="z">${fmt(t.entschuldigt)}<div class="nm">${fmt(x.ent)} Std.</div></td>`})():`<td class="z">${fmt(x.unent)}${x.ausFrist?`<div class="nm">davon ${fmt(x.ausFrist)} Frist abgelaufen</div>`:""}${x.seit?`<div class="nm">seit ${datumDE(x.seit)}</div>`:""}</td><td class="z">${fmt(x.offenStd)}${x.ueberStd?`<div class="nm">${fmt(x.ueberStd)} überfällig</div>`:""}</td><td class="z">${fmt(x.ent)}</td>`}<td class="z">${x.versp||""}</td><td class="sch">${x.schritte.map(s=>`<div>${esc(s)}</div>`).join("")}${x.unent>0||x.farbe==="rot"?`<div><button class="linkbtn" data-inf="${esc(x.k)}">Eltern informiert …</button></div><div class="fz-ja" data-ja="${esc(x.k)}" hidden></div>`:""}</td></tr>`}).join("")}</tbody></table></div>`;
+    tabelle+=monatsUebersicht(F.zeilen.filter(sichtFilter),zeigeNamen?namen:null);
   }
   const fehl=F.fehlend&&F.fehlend.size?`<div class="fz-warn"><b>${F.fehlend.size===1?"1 Name steht":F.fehlend.size+" Namen stehen"} in keiner Kürzelliste.</b> Ihre Zeilen werden nicht gespeichert und nicht ausgewertet. Trag sie in die Kürzelliste ein (Lerngruppe › Akten › „Kürzel hinzufügen“) und lies die Datei noch einmal ein. Die Namen siehst nur du in diesem Fenster:<ul>${[...F.fehlend.entries()].map(([n,c])=>{const a=(F.aehnlich&&F.aehnlich.get(n))||[];return `<li>${esc(n)} (${c} Zeilen)${a.length?` · ähnlich in der Kürzelliste: ${a.map(e=>`${esc(e.kuerzel)} ${esc(e.anzeige)} (${esc(e.gruppe)})`).join(", ")}. Steht dort der Name anders geschrieben oder fehlt der Nachname?`:""}</li>`}).join("")}</ul></div>`:"";
   const kurz=F.neu&&F.datenVon&&F.datenVon>plusTage(schuljahrBeginn(),45)?`<div class="fz-warn"><b>Die Datei enthält erst Fehlzeiten ab ${datumDE(F.datenVon)}.</b> Ist beim Export als Zeitraum das ganze Schuljahr eingestellt (WebUntis: „Aktuelles Schuljahr“, IServ-Klassenbuch: „Von“ = erster Schultag)? Kinder ohne Fehlzeiten haben im IServ-Klassenbuch keine Zeilen, das ist in Ordnung. Für die Elternschwelle braucht die Ampel alle Fehlzeiten seit Schuljahresbeginn bzw. seit der letzten Benachrichtigung.</div>`:"";
@@ -493,9 +494,28 @@ function zeichnen(meldung){
   const ohne=F.ohne?`<div class="fz-warn">${F.ohne} Zeilen gehören zu Kindern aus anderen Lerngruppen und sind hier nicht enthalten. Andere Lerngruppe wählen, um sie zu sehen.</div>`:"";
   const q=quellen();
   const helfer=(helferKann()&&q.wu?`<button class="btn primary" id="fz-holen">Aus WebUntis holen</button>`:"")+(helferAb(0,25)&&q.kb?`<button class="btn ${helferKann()&&q.wu?"ghost":"primary"}" id="fz-kb">Aus dem IServ-Klassenbuch holen</button>`:"");
+  // Daten-Check (Pauls Wunsch 8.12.): ganz klar, welche Datei die Ampel braucht und ob sie vollständig ist
+  const check=(()=>{const z=F.zeilen||[];const von=z.length?z.map(x=>x.iso).sort()[0]:"";const sjb=schuljahrBeginn();
+    const alt=F.stand?Math.round((new Date(heuteISO())-new Date(F.stand))/864e5):999;
+    const pkt=[
+      {st:!z.length?"fehlt":alt>1?"teil":"ok",t:"Abwesenheiten aus WebUntis",i:!z.length?"noch keine Daten":`Stand ${datumDE(F.stand||"")}${alt>1?" · bitte frisch holen":""}`},
+      {st:!z.length?"fehlt":von&&von>plusTage(sjb,45)?"teil":"ok",t:"ganzes Schuljahr",i:!z.length?"–":`Daten ab ${datumDE(von)}${von>plusTage(sjb,45)?" · Zeitraum „Aktuelles Schuljahr“ wählen":""}`},
+      {st:!z.length?"fehlt":z.some(x=>x.status==="entschuldigt"||x.status==="unentschuldigt")?"ok":"teil",t:"Status entschuldigt/unentschuldigt",i:!z.length?"–":z.some(x=>x.status==="entschuldigt"||x.status==="unentschuldigt")?"erkannt":"nicht erkannt, alles „offen“"},
+      {st:!z.length?"fehlt":z.some(x=>x.verspaetung)?"ok":"teil",t:"Verspätungen",i:!z.length?"–":z.some(x=>x.verspaetung)?`${z.filter(x=>x.verspaetung).length} enthalten`:"keine enthalten · Haken „Verspätungen“ setzen"},
+      {st:F.fehlend&&F.fehlend.size?"teil":"ok",t:"Namen in der Kürzelliste",i:F.fehlend&&F.fehlend.size?`${F.fehlend.size} fehlen (siehe unten)`:"passt"}];
+    const ok=pkt.every(x=>x.st==="ok");const Z={ok:"✓",teil:"◑",fehlt:"○"};const farbe={ok:"var(--ok,#7fc99a)",teil:"var(--warn)",fehlt:"var(--err)"};
+    return `<details class="fz-check"${ok?"":" open"} style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Welche Daten braucht die Ampel?</b> ${ok?"Alles da ✓":pkt.filter(x=>x.st==="ok").length+" von "+pkt.length+" in Ordnung"}</summary>
+      <p style="margin:8px 0 6px;font-size:13.5px"><b>Nur eine Datei:</b> den WebUntis-Bericht <b>„Fehlzeiten pro Schüler*in“ (pro Stunde)</b> fürs ganze Schuljahr. Am einfachsten mit dem Knopf <b>„Aus WebUntis holen“</b> unten: Der Helfer holt ihn selbst. Beim allerersten Mal öffnet er WebUntis und du klickst den Bericht einmal an, danach geht es mit einem Klick.</p>
+      <ul style="list-style:none;padding:0;margin:6px 0;display:grid;gap:4px;font-size:13px">${pkt.map(x=>`<li><b style="color:${farbe[x.st]};display:inline-block;width:18px">${Z[x.st]}</b><b>${x.t}</b> · <span style="color:var(--muted)">${esc(x.i)}</span></li>`).join("")}</ul>
+      <details style="font-size:13px;color:var(--muted)"><summary style="cursor:pointer">Von Hand in WebUntis (falls der Knopf nicht geht)</summary><ol style="margin:6px 0;padding-left:20px">
+        <li>WebUntis › <b>Klassenbuch › Berichte</b>.</li>
+        <li>Oben: <b>Klasse</b> wählen, Schüler*innen <b>„- Alle -“</b>, Zeitraum <b>„Aktuelles Schuljahr“</b>.</li>
+        <li>Bei Abwesenheiten die Haken <b>Fehlzeiten</b> und <b>Verspätungen</b> setzen.</li>
+        <li>Zeile <b>„Fehlzeiten pro Schüler*in“</b>, Auswahl <b>„pro Stunde“</b>, dann das <b>CSV- oder Excel-Symbol</b> (nicht die PDF) klicken.</li>
+        <li>Die Datei unten hineinziehen und „Stand speichern“.</li></ol></details></details>`})();
   const hinw=F.neu&&F.hinweise&&F.hinweise.length?`<div class="fz-warn">${F.hinweise.map(esc).join("<br>")}</div>`:"";
   slot.innerHTML=`<div class="panel" role="region" aria-label="Fehlzeiten-Ampel"><div class="p-kopf"><h4>Fehlzeiten-Ampel</h4><span class="sp"></span><label class="r-skala">Lerngruppe <select id="fz-gruppe">${gruppenOpt}</select></label><label class="r-skala"><input type="checkbox" id="fz-namen"${zeigeNamen?" checked":""}> Namen zeigen</label></div>
-    <div class="actions" style="margin-top:0">${helfer}<label class="btn ${helfer?"ghost":"primary"}">Export-Datei(en) wählen<input type="file" id="fz-datei" accept=".xls,.xlsx,.csv,.txt,.tsv,.htm,.html,.pdf" multiple hidden></label><span class="toast" id="fz-toast">${esc(meldung||"")}</span></div>
+    ${check}<div class="actions" style="margin-top:0">${helfer}<label class="btn ${helfer?"ghost":"primary"}">Export-Datei(en) wählen<input type="file" id="fz-datei" accept=".xls,.xlsx,.csv,.txt,.tsv,.htm,.html,.pdf" multiple hidden></label><span class="toast" id="fz-toast">${esc(meldung||"")}</span></div>
     <div class="fz-drop" id="fz-drop">Export „Abwesenheiten“ aus WebUntis (auch die PDF „Fehlzeiten pro Schüler*in“) oder dem IServ-Klassenbuch hierher ziehen (.pdf, .xls, .xlsx oder .csv, auch mehrere Dateien auf einmal, z. B. eine je Kind). Die Dateien werden nur in diesem Fenster gelesen.</div>
     <p class="guard" id="fz-guard" hidden></p>
     <div id="fz-lernen"></div>
@@ -542,6 +562,8 @@ function zeichnen(meldung){
   ["dragleave","drop"].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove("ueber")));
   drop.addEventListener("drop",e=>{e.preventDefault();const l=e.dataTransfer.files;if(l.length)einlesen(ausListe(l),l.length===1?"Datei "+l[0].name:l.length+" Dateien")});
   if($("#fz-holen"))$("#fz-holen").addEventListener("click",holen);
+  // aus der Konferenz-Mappe angestoßen: sofort frisch aus WebUntis holen (einmal)
+  if($("#fz-holen")&&F&&F.gid&&store.get("fz-auto-holen","")===F.gid){store.set("fz-auto-holen","");store.set("fz-zurueck-konf",F.gid);setTimeout(holen,50)}
   if($("#fz-kb"))$("#fz-kb").addEventListener("click",holenIServ);
   if($("#fz-akten"))$("#fz-akten").addEventListener("click",aktenVorschau);
   vermerkeVerdrahten();
@@ -565,6 +587,23 @@ async function einlesen(bufP,quelle,zeitraum){
     F={gid,roh:erg,zeilen:p.zeilen,ohne:p.ohne,hinweise:erg.hinweise,herkunft:erg.herkunft,fehlend:erg.fehlend,aehnlich:erg.aehnlich,doppelt:erg.doppelt,stand:heuteISO(),zeitraum:zeitraum||("Fehlzeiten vom "+daten),datenVon:tage[0],quelle,neu:true,namen:await namenLesen(gid),klassen:[...erg.klassen.keys()],statusInfo:erg.statusInfo,ich:erg.ich,vermerke:vermerkeFuer(erg,gid)};
     zeichnen(`${erg.daten.length} Zeilen${erg.vermerke.length?" und "+erg.vermerke.length+" Vermerke":""}${erg.dateien>1?" aus "+erg.dateien+" Dateien":""} gelesen. Noch nicht gespeichert.`)}
   catch(e){$("#fz-toast").textContent="";g.hidden=false;g.textContent=(e.message||String(e))+(F.antwortNeu?" ("+F.antwortNeu+")":"");F.antwortNeu=""}
+}
+/* Monatsübersicht je Kind (Pauls Wunsch 8.12.): Fehlstunden je Monat mit entschuldigt/unentschuldigt/offen und Verspätungen (Anzahl, Minuten) */
+function monatsUebersicht(zeilen,namen){
+  if(!zeilen||!zeilen.length)return "";
+  const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+  const monate=[...new Set(zeilen.map(z=>z.iso.slice(0,7)))].sort();
+  const kinder=[...new Set(zeilen.map(z=>z.k))].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
+  const sum=(l)=>{const o={ent:0,unent:0,offen:0,versp:0,vmin:0};for(const z of l){if(z.verspaetung){o.versp++;o.vmin+=z.min||0}else if(z.status==="entschuldigt")o.ent+=z.std;else if(z.status==="unentschuldigt")o.unent+=z.std;else o.offen+=z.std}return o};
+  const zelle=o=>{const std=o.ent+o.unent+o.offen;if(!std&&!o.versp)return `<td class="z" style="color:var(--muted)">–</td>`;
+    const tip=`${fmt(std)} Fehlstunden: ${fmt(o.ent)} entschuldigt, ${fmt(o.unent)} unentschuldigt, ${fmt(o.offen)} offen${o.versp?` · ${o.versp}× zu spät (${o.vmin} Min.)`:""}`;
+    return `<td class="z" title="${esc(tip)}">${std?`${fmt(std)}${o.unent?` <span style="color:var(--err)">(${fmt(o.unent)}u)</span>`:""}`:""}${o.versp?`<div style="font-size:11.5px;color:var(--warn)">${o.versp}× ⏱ ${o.vmin}′</div>`:""}</td>`};
+  const kopf=monate.map(m=>`<th style="text-align:center">${MON[+m.slice(5)-1]}</th>`).join("");
+  const rows=kinder.map(k=>{const l=zeilen.filter(z=>z.k===k);const nm=namen&&namen[k]?` <span class="nm">${esc([namen[k].vor,namen[k].nach].filter(Boolean).join(" "))}</span>`:"";
+    return `<tr><td><span class="k">${esc(k)}</span>${nm}</td>${monate.map(m=>zelle(sum(l.filter(z=>z.iso.startsWith(m))))).join("")}${zelle(sum(l))}</tr>`}).join("");
+  const ges=sum(zeilen);
+  return `<details class="fz-monate" style="margin-top:12px"><summary><b>Monatsübersicht</b> (Fehlstunden je Monat, rot = davon unentschuldigt, ⏱ = Verspätungen mit Minuten; Zeiger auf eine Zelle für Einzelheiten) · gesamt ${ges.versp}× zu spät, ${ges.vmin} Min.</summary>
+    <div class="fz-tab-wrap"><table class="fz-tab"><thead><tr><th>Kürzel</th>${kopf}<th style="text-align:center">Gesamt</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 let wartenTimer=null;
 function wartenEnde(){if(wartenTimer){clearInterval(wartenTimer);wartenTimer=null}const l=$("#fz-lernen");if(l)l.innerHTML=""}
@@ -716,7 +755,8 @@ async function vermerkeSchreiben(){
 }
 async function speichern(){
   const g=$("#fz-guard");g.hidden=true;
-  try{await standSpeichern(F.gid,F.zeilen,(F.herkunft&&!(F.quelle||"").includes(F.herkunft)?F.herkunft+", ":"")+F.quelle,F.zeitraum);F.neu=false;F.roh=null;F.fehlend=null;F.ohne=0;await seitenleiste();zeichnen("Gespeichert (nur Kürzel). Die Ampel steht jetzt im Reiter „Fehlzeiten“ der Lerngruppe.")}
+  try{await standSpeichern(F.gid,F.zeilen,(F.herkunft&&!(F.quelle||"").includes(F.herkunft)?F.herkunft+", ":"")+F.quelle,F.zeitraum);F.neu=false;F.roh=null;F.fehlend=null;F.ohne=0;await seitenleiste();
+    if(store.get("fz-zurueck-konf","")===F.gid&&typeof gruppeZeigen==="function"){store.set("fz-zurueck-konf","");return gruppeZeigen(F.gid,"konferenz")}zeichnen("Gespeichert (nur Kürzel). Die Ampel steht jetzt im Reiter „Fehlzeiten“ der Lerngruppe.")}
   catch(e){g.hidden=false;g.textContent=e.message||"Speichern hat nicht geklappt."}
 }
 function informiertFragen(k){
