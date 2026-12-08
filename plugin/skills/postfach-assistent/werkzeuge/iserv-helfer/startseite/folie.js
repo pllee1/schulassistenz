@@ -43,12 +43,12 @@ css.textContent=`
 }
 .fo-folie{--bg:#191816;--surface:#22201d;--surface2:#2a2724;--ink:#efe8da;--muted:#aaa196;--line:#38342f;--accent:#8fb3e8;--ok:#8fcf9f;--ok-soft:#1f3326;--warn:#e9b65f;--warn-soft:#362b1a;--err:#f28b7d;--err-soft:#3a1d1a;--rand:rgba(233,120,106,.45);--heft:rgba(143,179,232,.05);
   -webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--ink);font-family:var(--f-body);width:1600px;height:900px;background:var(--bg);background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--heft) 35px 36px);
-  position:relative;padding:44px 56px 40px 92px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:22px 36px;box-sizing:border-box;text-align:left;line-height:1.3}
+  position:relative;padding:34px 48px 38px 88px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:22px 36px;box-sizing:border-box;text-align:left;line-height:1.3}
 .fo-folie *{box-sizing:border-box;margin:0}
 .fo-folie.hell{--bg:#fbf9f4;--surface:#fff;--surface2:#f3efe6;--ink:#24211d;--muted:#6f675c;--line:#ddd6c9;--accent:#3d6db5;--ok:#2f8a4a;--ok-soft:#e3f2e7;--warn:#b07a12;--warn-soft:#fbf0d9;--err:#c0453a;--err-soft:#fbe4e1;--rand:rgba(192,69,58,.35);--heft:rgba(61,109,181,.06)}
 .fo-folie::before{content:"";position:absolute;left:64px;top:0;bottom:0;border-left:2px solid var(--rand)}
-.fo-folie header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:16px}
-.fo-folie h1{font-family:var(--f-display);font-weight:700;font-size:50px;letter-spacing:-.5px;line-height:1.1}
+.fo-folie header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.fo-folie h1{font-family:var(--f-display);font-weight:700;font-size:44px;letter-spacing:-.5px;line-height:1.1}
 .fo-folie .sub{color:var(--muted);font-size:19px;margin-top:4px}
 .fo-folie .kurse{display:flex;gap:8px}.fo-folie .kurs{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:17px;text-align:center;background:var(--surface);min-width:84px}
 .fo-folie .kurs b{display:block;font-size:24px;font-family:var(--f-display)}.fo-folie .kurs.E b{color:var(--accent)}.fo-folie .kurs i.wechsel{display:block;font-style:normal;font-size:12.5px;color:var(--warn);margin-top:2px;white-space:nowrap}
@@ -56,36 +56,36 @@ css.textContent=`
 .fo-folie h2{font-family:var(--f-display);font-size:22px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}.fo-folie h2 small{margin-left:auto;font-family:var(--f-body);font-size:14px;color:var(--muted);font-weight:400;text-align:right}
 .fo-folie .links{display:flex;flex-direction:column}.fo-folie .rechts{display:flex;flex-direction:column;gap:16px;min-height:0}
 .fo-folie .reihen{flex:0 1 auto;display:flex;flex-direction:column;min-height:0}.fo-folie .links .leg{margin-top:auto;padding-top:8px}
-.fo-folie .reihe{display:grid;grid-template-columns:170px 1fr 104px;align-items:center;flex:0 1 56px;min-height:34px;border-bottom:1px dashed var(--line)}
-.fo-folie .fach{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fo-folie .fach i{font-style:normal;font-size:13px;color:var(--muted);margin-left:6px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-.fo-folie .skala{position:relative;align-self:stretch;margin:4px 10px;min-height:30px;max-height:40px}.fo-folie .skala .sp{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.fo-folie .reihe{display:grid;grid-template-columns:180px 1fr 120px;align-items:center;flex:0 1 64px;min-height:44px;border-bottom:1px dashed var(--line)}
+.fo-folie .fach{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fo-folie .fach i{font-style:normal;font-size:13px;color:var(--muted);margin-left:6px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.fo-folie .skala{position:relative;align-self:stretch;margin:3px 14px;min-height:40px;max-height:52px}.fo-folie .skala .sp{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
 .fo-folie .skala .zone{position:absolute;left:0;top:50%;margin-top:-6px;height:12px;border-radius:7px;background:var(--surface2)}
 .fo-folie .skala .soll{position:absolute;top:2px;bottom:2px;border-left:2px dashed var(--muted)}
-.fo-folie .dot{position:absolute;top:50%;margin-top:-8px;z-index:2;width:16px;height:16px;border-radius:50%;margin-left:-8px;background:var(--accent);box-shadow:0 0 0 3px var(--surface)}
+.fo-folie .dot{position:absolute;top:50%;margin-top:-10px;z-index:2;width:20px;height:20px;border-radius:50%;margin-left:-10px;background:var(--accent);box-shadow:0 0 0 3px var(--surface)}
 .fo-folie .dot.hakt{background:var(--err)}.fo-folie .dot.knapp{background:var(--warn)}
 .fo-folie{--schr:#c9a3ec;--mdl:#efe8da}.fo-folie.hell{--schr:#7a48a8;--mdl:#24211d}
-.fo-folie .ein{position:absolute;top:-1px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;border:1.5px solid var(--mdl);background:var(--surface);color:var(--mdl);z-index:3;font:700 10px/12px var(--f-body);text-align:center}
+.fo-folie .ein{position:absolute;top:-1px;width:21px;height:21px;margin-left:-10.5px;border-radius:50%;border:1.5px solid var(--mdl);background:var(--surface);color:var(--mdl);z-index:3;font:700 13.5px/18px var(--f-body);text-align:center}
 .fo-folie .ein.s{top:auto;bottom:-1px;border-radius:3px;border-color:var(--schr);background:var(--schr);color:var(--bg)}
-.fo-folie .leg .ein{width:14px;height:14px;line-height:11px;font-size:9px}
+.fo-folie .leg .ein{width:16px;height:16px;line-height:13px;font-size:10px}
 .fo-folie .mm{color:var(--mdl)}.fo-folie .ss{color:var(--schr)}.fo-folie .note small{white-space:nowrap}
-.fo-folie .note{font-family:var(--f-display);font-weight:700;font-size:26px;text-align:right;line-height:1}.fo-folie .note small{font-family:var(--f-body);font-weight:400;font-size:13px;color:var(--muted);display:block;margin-top:2px}
+.fo-folie .note{font-family:var(--f-display);font-weight:700;font-size:30px;text-align:right;line-height:1}.fo-folie .note small{font-family:var(--f-body);font-weight:400;font-size:15px;color:var(--muted);display:block;margin-top:2px}
 .fo-folie .note.hakt{color:var(--err)}.fo-folie .note.knapp{color:var(--warn)}
-.fo-folie .achse{display:grid;grid-template-columns:170px 1fr 104px;font-size:13px;color:var(--muted);margin-top:4px}.fo-folie .achse div{position:relative;height:16px;margin:0 10px}.fo-folie .achse span{position:absolute;transform:translateX(-50%)}.fo-folie .achse.oben{margin:0 0 2px;font-weight:700}
+.fo-folie .achse{display:grid;grid-template-columns:180px 1fr 120px;font-size:16px;color:var(--muted);margin-top:4px}.fo-folie .achse div{position:relative;height:20px;margin:0 14px}.fo-folie .achse span{position:absolute;transform:translateX(-50%)}.fo-folie .achse.oben{margin:0 0 2px;font-weight:700}
 .fo-folie .leg{display:flex;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.fo-folie .leg span{display:inline-flex;align-items:center;gap:6px}.fo-folie .leg .dot,.fo-folie .leg .ein{position:static;margin:0!important;box-shadow:none}.fo-folie .leg .dot{width:12px;height:12px}
 .fo-folie .leiter{display:flex;gap:6px;margin:4px 0 12px}.fo-folie .stufe{flex:1;border-radius:10px;padding:8px 10px;font-size:13px;border:1px solid var(--line);color:var(--muted)}.fo-folie .stufe b{display:block;font-size:15.5px;color:var(--ink);line-height:1.2}
 .fo-folie .stufe.ok{background:var(--ok-soft);border-color:var(--ok)}.fo-folie .stufe.ok b::before{content:"✓ ";color:var(--ok)}
 .fo-folie .stufe.ausgl{background:var(--warn-soft);border-color:var(--warn)}.fo-folie .stufe.ziel{border-color:var(--warn);border-style:dashed}
 .fo-folie .gruende{font-size:16px;line-height:1.45;padding-left:18px}.fo-folie .gruende li::marker{color:var(--muted)}.fo-folie .hk{color:var(--err);font-weight:700}
 .fo-folie .fz{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
-.fo-folie .fz.mitmon{grid-template-columns:200px minmax(0,1fr);align-items:end;gap:14px}.fo-folie .fz.mitmon .fzleg{gap:3px 10px;font-size:13.5px}.fo-folie .fz.mitmon .zahl{font-size:42px;display:flex;align-items:baseline;gap:10px}.fo-folie .fz.mitmon .zahl small{display:inline;margin:0}
+.fo-folie .fz.mitmon{grid-template-columns:185px minmax(0,1fr);align-items:end;gap:14px}.fo-folie .fz.mitmon .fzleg{gap:3px 10px;font-size:13.5px}.fo-folie .fz.mitmon .zahl{font-size:42px;display:flex;align-items:baseline;gap:10px}.fo-folie .fz.mitmon .zahl small{display:inline;margin:0}
 .fo-folie .zahl{font-family:var(--f-display);font-size:52px;font-weight:700;line-height:1}.fo-folie .zahl small{font-size:17px;font-family:var(--f-body);font-weight:400;color:var(--muted);display:block;margin-top:4px}
 .fo-folie .balken{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:6px 0 8px;background:var(--surface2)}.fo-folie .balken .e{background:var(--accent)}.fo-folie .balken .u{background:var(--err)}.fo-folie .balken .o{background:var(--warn)}
 .fo-folie .fzleg{font-size:15px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}.fo-folie .fzleg b{color:var(--ink)}.fo-folie .q{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .fo-folie .asv{display:grid;grid-template-columns:40px 1fr;row-gap:12px;align-items:center;font-size:16px}
 .fo-folie .stufen{display:flex;gap:5px}.fo-folie .st{flex:1;text-align:center;border-radius:8px;padding:5px 0;border:1px solid var(--line);color:var(--muted);font-family:var(--f-display);font-size:18px;position:relative}
 .fo-folie .st.p{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}.fo-folie .st sup{position:absolute;top:-9px;right:4px;font-family:var(--f-body);font-size:11px;line-height:1;color:var(--muted);background:var(--surface);padding:1px 4px;border-radius:4px;border:1px solid var(--line)}
-.fo-folie .notiz{grid-column:1/-1;max-height:190px;overflow:hidden;padding:14px 22px;border-left:5px solid var(--accent)}.fo-folie .notiz h2{font-size:19px;margin-bottom:4px}
-.fo-folie .notiz .txt{font-size:17px;line-height:1.4;white-space:pre-wrap;}
+.fo-folie .notiz{grid-column:2;max-height:200px;overflow:hidden;padding:12px 18px;border-left:5px solid var(--accent)}.fo-folie.mitnotiz .links{grid-row:2/span 2}.fo-folie .notiz h2{font-size:19px;margin-bottom:4px}
+.fo-folie .notiz .txt{font-size:15px;line-height:1.35;white-space:pre-wrap;}
 .fo-folie.mitnotiz{gap:16px 36px}.fo-folie.mitnotiz .karte:not(.notiz){padding:14px 20px}.fo-folie.mitnotiz h2{margin-bottom:6px}.fo-folie.mitnotiz .gruende{font-size:15px;line-height:1.35}.fo-folie.mitnotiz .leiter{margin:2px 0 8px}.fo-folie.mitnotiz .rechts{gap:12px}.fo-folie.mitnotiz .zahl{font-size:44px}.fo-folie.mitnotiz .asv{row-gap:8px}
 .fo-notizfeld{display:none;padding:8px 14px;background:#1d1b19;border-bottom:1px solid #38342f;color:#efe8da;font:13px var(--f-body)}.fo-notizfeld.auf{display:block}
 .fo-notizfeld textarea{width:100%;min-height:90px;font:14px var(--f-body);color:#efe8da;background:#22201d;border:1px solid #38342f;border-radius:8px;padding:8px;resize:vertical;box-sizing:border-box}.fo-notizfeld .hw{color:#aaa196;margin-top:4px}
@@ -141,7 +141,7 @@ function fehlzeiten(D,x){
 const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
 const zahl1=n=>String(Math.round(n*10)/10).replace(".",",");
 function monateSVG(monate){
-  const W=400,H=118,unten=20,oben=32,bw=Math.min(28,(W/monate.length)*0.62),max=Math.max(4,...monate.map(r=>r.ent+r.offen+r.unent));
+  const W=320,H=112,unten=20,oben=30,bw=Math.min(28,(W/monate.length)*0.62),max=Math.max(4,...monate.map(r=>r.ent+r.offen+r.unent));
   const sk=(H-unten-oben)/max;const schritt=W/monate.length;let g="";
   monate.forEach((r,i)=>{const cx=schritt*i+schritt/2,x=cx-bw/2;let y=H-unten;
     for(const [v,c] of [[r.ent,"var(--accent)"],[r.offen,"var(--warn)"],[r.unent,"var(--err)"]]){if(!v)continue;const h=v*sk;y-=h;g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"/>`}
@@ -169,7 +169,7 @@ function folieHTML(D,x,o,hell){
   const reihen=faecher.map(v=>{
     // Einzelnoten in zwei Spuren: oben mündlich (○), unten schriftlich (■); gleiche Noten nebeneinander
     const spur=art=>{const l=v.ein.filter(n=>art==="s"?n.art==="s":n.art!=="s");const z={},c={};l.forEach(n=>c[n.note]=(c[n.note]||0)+1);
-      return l.map(n=>{const i=z[n.note]=(z[n.note]||0)+1;return `<div class="ein ${art}" style="left:calc(${X(n.note)} + ${((i-1)-(c[n.note]-1)/2)*17}px)" title="${art==="s"?"schriftlich":"mündlich"} ${n.note}${n.datum?" · "+e(datumDE(n.datum)):""}">${n.note}</div>`}).join("")};
+      return l.map(n=>{const i=z[n.note]=(z[n.note]||0)+1;return `<div class="ein ${art}" style="left:calc(${X(n.note)} + ${((i-1)-(c[n.note]-1)/2)*23}px)" title="${art==="s"?"schriftlich":"mündlich"} ${n.note}${n.datum?" · "+e(datumDE(n.datum)):""}">${n.note}</div>`}).join("")};
     const einz=o.einzel?spur("m")+spur("s"):"";
     const unter=v.quelle==="zeugnis"?"Zeugnis":v.quelle==="leb"?"LEB Ø "+f1(v.wert):`<span class="mm">○ ${v.m!=null?f1(v.m):"–"}</span> <span class="ss">■ ${v.s!=null?f1(v.s):"–"}</span>`;
     return `<div class="reihe"><div class="fach">${e(v.name)}${v.kurs?`<i>${e(v.kurs)}</i>`:""}</div><div class="skala">${[1,2,3,4,5,6].map(i=>`<div class="sp" style="left:${X(i)}"></div>`).join("")}
@@ -198,7 +198,7 @@ function folieHTML(D,x,o,hell){
   const fzLeg=fz?`<div class="fzleg"><span><i class="q" style="background:var(--accent)"></i><b>${fz.ent}</b> entsch.</span>${fz.offen?`<span><i class="q" style="background:var(--warn)"></i><b>${fz.offen}</b> offen</span>`:""}<span><i class="q" style="background:var(--err)"></i><b>${fz.unent}</b> unentsch.</span></div>`:"";
   const fzStd=fz&&(fz.std!=null||fz.versp)?`<div class="fzleg" style="margin-top:6px">${fz.std!=null?`<span><b>${std(fz.std)}</b> Std.${fz.ustd?` (${std(fz.ustd)} unentsch.)`:""}</span>`:""}${fz.versp?`<span><b>${fz.versp}×</b> zu spät${fz.vmin?` · ${fz.vmin} Min.`:""}</span>`:""}</div>`:"";
   const fzKarte=`<div class="karte"><h2>Fehlzeiten <small>${fz?e(fz.quelle)+(D.ft&&D.ft.stand&&fz.quelle!=="LEB-online"?" · Stand "+e(datumDE(D.ft.stand)):""):""}</small></h2>${!fz?`<p class="leer">Keine Fehlzeiten erfasst (Fehlzeiten-Ampel oder LEB-online).</p>`
-    :fz.monate&&o.monate?`<div class="fz mitmon"><div><div class="zahl">${fz.tage}<small>Fehltage</small></div><div style="margin-top:6px">${fzLeg}</div>${fzStd}</div><div>${monateSVG(fz.monate)}<div class="fzleg" style="font-size:12.5px;justify-content:flex-end">Fehlstunden je Monat · ⏱ Verspätungen mit Minuten</div></div></div>`
+    :fz.monate&&o.monate?`<div class="fz mitmon"><div><div class="zahl">${fz.tage}<small>Fehltage</small></div><div style="margin-top:6px">${fzLeg}</div>${fzStd}</div><div>${monateSVG(fz.monate)}<div class="fzleg" style="font-size:12.5px;justify-content:flex-end">Std. je Monat · ⏱ Verspätung, Min.</div></div></div>`
     :`<div class="fz"><div class="zahl">${fz.tage}<small>Fehltage</small></div><div>${fz.tage?`<div class="balken"><div class="e" style="flex:${fz.ent}"></div><div class="o" style="flex:${fz.offen}"></div><div class="u" style="flex:${fz.unent}"></div></div>`:""}${fzLeg}${fzStd}</div></div>`}</div>`;
   // AV/SV
   let asvKarte="";const a=o.asv?asvDaten(x):null;
