@@ -31,7 +31,7 @@ Kurz fragen, nur was fehlt:
 1. Aus der **lernstandsakte** der Lerngruppe je Kürzel lesen: Leistungen (Klausuren, Tests, mündliche Mitarbeit, sonstige Leistungen), Zeitraum seit dem letzten Zeugnis. Mündliche Teilnote aus **beobachtung-dokumentieren** übernehmen, wenn dort schon ein Vorschlag oder eine Note steht; sonst dort auswerten lassen.
 2. Je Kind eine Zeile: Einzelleistungen mit Datum, Teilnoten, rechnerischer Wert nach der Gewichtung im Profil, **Notenvorschlag**, Begründung in einem Satz.
 3. Markieren statt entscheiden:
-   - **Rundung:** rechnerisch genau x,5 wird zugunsten des Kindes gerundet (2,5 → 2), sofern die Lehrkraft nichts anderes festlegt.
+   - **Rundung:** rechnerisch genau x,5 wird zugunsten des Kindes gerundet (2,5 → 2), sofern die Lehrkraft nichts anderes festlegt. Werte von x,35 bis x,65 immer als Grenzfall markieren, damit die Lehrkraft sie bei der Durchsicht ansieht (Helfer und Konferenz-Mappe zeigen sie mit ◐, TSV-Spalte `Grenzfaelle`). Die Spalte `Pruefen` enthält die Plausibilitätsprüfung der Mappe (doppelte Einträge, Datum in der Zukunft, Noten fehlen, nur eine Note, keine schriftliche Note, Zeugnisnote weit weg vom LEB-Ergebnis, veraltete Quelle, Fehltage-Widerspruch): in der Tischvorlage als „prüfen“ aufführen, nie selbst korrigieren.
    - **Grenzfall:** rechnerischer Wert nahe der Notengrenze (Standard ± 0,3). Entwicklung im Halbjahr dazuschreiben (steigend/fallend), damit die Lehrkraft pädagogisch entscheiden kann.
    - **Datenlage dünn:** weniger als zwei schriftliche Leistungen oder weniger als 5 Beobachtungen zur Mitarbeit.
    - **Lücke:** fehlende oder nachzuschreibende Leistung, längere Fehlzeit im Zeitraum (Zahl aus verwaltungsassistent, keine Gründe). `[prüfen: Bewertbarkeit nach Schulrecht]`.

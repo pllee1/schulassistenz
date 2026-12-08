@@ -144,7 +144,9 @@
       let ergebnis = el(`lsk_hidden[${n}]`) ? zahl(el(`lsk_hidden[${n}]`).value) : null;
       if (ergebnis == null) { const d = document.getElementById(`lks_tr[${n}]`); if (d) { const m = klein(d.textContent).match(/Durchschnitt:?\s*(\d+[,.]\d+|\d)/); if (m) ergebnis = zahl(m[1]); } }
       const letzte = el(`letzte_note[${n}]`) ? zahl(el(`letzte_note[${n}]`).value) : null;
-      return { n, sel, name, ergebnis, letzte, av: el(`schuljahre_arbeitsverhalten_id[${n}]`), sv: el(`schuljahre_sozialverhalten_id[${n}]`),
+      let anzahl = null; const lt = document.getElementById(`lks_tr[${n}]`);
+      if (lt) { anzahl = 0; for (const r of lt.querySelectorAll("tr")) { const c = [...r.cells].map(x => klein(x.textContent)); if (c.length && !/durchschnitt/i.test(c.join(" ")) && c.some(x => /^[1-6]$/.test(x))) anzahl++; } }
+      return { n, sel, name, ergebnis, letzte, anzahl, av: el(`schuljahre_arbeitsverhalten_id[${n}]`), sv: el(`schuljahre_sozialverhalten_id[${n}]`),
         kursNae: el(`kursstufen_halbjahr_id[${n}]`), begr: el(`begruendung[${n}]`), k: "" };
     });
     if (!zeilen.length) return;
@@ -168,6 +170,11 @@
         note = String(Math.min(6, Math.max(1, Math.ceil(z.ergebnis - 0.5 - 1e-9)))); vonErgebnis = true;
         if (Math.abs(f - 0.5) < 0.001) p.hinweise.push({ t: "x,5: zugunsten des Kindes gerundet", a: "warn" });
       }
+      // Plausibilität
+      if (z.anzahl === 0) p.hinweise.push({ t: "keine Noten in Noten PLUS", a: "warn" }); else if (z.anzahl === 1) p.hinweise.push({ t: "nur eine Note", a: "warn" });
+      if (note && z.ergebnis == null && z.anzahl !== 0) p.hinweise.push({ t: "kein LEB-Ergebnis zum Vergleich", a: "warn" });
+      // Grenzfall: LEB-Ergebnis nahe einer Notengrenze (x,35 bis x,65) → zum Nachsehen markieren
+      if (z.ergebnis != null) { const f = z.ergebnis - Math.floor(z.ergebnis); if (Math.abs(f - 0.5) <= 0.15 && Math.abs(f - 0.5) >= 0.001) p.hinweise.push({ t: "Grenzfall " + fmt(z.ergebnis) + ": bitte ansehen", a: "warn" }); p.grenz = Math.abs(f - 0.5) <= 0.15; }
       if (note) {
         const d = (String(note).match(/^[1-6]/) || [])[0];
         const o = d ? noteOpt(z.sel, d) : sonderOpt(z.sel, String(note).toLowerCase().replace(/\s/g, ""));
@@ -196,9 +203,10 @@
     function zeichnen() {
       const keys = Object.keys(daten), plaene = zeilen.map(z => ({ z, p: plan(z) }));
       const mitFeld = plaene.filter(x => x.p.felder.length), belegt = plaene.filter(x => x.p.felder.some(f => f.belegt)).length;
-      box.innerHTML = `<p>${esc(fachTitel)} · ${zeilen.length} Kinder · ${keys.length ? keys.length + " Vorschläge von Claude im Helfer" : "noch keine Vorschläge von Claude"}</p>
+      const grenzN = plaene.filter(x => x.p.grenz).length;
+      box.innerHTML = `<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge von Claude im Helfer" : "noch keine Vorschläge von Claude"}</p>
         <table><tr><th>Kind</th><th>Ergebnis</th><th>letzte</th><th>jetzt</th><th>Vorschlag</th><th>Hinweis</th></tr>${plaene.map(({ z, p }) => `<tr>
-          <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z">${fmt(z.ergebnis)}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
+          <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z${p.grenz ? " warn" : ""}">${fmt(z.ergebnis)}${p.grenz ? " ◐" : ""}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
           <td>${p.felder.map(f => esc(f.zeigt) + (f.vonErgebnis ? " <span class='warn'>(aus Ergebnis)</span>" : "")).join(", ") || "–"}</td>
           <td>${p.hinweise.map(h => `<span class="${h.a}">${esc(h.t)}</span>`).join("<br>")}${p.felder.some(f => f.belegt) ? `<span class="warn">ersetzt Eingetragenes</span>` : ""}</td></tr>`).join("")}</table>
         <label class="c"><input type="checkbox" id="erg"${ausErgebnis ? " checked" : ""}> Fehlende Noten aus dem LEB-Ergebnis vorschlagen (x,5 zugunsten des Kindes)</label>
@@ -283,9 +291,14 @@
       const o = sel.querySelector("option[selected]"); const d = o ? (o.id && /^[1-6]$/.test(o.id) ? o.id : (klein(o.textContent).match(/^([1-6])\b/) || [])[1]) : "";
       const sonder = o && !d && !/^-+$/.test(klein(o.textContent).replace(/\s/g, "")) ? klein(o.textContent) : "";
       let schnitt = g("lsk_hidden") ? zahl(g("lsk_hidden").value) : null;
-      if (schnitt == null) { const t = doc.getElementById(`lks_tr[${n}]`); const m = t && klein(t.textContent).match(/Durchschnitt:?\s*(\d+[,.]\d+|\d)/); if (m) schnitt = zahl(m[1]); }
+      const lt = doc.getElementById(`lks_tr[${n}]`);
+      if (schnitt == null) { const m = lt && klein(lt.textContent).match(/Durchschnitt:?\s*(\d+[,.]\d+|\d)/); if (m) schnitt = zahl(m[1]); }
+      // Leistungsüberprüfungen des Kindes: Zahl mit Note und jüngstes Datum (zum Abgleich mit dem PDF: welche Quelle ist aktueller/vollständiger?)
+      let anzahl = null, letztes = "";
+      if (lt) { anzahl = 0; for (const tr of lt.querySelectorAll("tr")) { const c = [...tr.cells].map(x => klein(x.textContent)); if (!c.length || /durchschnitt/i.test(c.join(" "))) continue;
+        if (c.some(x => /^[1-6]$/.test(x))) anzahl++; for (const m of c.join(" ").matchAll(/(\d{2})\.(\d{2})\.(\d{4})/g)) { const iso = `${m[3]}-${m[2]}-${m[1]}`; if (iso > letztes) letztes = iso; } } }
       const st = x => { const s = g(x); const oo = s && s.querySelector("option[selected]"); return oo ? ((klein(oo.textContent).match(/^([a-e])\b/i) || [])[1] || "").toLowerCase() : ""; };
-      aus[id] = { note: d ? +d : null, sonder, schnitt, av: st("schuljahre_arbeitsverhalten_id"), sv: st("schuljahre_sozialverhalten_id") };
+      aus[id] = { note: d ? +d : null, sonder, schnitt, anzahl, letztes, av: st("schuljahre_arbeitsverhalten_id"), sv: st("schuljahre_sozialverhalten_id") };
     }
     return aus;
   }
@@ -412,7 +425,7 @@
             melde(`Zeugnis-Noteneingabe: ${f.text} (${i + 1} von ${liste2.length}) …`); await pause(350);
             try { const noten = noteneingabeLesen(await holen(adresse(wurzel + "zeugnisse/klassen/bewerten/bewertungsform.php", { halbjahr: hj, klassen_id: klassenId, zeug_klassen_faecher_id: f.id })));
               for (const [id, n] of Object.entries(noten)) { if (!daten[id]) continue;
-                daten[id].zeugnis.push({ fach: f.text, note: n.note, schnitt: n.schnitt, q: "zeugnis" });
+                daten[id].zeugnis.push({ fach: f.text, note: n.note, schnitt: n.schnitt, anzahl: n.anzahl, letztes: n.letztes, q: "zeugnis" });
                 if (!daten[id].faecher.some(y => ohneAkz(y.fach) === ohneAkz(f.text)) && (n.av || n.sv)) daten[id].faecherZg = (daten[id].faecherZg || []).concat({ fach: f.text, werte: [n.av, n.sv] }); } }
             catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
           }
