@@ -1,6 +1,6 @@
 /* Schulassistenz-Helfer – LEB-online: Zusatzfunktionen (ab 0.46)
    1 Zeugnisse › Noteneingabe: Note, AV, SV, Kurserwartung und Begründung (Notensprung) aus Claudes Liste vorausfüllen;
-     fehlende Noten auf Wunsch aus dem LEB-Ergebnis vorschlagen (Grenzfälle x,5 bleiben frei).
+     fehlende Noten auf Wunsch aus dem LEB-Ergebnis vorschlagen (x,5 zugunsten des Kindes).
    2 Klassenbewertungen › Schüler: Sammler für die Konferenz-Mappe. Liest im Hintergrund (nur lesend) die Bewertungsformulare
      aller Kinder (Fehltage, AV/SV der Fachlehrkräfte, Abschluss), die Zeugnis-Noteneingabe der Klassenfächer (Zeugnisnote
      bzw. LEB-Ergebnis) und die Excel-Leistungsübersicht (Kurse, Zeugnisnoten aller Fächer, sobald eingetragen).
@@ -164,8 +164,9 @@
       let vonErgebnis = false;
       if (!note && ausErgebnis && z.ergebnis != null) {
         const f = z.ergebnis - Math.floor(z.ergebnis);
-        if (Math.abs(f - 0.5) < 0.001) p.hinweise.push({ t: "Grenzfall " + fmt(z.ergebnis) + ": selbst entscheiden", a: "warn" });
-        else { note = String(Math.min(6, Math.max(1, Math.round(z.ergebnis)))); vonErgebnis = true; }
+        // x,5 zugunsten des Kindes (2,5 → 2), darüber aufrunden
+        note = String(Math.min(6, Math.max(1, Math.ceil(z.ergebnis - 0.5 - 1e-9)))); vonErgebnis = true;
+        if (Math.abs(f - 0.5) < 0.001) p.hinweise.push({ t: "x,5: zugunsten des Kindes gerundet", a: "warn" });
       }
       if (note) {
         const d = (String(note).match(/^[1-6]/) || [])[0];
@@ -200,7 +201,7 @@
           <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z">${fmt(z.ergebnis)}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
           <td>${p.felder.map(f => esc(f.zeigt) + (f.vonErgebnis ? " <span class='warn'>(aus Ergebnis)</span>" : "")).join(", ") || "–"}</td>
           <td>${p.hinweise.map(h => `<span class="${h.a}">${esc(h.t)}</span>`).join("<br>")}${p.felder.some(f => f.belegt) ? `<span class="warn">ersetzt Eingetragenes</span>` : ""}</td></tr>`).join("")}</table>
-        <label class="c"><input type="checkbox" id="erg"${ausErgebnis ? " checked" : ""}> Fehlende Noten aus dem LEB-Ergebnis vorschlagen (gerundet, x,5 bleibt frei)</label>
+        <label class="c"><input type="checkbox" id="erg"${ausErgebnis ? " checked" : ""}> Fehlende Noten aus dem LEB-Ergebnis vorschlagen (x,5 zugunsten des Kindes)</label>
         ${belegt ? `<label class="c warn"><input type="checkbox" id="ers"> Bei ${belegt} ${belegt === 1 ? "Kind" : "Kindern"} steht schon etwas anderes. Ersetzen.</label>` : ""}
         <button class="b" id="fuellen"${mitFeld.length ? "" : " disabled"}>Ins Formular füllen (${mitFeld.length})</button> <button class="g" id="fuer-claude">Ergebnisse für Claude kopieren</button>
         ${meldung ? `<p class="${art}">${esc(meldung)}</p>` : ""}

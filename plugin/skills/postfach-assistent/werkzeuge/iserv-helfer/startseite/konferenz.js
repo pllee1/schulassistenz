@@ -132,13 +132,15 @@ const FACH=[[/^deutsch/i,"D"],[/^mathe/i,"M"],[/^englisch/i,"E"],[/^(naturwiss|n
 const fachKey=f=>{for(const [re,k] of FACH)if(re.test(String(f||"").trim()))return k;return ""};
 const KURZ={D:"De",M:"Ma",E:"En",NW:"NW",GL:"GL",WN:"WuN",SP:"Sp",KU:"Ku",MU:"Mu",IN:"Inf",AWT:"AWT",WPK:"WPK"};
 const anteilM=()=>{const v=+(((typeof E!=="undefined"&&E)||{}).konferenz||{}).muendlich;return v>0&&v<100?v/100:0.6};
+/* x,5 wird zugunsten des Kindes gerundet (2,5 → 2), alles darüber auf (2,51 → 3) – Pauls Vorgabe 8.12. */
+const rundeKind=w=>Math.min(6,Math.max(1,Math.ceil(w-0.5-1e-9)));
 function schnitt(l){const g=l.reduce((s,x)=>s+x.gewicht,0);return g?l.reduce((s,x)=>s+x.note*x.gewicht,0)/g:null}
 function fachnoten(noten){
   const pro=new Map();for(const n of noten){if(n.note==null)continue;const f=n.fach;if(!pro.has(f))pro.set(f,[]);pro.get(f).push(n)}
   const out=[];const a=anteilM();
   for(const [f,l] of pro){const m=schnitt(l.filter(x=>x.art==="m")),s=schnitt(l.filter(x=>x.art==="s"));
     const wert=m!=null&&s!=null?a*m+(1-a)*s:m!=null?m:s;
-    out.push({fach:f,k:fachKey(f),wert,note:Math.min(6,Math.max(1,Math.round(wert))),anzahl:l.length,m,s,quelle:l.every(x=>x.quelle==="zeugnis")?"zeugnis":l.every(x=>x.quelle==="leb")?"leb":""})}
+    out.push({fach:f,k:fachKey(f),wert,note:rundeKind(wert),anzahl:l.length,m,s,quelle:l.every(x=>x.quelle==="zeugnis")?"zeugnis":l.every(x=>x.quelle==="leb")?"leb":""})}
   return out;
 }
 /* Noten eines Kindes: Einzelnoten aus dem PDF (Lernstandskontrolle) und, vom LEB-Sammler (ab 0.46), Zeugnisnoten bzw. LEB-Ergebnisse.
@@ -267,6 +269,18 @@ function asvText(l){
   return teile.join("; ");
 }
 
+/* ---------- Abgleich PDF (Einzelnoten aus Noten PLUS) ↔ LEB-online (Ergebnis bzw. Zeugnisnote) ----------
+   Abweichung, wenn die eingetragene Zeugnisnote nicht der gerundeten PDF-Note entspricht oder das LEB-Ergebnis um 0,5 oder mehr vom PDF-Schnitt abweicht
+   (Ursache oft: andere Gewichtung mündlich/schriftlich in LEB, fehlende oder nachgetragene Noten). */
+function abgleich(kind){
+  const z=(kind.leb&&kind.leb.zeugnis)||[];if(!z.length||!(kind.noten||[]).length)return [];
+  const key=f=>fachKey(f)||norm(f);const pdf=new Map(fachnoten(kind.noten).map(x=>[key(x.fach),x]));const aus=[];
+  for(const x of z){const p=pdf.get(key(x.fach));if(!p)continue;
+    if(x.note!=null){if(+x.note!==p.note)aus.push({fach:x.fach,pdf:p.wert,leb:+x.note,art:"Zeugnisnote"})}
+    else if(x.schnitt!=null&&Math.abs(x.schnitt-p.wert)>=0.5)aus.push({fach:x.fach,pdf:p.wert,leb:+x.schnitt,art:"LEB-Ergebnis"})}
+  return aus;
+}
+
 /* ---------- Übersicht ---------- */
 async function fehltage(gid){try{return window.saFehlzeiten&&saFehlzeiten.tage?await saFehlzeiten.tage(gid):null}catch{return null}}
 function spalte(f){const k=fachKey(f);if(/franz/i.test(f))return "Franz.";if(/spanisch/i.test(f))return "Span.";
@@ -286,7 +300,7 @@ async function zeilen(K){
     const ampelTip=`Fehlzeiten-Ampel${ft&&ft.stand?" (Stand "+datumDE(ft.stand)+")":""}: T = ganze Fehltage, Std. = Fehlstunden ohne Verspätungen${st&&st.unent?" (davon "+fmtStd(st.unent)+" unentschuldigt)":""}, zu spät = Zahl der Verspätungen`;
     const fz=l&&l.fehltage!==""&&l.fehltage!=null?{text:`${l.fehltage}${l.unent&&l.unent!=="0"?" ("+l.unent+")":""}${vText}`,tip:`Fehltage laut LEB-online (Klassenbewertung); in Klammern: davon unentschuldigt${versp?". Verspätungen aus der "+ampelTip:""}`,tage:l.fehltage,unent:l.unent,versp}
       :t||st?{text:`${t?t.unentschuldigt+t.entschuldigt+t.offen:0} T${st?" · "+fmtStd(st.std)+" Std.":""}${vText}`,tip:ampelTip,tage:t?t.unentschuldigt+t.entschuldigt+t.offen:0,unent:t?t.unentschuldigt:0,std:st?st.std:null,ustd:st?st.unent:null,versp}:null;
-    return {k,kurse,fn,fz,asv:asvText(l),leb:l,p}});
+    return {k,kurse,fn,fz,asv:asvText(l),leb:l,p,abgleich:abgleich(kind)}});
   return {faecher,out,ftStand:ft&&ft.stand};
 }
 const fmtStd=n=>String(Math.round(n*10)/10).replace(".",",");
@@ -294,9 +308,9 @@ const MARK={leb:"",hand:"✎",akte:"*",gruppe:"°"};
 const kursText=c=>!c||!c.a?"–":c.a+(c.n&&c.n!==c.a?"→"+c.n:"")+(MARK[c.q]||"");
 async function tabelle(K,form,namen){
   const {faecher,out,ftStand}=await zeilen(K);
-  const kopf=["Kuerzel",...(namen?["Vorname","Nachname"]:[]),"Kurs_D","Kurs_M","Kurs_E","Kurs_NW",...faecher.map(spalte),"Fehltage","davon_unent","Fehlstunden","Verspaetungen","AV_SV","Abschluss_erwartet_LEB","Prognose","Begruendung"];
+  const kopf=["Kuerzel",...(namen?["Vorname","Nachname"]:[]),"Kurs_D","Kurs_M","Kurs_E","Kurs_NW",...faecher.map(spalte),"Fehltage","davon_unent","Fehlstunden","Verspaetungen","AV_SV","Abschluss_erwartet_LEB","Prognose","Begruendung","Abgleich_PDF_LEB"];
   const z=out.map(x=>[x.k,...(namen?[(namen[x.k]||{}).vor||"",(namen[x.k]||{}).nach||""]:[]),...["D","M","E","NW"].map(s=>kursText(x.kurse[s])),...faecher.map(f=>{const v=x.fn.get(f);return v?v.quelle==="zeugnis"?`Z ${v.note}`:v.quelle==="leb"?`${fmt(v.wert)} (LEB)`:`${fmt(v.wert)} (${v.anzahl})`:""}),
-    x.fz?String(x.fz.tage):"",x.fz?String(x.fz.unent||0):"",x.fz&&x.fz.std!=null?fmtStd(x.fz.std):"",x.fz&&x.fz.versp?String(x.fz.versp):"",x.asv,x.leb&&x.leb.erwartet||"",x.p?x.p.text.titel:"",x.p?x.p.text.gruende.join("; "):""]);
+    x.fz?String(x.fz.tage):"",x.fz?String(x.fz.unent||0):"",x.fz&&x.fz.std!=null?fmtStd(x.fz.std):"",x.fz&&x.fz.versp?String(x.fz.versp):"",x.asv,x.leb&&x.leb.erwartet||"",x.p?x.p.text.titel:"",x.p?x.p.text.gruende.join("; "):"",(x.abgleich||[]).map(a=>`${spalte(a.fach)} PDF ${fmt(a.pdf)} / ${a.art} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}`).join("; ")]);
   const info=`# Konferenz-Mappe ${K.gid} · Stand ${K.stand} · Quellen: ${(K.quellen||[]).join(", ")} · Fachschnitt aus LEB-Einzelnoten, „Z n“ = Zeugnisnote aus LEB-online, „(LEB)“ = LEB-Ergebnis (mündlich ${Math.round(anteilM()*100)} %, schriftlich ${100-Math.round(anteilM()*100)} %), in Klammern Zahl der Noten; Kurs „E→G“ = Wechsel zum nächsten Halbjahr, ✎ = von Hand, * = aus der Akte, ° = aus der eigenen Kurs-Lerngruppe; Fehltage aus LEB-online (Klassenbewertung), sonst ganze Tage aus der Fehlzeiten-Ampel${ftStand?" (Stand "+ftStand+")":""}; AV/SV: Stufen a–e der Fachlehrkräfte bzw. der Klassenbewertung; Prognose nach AVO-Sek I, ohne mündliches Prüfungsfach${namen?"":" · nur Kürzel"}`;
   if(form==="tsv")return [info,kopf.join("\t"),...z.map(r=>r.join("\t"))].join("\n")+"\n";
   if(form==="csv"){const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return "﻿"+[kopf,...z].map(r=>r.map(q).join(";")).join("\r\n")+"\r\n"}
@@ -308,7 +322,7 @@ const css=document.createElement("style");
 css.textContent=`.kf-tab{width:100%;border-collapse:collapse;font-size:13px}.kf-tab th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;padding:4px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
 .kf-tab td{padding:5px;border-bottom:1px solid var(--line);vertical-align:top}.kf-tab td.z{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kf-tab .k{font-family:var(--f-mono);font-weight:600;white-space:nowrap}.kf-tab .nm{color:var(--muted);font-size:12px}
-.kf-tab td.schwach{color:var(--err);font-weight:600}.kf-tab td.kurs{font-family:var(--f-mono);text-align:center}
+.kf-tab td.schwach{color:var(--err);font-weight:600}.kf-tab td.abw::after{content:" ⚑";color:var(--warn)}.kf-tab td.kurs{font-family:var(--f-mono);text-align:center}
 .kf-tab .pg b{display:block}.kf-tab .pg ul{margin:2px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
 .kf-wrap{overflow-x:auto}.kf-drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:13.5px;color:var(--muted)}.kf-drop.ueber{border-color:var(--accent);color:var(--ink)}
 .kf-hinweis{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px;font-size:13px}
@@ -346,8 +360,8 @@ async function zeichnen(meldung){
   fehltageBereitlegen(namen);
   let lebInfo={neu:0,offen:0};try{lebInfo=await lebUebernehmen(namen)}catch{}
   const n=Object.keys(K.kinder).length;
-  let tab="",aktenNeu=[];
-  if(n){const t=await tabelle(K,"html");
+  let tab="",aktenNeu=[],abw=[];
+  if(n){const t=await tabelle(K,"html");for(const x of t.out)for(const a of x.abgleich||[])abw.push({k:x.k,...a});
     for(const x of t.out)for(const s of Object.keys(KURS_FACH)){const c=x.kurse[s];if(c&&c.q==="leb"&&c.a&&kurseAusAkte(akteVon(K.gid,x.k))[s]!==c.a&&akteVon(K.gid,x.k))aktenNeu.push({k:x.k,s,a:c.a})}
     const kursZelle=(x,s)=>{const c=x.kurse[s];if(c&&c.q==="leb")return `<td class="kurs" title="LEB-online Niveaustufen">${esc(kursText(c))}</td>`;
       const tip=!c?"In LEB nicht eingetragen: von Hand wählen (kommt auch in die Akte)":c.q==="hand"?"von Hand eingetragen":c.q==="akte"?"aus der Akte":`aus deiner Kurs-Lerngruppe ${c.g}`;
@@ -356,7 +370,7 @@ async function zeichnen(meldung){
       t.out.map(x=>{const nmn=namen[x.k]&&zeigeNamen?`<div class="nm">${esc([namen[x.k].vor,namen[x.k].nach].filter(Boolean).join(" "))}</div>`:"";
         const lebAbschl=x.leb&&(x.leb.erwartet||x.leb.errechnet)?`<li>LEB: ${x.leb.errechnet?"errechnet "+esc(x.leb.errechnet):""}${x.leb.errechnet&&x.leb.erwartet?", ":""}${x.leb.erwartet?"erwartet "+esc(x.leb.erwartet):""}</li>`:"";
         return `<tr><td class="k">${esc(x.k)}${nmn}</td>${["D","M","E","NW"].map(s=>kursZelle(x,s)).join("")}`+
-          t.faecher.map(f=>{const v=x.fn.get(f);return v?`<td class="z${v.wert>=4.5?" schwach":""}" title="${esc(f)}: ${v.quelle==="zeugnis"?"Zeugnisnote aus LEB-online":v.quelle==="leb"?"Ergebnis aus LEB-online (Zeugnis-Noteneingabe)":v.anzahl+" "+(v.anzahl===1?"Note":"Noten")}${v.m!=null&&!v.quelle?" · mündl. "+fmt(v.m):""}${v.s!=null?" · schriftl. "+fmt(v.s):""}">${v.quelle==="zeugnis"?"<b>"+v.note+"</b>":fmt(v.wert)}</td>`:`<td class="z">–</td>`}).join("")+
+          t.faecher.map(f=>{const v=x.fn.get(f);const ab=(x.abgleich||[]).find(a=>fachKey(a.fach)?fachKey(a.fach)===fachKey(f):norm(a.fach)===norm(f));return v?`<td class="z${v.wert>=4.5?" schwach":""}${ab?" abw":""}" title="${ab?esc(`Abweichung: PDF ${fmt(ab.pdf)}, ${ab.art} LEB ${ab.art==="Zeugnisnote"?ab.leb:fmt(ab.leb)}`)+" · ":""}${esc(f)}: ${v.quelle==="zeugnis"?"Zeugnisnote aus LEB-online":v.quelle==="leb"?"Ergebnis aus LEB-online (Zeugnis-Noteneingabe)":v.anzahl+" "+(v.anzahl===1?"Note":"Noten")}${v.m!=null&&!v.quelle?" · mündl. "+fmt(v.m):""}${v.s!=null?" · schriftl. "+fmt(v.s):""}">${v.quelle==="zeugnis"?"<b>"+v.note+"</b>":fmt(v.wert)}</td>`:`<td class="z">–</td>`}).join("")+
           `<td class="z" title="${x.fz?esc(x.fz.tip):"keine Fehlzeiten bekannt"}">${x.fz?esc(x.fz.text):"–"}</td>`+
           `<td class="asv" title="${x.leb&&x.leb.faecher&&x.leb.faecher.length?esc(x.leb.faecher.map(f=>f.fach+": "+f.werte.join("/")).join(" · ")):""}">${x.asv?esc(x.asv):"–"}</td>`+
           `<td class="pg">${x.p?`<b>${esc(x.p.text.titel)}</b><ul>${x.p.text.gruende.map(g=>`<li>${esc(g)}</li>`).join("")}${lebAbschl}</ul>`:"–"}</td></tr>`}).join("")+
@@ -366,6 +380,7 @@ async function zeichnen(meldung){
   slot.innerHTML=`<div class="panel" role="region" aria-label="Konferenz-Mappe"><h4>Konferenz-Mappe ${esc(K.gid)}${K.stand?` <small style="font-weight:400;font-size:13px;color:var(--muted)">Stand ${esc(datumDE(K.stand))}</small>`:""}</h4>
     ${meldung?`<div class="kf-hinweis">${meldung}</div>`:""}
     ${lebInfo.neu?`<div class="kf-hinweis">${lebInfo.neu} ${lebInfo.neu===1?"Bewertungsformular":"Bewertungsformulare"} aus LEB-online übernommen (Fehltage, AV/SV, Abschluss).</div>`:""}
+    ${abw.length?`<div class="kf-hinweis"><b>Abgleich PDF ↔ LEB-online: ${abw.length} ${abw.length===1?"Abweichung":"Abweichungen"}</b> (Zeugnisnote ≠ gerundeter PDF-Schnitt oder LEB-Ergebnis weicht um 0,5 oder mehr ab; in der Tabelle mit ⚑ markiert)<ul>${abw.slice(0,30).map(a=>`<li>${esc(a.k)} ${esc(a.fach)}: PDF ${fmt(a.pdf)}, ${esc(a.art)} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}</li>`).join("")}</ul></div>`:""}
     ${lebInfo.offen?`<div class="kf-hinweis">${lebInfo.offen} gemerkte ${lebInfo.offen===1?"Formular passt":"Formulare passen"} zu keinem Kind dieser Lerngruppe (andere Klasse oder Name abweichend geschrieben). Sie verfallen nach 12 Stunden.</div>`:""}
     <div class="kf-drop" id="kf-drop">LEB-PDFs hierher ziehen („Lernstandskontrolle“ für alle Schüler, „Niveaustufen“) oder <label class="btn small ghost" style="display:inline-flex">auswählen<input type="file" id="kf-datei" accept=".pdf" multiple hidden></label></div>
     ${asvFehlt?`<p class="note"><b>AV/SV und Fehltage aus LEB-online:</b> Öffne in LEB-online <b>Klassenbewertungen › ${esc(K.gid.split("-")[0])} › Schüler › Bewerten</b> nacheinander für jedes Kind (am besten mit „AV / SV einblenden“). Der Helfer merkt sich dabei Fehltage, AV/SV und Abschluss, er ändert nichts. Danach diese Mappe neu öffnen.</p>`:""}
@@ -439,5 +454,5 @@ Die Fachschnitte sind aus den Einzelnoten in LEB-online berechnet, keine festgel
 }
 
 window.saKonferenz={zeigen,oeffnen:gid=>{gid=gid||store.get("konf-gruppe","")||((ordner.gruppen.find(x=>/^\d+[a-z]/i.test(x.id))||ordner.gruppen[0]||{}).id);if(typeof gruppeZeigen==="function")return gruppeZeigen(gid,"konferenz");return zeigen(gid)},
-  _test:{noten,zuordnen,pdfZeilen,artVon,lernstandLesen,niveauLesen,aufbauText,fachnoten,prognose,begruendung,setK:x=>{K=x},tabelle:f=>tabelle(K,f)}};
+  _test:{noten,abgleich,rundeKind,zuordnen,pdfZeilen,artVon,lernstandLesen,niveauLesen,aufbauText,fachnoten,prognose,begruendung,setK:x=>{K=x},tabelle:f=>tabelle(K,f)}};
 })();
