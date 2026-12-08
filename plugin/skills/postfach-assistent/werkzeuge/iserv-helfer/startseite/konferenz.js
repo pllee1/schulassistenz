@@ -151,7 +151,7 @@ function aufbauText(zeilen){
 }
 
 /* ---------- Rechnen ---------- */
-const FACH=[[/^deutsch/i,"D"],[/^mathe/i,"M"],[/^englisch/i,"E"],[/^(naturwiss|nawi)/i,"NW"],[/^gesellschaft/i,"GL"],[/werte|religion/i,"WN"],[/^sport/i,"SP"],[/^kunst/i,"KU"],[/^musik/i,"MU"],[/^informatik/i,"IN"],[/arbeit|wirtschaft|^awt/i,"AWT"],[/^(wpk|wahlpflicht)|franz(ö|oe)sisch|spanisch/i,"WPK"]];
+const FACH=[[/\bwpk\b|wahlpflicht/i,"WPK"],[/^deutsch/i,"D"],[/^mathe/i,"M"],[/^englisch/i,"E"],[/^(naturwiss|nawi)/i,"NW"],[/^gesellschaft/i,"GL"],[/werte|religion/i,"WN"],[/^sport/i,"SP"],[/^kunst/i,"KU"],[/^musik/i,"MU"],[/^informatik/i,"IN"],[/arbeit|wirtschaft|^awt/i,"AWT"],[/^(wpk|wahlpflicht)|franz(ö|oe)sisch|spanisch/i,"WPK"]];
 const fachKey=f=>{for(const [re,k] of FACH)if(re.test(String(f||"").trim()))return k;return ""};
 const KURZ={D:"De",M:"Ma",E:"En",NW:"NW",GL:"GL",WN:"WuN",SP:"Sp",KU:"Ku",MU:"Mu",IN:"Inf",AWT:"AWT",WPK:"WPK"};
 const anteilM=()=>{const v=+(((typeof E!=="undefined"&&E)||{}).konferenz||{}).muendlich;return v>0&&v<100?v/100:0.6};
@@ -351,7 +351,7 @@ function plausibel(kind){
 /* ---------- Übersicht ---------- */
 async function fehltage(gid){try{return window.saFehlzeiten&&saFehlzeiten.tage?await saFehlzeiten.tage(gid):null}catch{return null}}
 function spalte(f){const k=fachKey(f);if(/franz/i.test(f))return "Franz.";if(/spanisch/i.test(f))return "Span.";
-  if(k==="WPK"){const r=f.replace(/^\s*(WPK|Wahlpflicht\S*)\s*/i,"");const t=(r.split(/\s+-\s+/).pop()||r).trim();return "WPK "+(t.length>12?t.slice(0,11)+"…":t)}
+  if(k==="WPK"){const r=f.replace(/\(?\b(WPK|Wahlpflicht\S*)\b\)?/i," ").replace(/^[\s\-–:]+|[\s\-–:]+$/g,"").trim();const t=(r.split(/\s+-\s+/).pop()||r).trim()||"?";return "WPK "+(t.length>12?t.slice(0,11)+"…":t)}
   return KURZ[k]||(f.length>10?f.slice(0,9)+"…":f)}
 function faecherReihe(K){
   const f=new Map();for(const k of Object.values(K.kinder))for(const x of fachnoten(noten(k)))if(!f.has(x.fach))f.set(x.fach,x.k);
