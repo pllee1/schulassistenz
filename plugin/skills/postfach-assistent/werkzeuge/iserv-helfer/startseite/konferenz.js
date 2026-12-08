@@ -247,11 +247,13 @@ function kurseAusGruppen(gid,k){
     if(KURS_FACH[s]&&st&&!o[s])o[s]={a:st,g:y.g}}
   return o;
 }
-/* Wirksamer Kurs je Fach: LEB-Niveaustufen > von Hand (Mappe) > Kursliste (E/G je Kurs eingestellt) > Akte > eigene Kurs-Lerngruppe */
+/* Wirksamer Kurs je Fach: von Hand (Mappe) > LEB-Niveaustufen > Kursliste (E/G je Kurs eingestellt) > Akte > eigene Kurs-Lerngruppe */
 function kurseEff(k,kind){
   const o={};const akte=kurseAusAkte(akteVon(K.gid,k)),gr=kurseAusGruppen(K.gid,k),hand=kind.kurseHand||{},li=kurseAusListe(k);
   for(const s of Object.keys(KURS_FACH)){const l=(kind.kurse||{})[s];
-    if(l&&l.a)o[s]={...l,q:"leb"};else if(hand[s])o[s]={a:hand[s],q:"hand"};else if(li[s]&&li[s].a)o[s]={a:li[s].a,q:"liste",lehrer:li[s].lehrer};else if(akte[s])o[s]={a:akte[s],q:"akte"};else if(gr[s])o[s]={a:gr[s].a,q:"gruppe",g:gr[s].g}}
+    let q=null;if(l&&l.a)q={...l,q:"leb"};else if(li[s]&&li[s].a)q={a:li[s].a,q:"liste",lehrer:li[s].lehrer};else if(akte[s])q={a:akte[s],q:"akte"};else if(gr[s])q={a:gr[s].a,q:"gruppe",g:gr[s].g};
+    // von Hand gewählt geht immer vor (Pauls Wunsch 8.12.: Kurse in der Mappe anpassen können)
+    if(hand[s])o[s]={a:hand[s],q:"hand",von:q};else if(q)o[s]=q}
   return o;
 }
 async function akteSchreiben(k,zeilenListe){
@@ -431,10 +433,11 @@ async function zeichnen(meldung){
   let grenz=[],pruef=[];
   if(n){const t=await tabelle(K,"html");for(const x of t.out){for(const a of x.abgleich||[])abw.push({k:x.k,...a});for(const [f,v] of x.fn)if(v.quelle!=="zeugnis"&&grenzfall(v.wert))grenz.push({k:x.k,f,w:v.wert,note:v.note});for(const p of x.pruefen||[])pruef.push({k:x.k,p})}
     for(const x of t.out)for(const s of Object.keys(KURS_FACH)){const c=x.kurse[s];if(c&&(c.q==="leb"||c.q==="liste")&&c.a&&kurseAusAkte(akteVon(K.gid,x.k))[s]!==c.a&&akteVon(K.gid,x.k))aktenNeu.push({k:x.k,s,a:c.a})}
-    const kursZelle=(x,s)=>{const c=x.kurse[s];if(c&&c.q==="leb")return `<td class="kurs" title="LEB-online Niveaustufen">${esc(kursText(c))}</td>`;
-      if(c&&c.q==="liste")return `<td class="kurs" title="${esc("aus der Kursliste ("+(c.lehrer||"")+"), E/G oben bei „Kurse aus der Kursliste“ einstellbar")}">${esc(c.a)}<span class="kf-q">≡</span></td>`;
-      const tip=!c?"In LEB nicht eingetragen: von Hand wählen (kommt auch in die Akte)":c.q==="hand"?"von Hand eingetragen":c.q==="akte"?"aus der Akte":`aus deiner Kurs-Lerngruppe ${c.g}`;
-      return `<td class="kurs"><select class="kf-kurs${c?" "+c.q:""}" data-k="${esc(x.k)}" data-s="${s}" title="${esc(tip)}"><option value="">–</option><option${c&&c.a==="E"?" selected":""}>E</option><option${c&&c.a==="G"?" selected":""}>G</option></select>${c?`<span class="kf-q">${MARK[c.q]}</span>`:""}</td>`};
+    const herkunft=c=>!c?"":c.q==="leb"?"LEB-online Niveaustufen"+(c.n&&c.n!==c.a?`, nächstes Halbjahr ${c.n}`:""):c.q==="liste"?`Kursliste (${c.lehrer||""})`:c.q==="akte"?"Akte":c.q==="gruppe"?`deine Kurs-Lerngruppe ${c.g}`:"";
+    const kursZelle=(x,s)=>{const c=x.kurse[s];const v=c&&c.q==="hand"?c.von:c;
+      const tip=!c?"Nicht bekannt: von Hand wählen (kommt auch in die Akte)":c.q==="hand"?`von Hand gewählt${v?" (sonst "+v.a+" aus "+herkunft(v)+")":""}; „auto“ nimmt den Wert der Quelle`:`aus ${herkunft(c)}; zum Ändern hier wählen`;
+      const leer=v?`<option value="">auto (${esc(v.a)})</option>`:`<option value="">–</option>`;
+      return `<td class="kurs"><select class="kf-kurs${c?" "+c.q:""}" data-k="${esc(x.k)}" data-s="${s}" data-auto="${v?esc(v.a):""}" title="${esc(tip)}">${leer}<option${c&&c.a==="E"?" selected":""}>E</option><option${c&&c.a==="G"?" selected":""}>G</option></select>${c?`<span class="kf-q">${MARK[c.q]}</span>`:""}${c&&c.q==="leb"&&c.n&&c.n!==c.a?`<span class="kf-q">→${esc(c.n)}</span>`:""}</td>`};
     tab=`<div class="kf-wrap"><table class="kf-tab"><thead><tr><th>Kürzel</th><th title="Kurs Deutsch">D</th><th title="Kurs Mathematik">M</th><th title="Kurs Englisch">E</th><th title="Kurs Naturwissenschaften">NW</th>${t.faecher.map(f=>`<th title="${esc(f)}">${esc(spalte(f))}</th>`).join("")}<th title="Fehltage. Aus LEB-online: Zahl (davon unentschuldigt). Aus der Fehlzeiten-Ampel: T = ganze Tage, Std. = Fehlstunden; dazu Verspätungen. Zeiger auf eine Zelle für Einzelheiten.">Fehlt.</th><th>AV / SV</th><th>Prognose (AVO)</th></tr></thead><tbody>`+
       t.out.map(x=>{const nmn=namen[x.k]&&zeigeNamen?`<div class="nm">${esc([namen[x.k].vor,namen[x.k].nach].filter(Boolean).join(" "))}</div>`:"";
         const lebAbschl=x.leb&&(x.leb.erwartet||x.leb.errechnet)?`<li>LEB: ${x.leb.errechnet?"errechnet "+esc(x.leb.errechnet):""}${x.leb.errechnet&&x.leb.erwartet?", ":""}${x.leb.erwartet?"erwartet "+esc(x.leb.erwartet):""}</li>`:"";
@@ -443,7 +446,7 @@ async function zeichnen(meldung){
           `<td class="z" title="${x.fz?esc(x.fz.tip):"keine Fehlzeiten bekannt"}">${x.fz?esc(x.fz.text):"–"}</td>`+
           `<td class="asv" title="${x.leb&&x.leb.faecher&&x.leb.faecher.length?esc(x.leb.faecher.map(f=>f.fach+": "+f.werte.join("/")).join(" · ")):""}">${x.asv?esc(x.asv):"–"}</td>`+
           `<td class="pg">${x.p?`<b>${esc(x.p.text.titel)}</b><ul>${x.p.text.gruende.map(g=>`<li>${esc(g)}</li>`).join("")}${lebAbschl}</ul>`:"–"}</td></tr>`}).join("")+
-      `</tbody></table></div><p class="note"><b>Lesehilfe:</b> D, M, E, NW = Kurse. Ein Buchstabe (E/G) kommt aus LEB-online; ein Auswahlfeld „–“ heißt, LEB kennt dort keinen Kurs, du kannst ihn von Hand wählen (kommt dann auch in die Akte). ◐ = Grenzfall (Schnitt x,35 bis x,65), ⚑ = PDF und LEB weichen ab, rot = 4,5 oder schlechter, fett = Zeugnisnote aus LEB.</p><p class="note">${esc(t.info.replace(/^# /,""))}</p>`}
+      `</tbody></table></div><p class="note"><b>Lesehilfe:</b> D, M, E, NW = Kurse (E/G). Alle Kurse lassen sich über das Auswahlfeld ändern (✎ = von Hand, geht vor; „auto“ nimmt wieder LEB bzw. Kursliste). Zeichen dahinter: ≡ Kursliste, * Akte, ° eigene Kurs-Lerngruppe, ohne Zeichen = LEB-online; „–“ = unbekannt. ◐ = Grenzfall (Schnitt x,35 bis x,65), ⚑ = PDF und LEB weichen ab, rot = 4,5 oder schlechter, fett = Zeugnisnote aus LEB.</p><p class="note">${esc(t.info.replace(/^# /,""))}</p>`}
   // „nur eine Note“ ist zu Schuljahresbeginn normal: nicht je Kind, sondern eine Sammelzeile je Fach
   const eineF=new Map();pruef=pruef.filter(x=>{const m=/^nur eine Note in (.+)$/.exec(x.p);if(!m)return true;for(const f of m[1].split(", "))eineF.set(f,(eineF.get(f)||0)+1);return false});
   const pruefM=new Map();for(const x of pruef)pruefM.set(x.k,(pruefM.get(x.k)||[]).concat([x.p]));const pruefK=[...pruefM];
@@ -521,6 +524,7 @@ async function zeichnen(meldung){
   if($("#kf-claude"))$("#kf-claude").addEventListener("click",anClaude);
   slot.querySelectorAll("select.kf-kurs:not(.kf-niveau)").forEach(sel=>sel.addEventListener("change",async()=>{
     const k=sel.dataset.k,s=sel.dataset.s,a=sel.value;K.kinder[k]=K.kinder[k]||{};const h=K.kinder[k].kurseHand=K.kinder[k].kurseHand||{};
+    if(a&&!h[s]&&a===sel.dataset.auto)return;   // gleicher Wert wie die Quelle: nichts zu tun
     if(a)h[s]=a;else delete h[s];let msg="";
     try{await speichern(K);if(a&&akteVon(K.gid,k)){const m=await akteSchreiben(k,[kursZeile(s,a,"Lehrkraft (Startseite, Konferenz-Mappe)","Beobachtung")]);if(m){await aktenNeuLesen();msg=`Kurs ${KURS_FACH[s]} ${a} für ${k} in die Akte geschrieben.`}}}
     catch(e){msg="Speichern ging nicht: "+esc(e.message||e)}
