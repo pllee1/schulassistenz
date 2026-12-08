@@ -12,7 +12,7 @@ const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const f1=x=>x==null?"":x.toFixed(1).replace(".",",");
 const X=n=>((Math.min(6,Math.max(1,n))-1)/5*100).toFixed(3)+"%";
 const OPT_KEY="folie-optionen";
-const OPT_STD={kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
+const OPT_STD={schnittGraph:true,kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
 const opt=()=>({...OPT_STD,...(store.get(OPT_KEY,{})||{})});
 const optSet=(k,v)=>{const o=opt();o[k]=v;store.set(OPT_KEY,o)};
 
@@ -175,12 +175,12 @@ function folieHTML(D,x,o,hell){
     const einz=o.einzel?spur("m")+spur("s"):"";
     const unter=v.quelle==="zeugnis"?"Zeugnis":v.quelle==="leb"?"LEB Ø "+f1(v.wert):`<span class="mm">○ ${v.m!=null?f1(v.m):"–"}</span> <span class="ss">■ ${v.s!=null?f1(v.s):"–"}</span>`;
     return `<div class="reihe"><div class="fach">${e(v.name)}${v.kurs?`<i>${e(v.kurs)}</i>`:""}</div><div class="skala">${[1,2,3,4,5,6].map(i=>`<div class="sp" style="left:${X(i)}"></div>`).join("")}
-      ${v.soll?`<div class="zone" style="width:${X(v.soll)}"></div><div class="soll" style="left:${X(v.soll)}"></div>`:""}${einz}<div class="dot ${v.st}" style="left:${X(v.wert)}"></div><div class="wert ${v.st}" style="left:calc(${X(v.wert)} + 14px)">${f1(v.wert)}</div></div>
+      ${v.soll?`<div class="zone" style="width:${X(v.soll)}"></div><div class="soll" style="left:${X(v.soll)}"></div>`:""}${einz}<div class="dot ${v.st}" style="left:${X(v.wert)}"></div>${o.schnittGraph?`<div class="wert ${v.st}" style="left:calc(${X(v.wert)} + 14px)">${f1(v.wert)}</div>`:""}</div>
       <div class="note ${v.st}">${v.quelle!=="zeugnis"?`<span class="schn">Ø ${f1(v.wert)}</span>`:""}${v.note}<small>${unter}</small></div></div>`}).join("");
   const zielName=ziel?ziel.short:"";
   const notenKarte=`<div class="links karte"><h2>Noten aller Fächer <small>${zielName?`gestrichelt = nötig für ${e(zielName)}`:""}</small></h2>
     ${faecher.length?`<div class="achse oben"><div></div><div>${[1,2,3,4,5,6].map(i=>`<span style="left:${X(i)}">${i}</span>`).join("")}</div><div></div></div><div class="reihen">${reihen}</div>
-    <div class="leg">${o.einzel?`<span><i class="ein">3</i>mündlich</span><span><i class="ein s">3</i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt (mit Ø)</span><span><i class="dot hakt"></i>gefährdet Abschluss</span><span><i class="dot knapp"></i>knapp</span><span>rechts: Note, Ø <span class="mm">○ mündl.</span> <span class="ss">■ schriftl.</span></span></div>`
+    <div class="leg">${o.einzel?`<span><i class="ein">3</i>mündlich</span><span><i class="ein s">3</i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt</span><span><i class="dot hakt"></i>gefährdet Abschluss</span><span><i class="dot knapp"></i>knapp</span><span>rechts: Note, Ø <span class="mm">○ mündl.</span> <span class="ss">■ schriftl.</span></span></div>`
     :`<p class="leer">Noch keine Noten in der Konferenz-Mappe.</p>`}</div>`;
   // Abschluss
   let abschluss="";const p=x.p;
@@ -287,7 +287,7 @@ async function zeigen(daten,startK){
   if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
-  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["monate","Monate"],["kurswechsel","Kurswechsel"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
+  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["monate","Monate"],["kurswechsel","Kurswechsel"],["schnittGraph","Ø im Graphen"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
   over.innerHTML=`<div class="fo-bar"><b>${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
     ${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}<span class="sp"></span>
     <button id="fo-det" title="Ausführliche Erklärung der Abschlussprognose (Taste D)">Detail</button><button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Dieses Kind drucken oder als PDF speichern, hell, A4 quer">Drucken</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
