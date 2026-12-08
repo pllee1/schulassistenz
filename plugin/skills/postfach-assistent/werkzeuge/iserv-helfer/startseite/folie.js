@@ -12,7 +12,7 @@ const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const f1=x=>x==null?"":x.toFixed(1).replace(".",",");
 const X=n=>((Math.min(6,Math.max(1,n))-1)/5*100).toFixed(3)+"%";
 const OPT_KEY="folie-optionen";
-const OPT_STD={einzel:true,asv:true,asvZahlen:true,notiz:true,namen:true,hell:false};
+const OPT_STD={einzel:true,asv:true,asvZahlen:true,notiz:true,namen:true,hell:false,detailDruck:false};
 const opt=()=>({...OPT_STD,...(store.get(OPT_KEY,{})||{})});
 const optSet=(k,v)=>{const o=opt();o[k]=v;store.set(OPT_KEY,o)};
 
@@ -84,6 +84,13 @@ css.textContent=`
 .fo-folie.mitnotiz{gap:16px 36px}.fo-folie.mitnotiz .karte:not(.notiz){padding:14px 20px}.fo-folie.mitnotiz h2{margin-bottom:6px}.fo-folie.mitnotiz .gruende{font-size:15px;line-height:1.35}.fo-folie.mitnotiz .leiter{margin:2px 0 8px}.fo-folie.mitnotiz .rechts{gap:12px}.fo-folie.mitnotiz .zahl{font-size:44px}.fo-folie.mitnotiz .asv{row-gap:8px}
 .fo-notizfeld{display:none;padding:8px 14px;background:#1d1b19;border-bottom:1px solid #38342f;color:#efe8da;font:13px var(--f-body)}.fo-notizfeld.auf{display:block}
 .fo-notizfeld textarea{width:100%;min-height:90px;font:14px var(--f-body);color:#efe8da;background:#22201d;border:1px solid #38342f;border-radius:8px;padding:8px;resize:vertical;box-sizing:border-box}.fo-notizfeld .hw{color:#aaa196;margin-top:4px}
+.fo-folie.detail{grid-template-columns:1.35fr 1fr}
+.fo-folie .mx{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:16px}.fo-folie .mx th{font-weight:400;color:var(--muted);font-size:13px;text-align:center;padding:2px 6px;vertical-align:bottom}
+.fo-folie .mx th b{display:block;color:var(--ink);font-size:14.5px}.fo-folie .mx th.ok b{color:var(--ok)}.fo-folie .mx th.ausgl b{color:var(--warn)}.fo-folie .mx th.nein b{color:var(--err)}
+.fo-folie .mx td{padding:5px 6px;border-bottom:1px dashed var(--line);text-align:center}.fo-folie .mx td:first-child{text-align:left;white-space:nowrap}.fo-folie .mx td.n{font-family:var(--f-display);font-weight:700;font-size:20px}
+.fo-folie .mx td.c{font-variant-numeric:tabular-nums;color:var(--muted)}.fo-folie .mx td.c.erf::after{content:" ✓";color:var(--ok)}.fo-folie .mx td.c.unter{color:var(--err);font-weight:700}.fo-folie .mx td.c.unter.aus{color:var(--warn)}.fo-folie .mx td.c.ign{text-decoration:line-through}
+.fo-folie .mx td.st{color:var(--muted);font-size:13px;font-style:italic;white-space:normal;border:0;border-left:1px dashed var(--line);padding:0 12px}.fo-folie .mx{table-layout:fixed}
+.fo-folie .erk{font-size:15.5px;line-height:1.42}.fo-folie .erk h3{font-family:var(--f-display);font-size:17px;margin:10px 0 3px}.fo-folie .erk h3:first-child{margin-top:0}.fo-folie .erk p,.fo-folie .erk li{color:var(--ink)}.fo-folie .erk ul{padding-left:18px}.fo-folie .erk .m{color:var(--muted)}
 .fo-folie .leer{color:var(--muted);font-size:15px}
 .fo-folie footer{position:absolute;bottom:13px;left:92px;right:56px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}`;
 document.head.appendChild(css);
@@ -153,7 +160,7 @@ function folieHTML(D,x,o,hell){
     const gr=(p.text.gruende||[]).slice(0,4).map(g=>{let h=e(g);for(const k of faecher.filter(v=>v.st==="hakt")){const full=(window.saAVO&&saAVO.SUBJECTS.find(s=>s.k===k.k)||{}).n;if(full)h=h.replace(new RegExp("("+full.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?: \\([EG](?:-Kurs)?\\))? \\d(?: statt \\d)?)"),'<span class="hk">$1</span>')}return `<li>${h}</li>`});
     const knapp=faecher.filter(v=>v.st==="knapp").map(v=>`${v.name} (Ø ${f1(v.wert)})`);
     if(knapp.length&&gr.length<5)gr.push(`<li>Knapp: ${e(knapp.join(", "))}</li>`);
-    abschluss=`<div class="karte"><h2>Abschlussprognose <small>nach AVO-Sek I</small></h2>${leiter||`<p style="font-size:18px;font-weight:700;margin-bottom:6px">${e(p.text.titel)}</p>`}<ul class="gruende">${gr.join("")}</ul></div>`}
+    abschluss=`<div class="karte abschluss" style="cursor:pointer" title="Klicken: Abschluss im Detail"><h2>Abschlussprognose <small>nach AVO-Sek I · Details: klicken</small></h2>${leiter||`<p style="font-size:18px;font-weight:700;margin-bottom:6px">${e(p.text.titel)}</p>`}<ul class="gruende">${gr.join("")}</ul></div>`}
   // Fehlzeiten
   const fz=fehlzeiten(D,x);
   const fzKarte=`<div class="karte"><h2>Fehlzeiten <small>${fz?e(fz.quelle)+(D.ft&&D.ft.stand&&fz.quelle!=="LEB-online"?" · Stand "+e(datumDE(D.ft.stand)):""):""}</small></h2>${fz?`<div class="fz"><div class="zahl">${fz.tage!=null?fz.tage:"–"}<small>Fehltage</small></div><div>
@@ -176,14 +183,55 @@ function folieHTML(D,x,o,hell){
     <footer><span>Quellen: ${e(quellen)} · x,5 zugunsten des Kindes gerundet · Prognose ohne mündliches Prüfungsfach</span><span>Schulassistenz · vertraulich</span></footer></div>`;
 }
 
+/* ---------- Abschluss im Detail (zweite Seite je Kind) ---------- */
+function detailHTML(D,x,o,hell){
+  const n=D.namen[x.k]||{};const titel=o.namen&&(n.vor||n.nach)?[n.vor,n.nach].filter(Boolean).join(" "):x.k;const klasse=String(D.gid).split("-")[0];
+  const p=x.p,r=p&&p.r;
+  const kopf=`<header><div><h1>${e(titel)}</h1><div class="sub">Abschluss im Detail · Klasse ${e(klasse)}${D.stand?" · Stand "+e(datumDE(D.stand)):""}</div></div></header>`;
+  const fuss=`<footer><span>Nach AVO-Sek I (IGS Niedersachsen), Regeln wie im Abschluss-Check · Prognose aus den aktuellen Fachschnitten, ohne mündliches Prüfungsfach</span><span>Schulassistenz · vertraulich</span></footer>`;
+  if(!r||r.incomplete||!r.levels){
+    const g=p?p.text.gruende:["Für dieses Kind gibt es keine Prognose (nur Jahrgang 9 und 10)."];
+    return `<div class="fo-folie detail${hell?" hell":""}">${kopf}<div class="karte" style="grid-column:1/-1"><h2>Warum keine Prognose?</h2><ul class="gruende">${g.map(x=>`<li>${e(x)}</li>`).join("")}</ul></div>${fuss}</div>`}
+  const ids=r.jg===10?["H16b","S13","S14","S15"]:["H16a"];const L=ids.map(id=>r.levels.find(l=>l.id===id)).filter(Boolean);
+  const status=l=>{const ok=r.reached&&r.levels.indexOf(l)>=r.levels.indexOf(r.reached);return ok?(l.comp&&l.comp.c1?["ok","erreicht*"]:["ok","erreicht"]):r.konferenz.includes(l)?["ausgl","mit Ausgleich"]:["nein",l.structural?"Kurse fehlen":"nicht erreicht"]};
+  const kurz={H16a:"Hauptschul&shy;abschluss",H16b:"Haupt&shy;schul&shy;abschluss",S13:"Sek I – HS",S14:"Real&shy;schul&shy;abschluss",S15:"Erweiterter Sek I"};
+  const kopfZ=`<tr><th></th><th>Note</th>${L.map(l=>{const [c,t]=status(l);return `<th class="${c}"><b>${kurz[l.id]}</b>${t}</th>`}).join("")}</tr>`;
+  const zeilen=r.subs.map((s,i)=>`<tr><td>${e(s.fld?`${s.n} (${s.level})`:s.n)}</td><td class="n">${s.grade}</td>${L.map(l=>{
+      if(l.structural)return i===0?`<td class="st" rowspan="${r.subs.length}">${e(l.structural)}</td>`:"";
+      const row=(l.rows||[]).find(y=>y.k===s.k);if(!row)return "<td></td>";
+      const aus=r.konferenz.includes(l)||(l.comp&&l.comp.rank>=1);
+      return `<td class="c${row.ignored?" ign":row.def>0?" unter"+(aus?" aus":""):" erf"}" title="${e(row.why)}">≤ ${row.soll}</td>`}).join("")}</tr>`).join("");
+  const mx=`<div class="karte links"><h2>Nötige Noten je Abschluss <small>✓ erfüllt · rot = darunter · gelb = mit Ausgleich</small></h2><table class="mx"><colgroup><col style="width:${L.length>1?235:320}px"><col style="width:60px">${L.map(()=>"<col>").join("")}</colgroup>${kopfZ}${zeilen}</table>
+    <p class="leg" style="margin-top:10px">Zeiger auf eine Zelle zeigt den Grund (z. B. „einer der 3 E-Kurse“). * = eine Note eine Stufe unter Soll, unschädlich (§ 23 Abs. 3).</p></div>`;
+  // Erklärung
+  const t=r.target,er=[];
+  if(r.reached)er.push(`<h3>Erreicht: ${e(r.reached.name)} (${e(r.reached.par)})</h3><p>${e(r.reached.comp&&r.reached.comp.rank<3?r.reached.comp.text:"Alle Fächer erfüllen die nötigen Noten.")}</p>`);
+  else er.push(`<h3>Zurzeit kein Abschluss sicher</h3>`);
+  for(const l of r.konferenz)er.push(`<h3>${e(l.short)} mit Ausgleich (${e(l.comp.par||l.par)})</h3><p>${e(l.comp.text)}</p><p class="m">Ausgleich ist eine Entscheidung der Klassenkonferenz.</p>`);
+  if(t){er.push(`<h3>Nächster Abschluss: ${e(t.name)} (${e(t.par)})</h3>`);
+    if(t.structural)er.push(`<p>${e(t.structural)}</p>`);
+    else{const d=(t.rows||[]).filter(y=>y.def>0&&!y.ignored);
+      if(d.length)er.push(`<ul>${d.map(y=>`<li><b>${e(y.fld?`${y.n} (${y.level})`:y.n)}</b>: ${y.grade} statt höchstens ${y.soll} – ${e(y.why)}</li>`).join("")}</ul>`);
+      if(t.comp&&t.comp.rank===0&&d.length)er.push(`<p class="m">Ausgleich: ${e(t.comp.text)}</p>`);
+      if(t.avg)er.push(`<p>Schnitt der Fächer ohne Kurs${t.avg.cnt>(r.subs.filter(s=>!s.fld).length)?" (mit guten E-Kursen)":""}: ${e(t.avg.text)} ${t.avg.ok?"✓ (nötig ≤ 3,00)":"– nötig ≤ 3,00"}</p>`);
+      if(r.hints.length)er.push(`<p><b>Was reicht:</b> eine Notenstufe besser in ${e(r.hints.map(s=>s.n).join(" oder "))}.</p>`);
+      else if(d.length)er.push(`<p class="m">Eine einzelne Verbesserung um eine Stufe reicht nicht.</p>`)}}
+  else if(r.reached)er.push(`<h3>Höchster Abschluss erreicht</h3>`);
+  const sch=r.schranke;
+  er.push(`<h3>Prüfungsfächer (§ 1 Abs. 3)</h3><p>${sch.subs.map(s=>`${e(s.n)} ${s.grade}`).join(", ")}: ${sch.ok?"höchstens eines schlechter als 4 ✓":"mehr als eines schlechter als 4 – zurzeit kein Abschluss"}</p>`);
+  if(r.missing&&r.missing.length)er.push(`<p class="m">Ohne Note: ${e(r.missing.join(", "))}</p>`);
+  return `<div class="fo-folie detail${hell?" hell":""}">${kopf}${mx}<div class="rechts"><div class="karte erk" style="flex:1;overflow:hidden"><h2>Erklärung</h2>${er.join("")}</div></div>${fuss}</div>`;
+}
+
 /* ---------- Ansicht ---------- */
-let D=null,idx=0,over=null;
+let D=null,idx=0,over=null,detail=false;
 function skalieren(){if(!over)return;const b=over.querySelector(".fo-buehne"),s=over.querySelector(".fo-skal");if(!b||!s)return;
   const f=Math.min(b.clientWidth/1600,b.clientHeight/900)*0.98;s.style.transform=`scale(${f})`}
-function folieNeu(){const o=opt();over.querySelector(".fo-skal").innerHTML=folieHTML(D,D.out[idx],o,o.hell);skalieren()}
+const seite=(x,o,hell)=>detail?detailHTML(D,x,o,hell):folieHTML(D,x,o,hell);
+function folieNeu(){const o=opt();over.querySelector(".fo-skal").innerHTML=seite(D.out[idx],o,o.hell);skalieren()}
 function zeichnen(){
   const o=opt();const x=D.out[idx];const nt=over.querySelector("#fo-nt");if(nt&&D.notiz)nt.value=D.notiz(x.k);
-  over.querySelector(".fo-skal").innerHTML=folieHTML(D,x,o,o.hell);
+  over.querySelector(".fo-skal").innerHTML=seite(x,o,o.hell);const db=over.querySelector("#fo-det");if(db)db.textContent=detail?"Zur Folie":"Detail";
   over.querySelector(".fo-nr").textContent=`${idx+1} / ${D.out.length}`;
   const sel=over.querySelector("#fo-kind");sel.value=x.k;
   for(const k of Object.keys(OPT_STD)){const c=over.querySelector(`[data-opt="${k}"]`);if(c)c.checked=!!o[k]}
@@ -191,38 +239,38 @@ function zeichnen(){
 }
 function blaettern(d){idx=(idx+d+D.out.length)%D.out.length;zeichnen()}
 function taste(ev){if(!over)return;if(ev.key==="ArrowRight"||ev.key==="PageDown"||ev.key===" "){ev.preventDefault();blaettern(1)}else if(ev.key==="ArrowLeft"||ev.key==="PageUp"){ev.preventDefault();blaettern(-1)}
-  else if(ev.key==="Escape"&&!document.fullscreenElement)schliessen();else if(ev.key==="f"||ev.key==="F")vollbild()}
+  else if(ev.key==="Escape"&&!document.fullscreenElement){if(detail){detail=false;zeichnen()}else schliessen()}else if(ev.key==="d"||ev.key==="D"){detail=!detail;zeichnen()}else if(ev.key==="f"||ev.key==="F")vollbild()}
 function vollbild(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else over.requestFullscreen().catch(()=>{})}
 function schliessen(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(over)over.remove();over=null;document.removeEventListener("keydown",taste);window.removeEventListener("resize",skalieren)}
 function drucken(alle){
   const o=opt();const d=document.createElement("div");d.className="fo-druck";
-  d.innerHTML=(alle?D.out:[D.out[idx]]).map(x=>folieHTML(D,x,o,true)).join("");
+  d.innerHTML=(alle?D.out:[D.out[idx]]).map(x=>detail?detailHTML(D,x,o,true):folieHTML(D,x,o,true)+(o.detailDruck?detailHTML(D,x,o,true):"")).join("");
   document.body.appendChild(d);const weg=()=>{d.remove();window.removeEventListener("afterprint",weg)};window.addEventListener("afterprint",weg);
   setTimeout(()=>{window.print();setTimeout(weg,1500)},50);
 }
 async function zeigen(daten,startK){
-  D=daten;if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
+  D=daten;detail=false;if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
-  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","Zahlen der Fachlehrkräfte"],["notiz","Notizen"],["namen","Namen"],["hell","hell"]];
-  over.innerHTML=`<div class="fo-bar"><b>Schülerfolie ${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
+  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
+  over.innerHTML=`<div class="fo-bar"><b>${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
     ${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}<span class="sp"></span>
-    <button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz bearbeiten</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Drucken oder als PDF speichern, hell, A4 quer">Drucken / PDF</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
+    <button id="fo-det" title="Ausführliche Erklärung der Abschlussprognose (Taste D)">Detail</button><button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Dieses Kind drucken oder als PDF speichern, hell, A4 quer">Drucken</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
     <div class="fo-notizfeld"><textarea id="fo-nt" placeholder="Bemerkungen, Empfehlung zu Abschluss oder Kursumstufung, Fördervorschläge … (selbst schreiben oder Text von Claude einfügen; Kürzel werden auf der Folie durch Vornamen ersetzt)"></textarea><div class="hw" id="fo-nhw">Wird beim Tippen in der Konferenz-Mappe gespeichert (Schülerdaten-Ordner). Leer = auf der Folie ausgeblendet.</div></div>
     <div class="fo-buehne"><div class="fo-skal"></div></div>`;
   document.body.appendChild(over);
   over.querySelector("#fo-zur").onclick=()=>blaettern(-1);over.querySelector("#fo-vor").onclick=()=>blaettern(1);
   over.querySelector("#fo-kind").onchange=ev=>{idx=D.out.findIndex(x=>x.k===ev.target.value);zeichnen()};
   over.querySelectorAll("[data-opt]").forEach(c=>c.onchange=()=>{optSet(c.dataset.opt,c.checked);zeichnen()});
-  over.querySelector("#fo-voll").onclick=vollbild;
+  over.querySelector("#fo-voll").onclick=vollbild;over.querySelector("#fo-det").onclick=()=>{detail=!detail;zeichnen()};
   over.querySelector("#fo-nz").onclick=()=>{const f=over.querySelector(".fo-notizfeld");f.classList.toggle("auf");if(f.classList.contains("auf"))over.querySelector("#fo-nt").focus();skalieren()};
   let nzTimer=null;const nt=over.querySelector("#fo-nt");
   nt.addEventListener("input",()=>{const k=D.out[idx].k,t=nt.value;clearTimeout(nzTimer);nzTimer=setTimeout(async()=>{try{await D.notizSetzen(k,t);over.querySelector("#fo-nhw").textContent="Gespeichert."}catch(err){over.querySelector("#fo-nhw").textContent="Speichern ging nicht: "+(err.message||err)}folieNeu()},500)});
   nt.addEventListener("keydown",ev=>ev.stopPropagation());over.querySelector("#fo-zu").onclick=schliessen;
   over.querySelector("#fo-druck").onclick=()=>drucken(false);over.querySelector("#fo-alle").onclick=()=>drucken(true);
-  over.querySelector(".fo-buehne").addEventListener("click",ev=>{if(ev.target.closest(".fo-folie")){const r=ev.currentTarget.getBoundingClientRect();blaettern(ev.clientX>r.left+r.width/2?1:-1)}});
+  over.querySelector(".fo-buehne").addEventListener("click",ev=>{if(!detail&&ev.target.closest(".abschluss")){detail=true;zeichnen();return}if(ev.target.closest(".fo-folie")){const r=ev.currentTarget.getBoundingClientRect();blaettern(ev.clientX>r.left+r.width/2?1:-1)}});
   document.addEventListener("keydown",taste);window.addEventListener("resize",skalieren);document.addEventListener("fullscreenchange",skalieren);
   zeichnen();
 }
-window.saFolie={zeigen,_test:{folieHTML,kindDaten,asvDaten,fehlzeiten}};
+window.saFolie={zeigen,_test:{folieHTML,detailHTML,kindDaten,asvDaten,fehlzeiten}};
 })();
