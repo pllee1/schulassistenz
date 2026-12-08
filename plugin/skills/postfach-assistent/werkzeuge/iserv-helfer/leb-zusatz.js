@@ -687,6 +687,7 @@
     const ziel = new URL(form.getAttribute("action") || location.href, location.href); const sid = Q.get("sid"); if (sid && !ziel.searchParams.has("sid")) ziel.searchParams.set("sid", sid);
     versuche.push({ url: ziel, post: (form.getAttribute("method") || "get").toLowerCase() === "post" });
     const druck = new URL("print_pdf.php", location.href); if (sid) druck.searchParams.set("sid", sid); versuche.push({ url: druck, post: false });
+    let abgemeldet = false;
     for (const v of versuche) {
       if (VERBOTEN.test(v.url.pathname + v.url.search) || /speicher|save/i.test(v.url.pathname) || v.url.origin !== location.origin) continue;
       let r;
@@ -694,10 +695,11 @@
         else { const u = new URL(v.url.href); for (const [k, x] of fd) u.searchParams.append(k, x); r = await fetch(u.href, { credentials: "include", cache: "no-store" }); } } catch (e) { continue; }
       if (!r.ok) continue; const b = await r.arrayBuffer(); if (istPdf(b)) return b;
       const t = new TextDecoder("windows-1252").decode(b);
-      if (/type=["']password/i.test(t)) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
+      if (/type=["']password/i.test(t)) { abgemeldet = true; continue; }
       const m = t.match(/["']([^"']*print_pdf\.php[^"']*)["']/i);
       if (m) { let u3; try { u3 = adresse(new URL(m[1].replace(/&amp;/g, "&"), v.url.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
     }
+    if (abgemeldet) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
     return null;
   }
   function kurslisteSeite() {
@@ -710,8 +712,17 @@
       box.innerHTML = !opts.length ? `<p>Wähle oben zuerst <b>Jahrgang</b> (z. B. 10). Dann holt der Helfer die Kurslisten aller Kurse nacheinander für die Konferenz-Mappe. Er liest nur, nichts wird geändert.</p>`
         : `<p>${opts.length} Kurse im Jahrgang. Angehakt sind die Kurse in Deutsch, Mathematik, Englisch und Naturwissenschaften (nur diese haben E/G). Der Helfer holt die Kurslisten nacheinander, sie bleiben nur in diesem Browser. Danach die Konferenz-Mappe auf der Startseite öffnen.</p>
           <div style="max-height:220px;overflow:auto;margin:6px 0">${opts.map(o => `<label class="c"><input type="checkbox" data-v="${esc(o.value)}"${KURS_FAECHER.test(o.textContent) && !/wpk|wahlpflicht/i.test(o.textContent) ? " checked" : ""}> ${esc(o.textContent.trim())}</label>`).join("")}</div>
-          <button class="b" id="los"${laeuft ? " disabled" : ""}>Angehakte Kurslisten holen</button> <span id="st" class="${art || "ok"}">${esc(meldung || "")}</span>`;
+          <button class="b" id="los"${laeuft ? " disabled" : ""}>Angehakte Kurslisten holen</button> <button class="g" id="aufbau">Aufbau für Claude kopieren</button> <span id="st" class="${art || "ok"}">${esc(meldung || "")}</span>`;
       const los = box.querySelector("#los"); if (los) los.addEventListener("click", holenAlle);
+      const au = box.querySelector("#aufbau"); if (au) au.addEventListener("click", async () => { const ok = await kopieren(aufbau()); const x = box.querySelector("#st"); if (x) { x.className = "ok"; x.textContent = ok ? "Aufbau kopiert (ohne Namen, ohne Sitzungsschlüssel)." : "Kopieren ging nicht."; } });
+    }
+    // Aufbau des Druckformulars ohne Namen: Felder, Wertebeispiele, Skripte rund ums Drucken; sid entfernt
+    function aufbau() {
+      const ohneSid = t => String(t).replace(/sid=[0-9a-f-]+/gi, "sid=…");
+      const z = [`Seite: ${location.pathname}`, `Formular: method=${form.getAttribute("method") || ""} action=${ohneSid(form.getAttribute("action") || "")} name=${form.getAttribute("name") || ""} target=${form.getAttribute("target") || ""} onsubmit=${ohneSid(form.getAttribute("onsubmit") || "")}`];
+      for (const el of form.elements) z.push(`- ${el.tagName.toLowerCase()} type=${el.type || ""} name=${el.name || ""} id=${el.id || ""}${el.tagName === "SELECT" ? ` optionen=${el.options.length} werte=${[...el.options].slice(0, 4).map(o => o.value).join(",")}` : ` value=${el.type === "hidden" ? ohneSid(el.value).slice(0, 40) : (el.type === "button" || el.type === "submit" ? el.value : "")}`}${el.getAttribute("onclick") ? " onclick=" + ohneSid(el.getAttribute("onclick")) : ""}${el.getAttribute("onchange") ? " onchange=" + ohneSid(el.getAttribute("onchange")) : ""}`);
+      for (const sc of document.scripts) { const t = sc.textContent || ""; if (/print|drucken|submit|kurs/i.test(t)) z.push("--- Skript ---\n" + ohneSid(t.replace(/\((?:[^()]{0,3})?[A-ZÄÖÜ][a-zäöüß]+ [A-ZÄÖÜ][a-zäöüß-]+\)/g, "(Name)")).slice(0, 4000)); }
+      return z.join("\n");
     }
     async function holenAlle() {
       const werte = [...box.querySelectorAll("input[data-v]:checked")].map(i => i.dataset.v); if (!werte.length) return;
