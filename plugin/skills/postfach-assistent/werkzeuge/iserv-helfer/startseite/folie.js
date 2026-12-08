@@ -12,7 +12,7 @@ const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const f1=x=>x==null?"":x.toFixed(1).replace(".",",");
 const X=n=>((Math.min(6,Math.max(1,n))-1)/5*100).toFixed(3)+"%";
 const OPT_KEY="folie-optionen";
-const OPT_STD={einzel:true,asv:true,asvZahlen:true,notiz:true,namen:true,hell:false,detailDruck:false};
+const OPT_STD={einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
 const opt=()=>({...OPT_STD,...(store.get(OPT_KEY,{})||{})});
 const optSet=(k,v)=>{const o=opt();o[k]=v;store.set(OPT_KEY,o)};
 
@@ -24,8 +24,8 @@ const LEITER10=[["H16b","Haupt&shy;schul&shy;abschluss"],["S13","Sek I – Haupt
 const css=document.createElement("style");
 css.textContent=`
 .fo-over{position:fixed;inset:0;z-index:9000;background:#0d0c0b;display:flex;flex-direction:column}
-.fo-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;background:#1d1b19;border-bottom:1px solid #38342f;color:#efe8da;font:13px var(--f-body);transition:opacity .3s}
-.fo-bar select,.fo-bar button{font:inherit;color:inherit;background:#2a2724;border:1px solid #38342f;border-radius:8px;padding:4px 10px;cursor:pointer}
+.fo-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 12px;background:#1d1b19;border-bottom:1px solid #38342f;color:#efe8da;font:12.5px var(--f-body);transition:opacity .3s}
+.fo-bar select,.fo-bar button{font:inherit;color:inherit;background:#2a2724;border:1px solid #38342f;border-radius:8px;padding:4px 9px;cursor:pointer}.fo-bar select{max-width:190px}
 .fo-bar button.pr{background:#8fb3e8;color:#191816;border-color:#8fb3e8;font-weight:600}.fo-bar label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
 .fo-bar .sp{flex:1}.fo-bar .nr{color:#aaa196;font-variant-numeric:tabular-nums}
 .fo-buehne{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
@@ -73,6 +73,7 @@ css.textContent=`
 .fo-folie .stufe.ausgl{background:var(--warn-soft);border-color:var(--warn)}.fo-folie .stufe.ziel{border-color:var(--warn);border-style:dashed}
 .fo-folie .gruende{font-size:16px;line-height:1.45;padding-left:18px}.fo-folie .gruende li::marker{color:var(--muted)}.fo-folie .hk{color:var(--err);font-weight:700}
 .fo-folie .fz{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.fo-folie .fz.mitmon{grid-template-columns:235px 1fr;align-items:end;gap:14px}.fo-folie .fz.mitmon .fzleg{gap:3px 10px;font-size:13.5px}.fo-folie .fz.mitmon .zahl{font-size:42px;display:flex;align-items:baseline;gap:10px}.fo-folie .fz.mitmon .zahl small{display:inline;margin:0}
 .fo-folie .zahl{font-family:var(--f-display);font-size:52px;font-weight:700;line-height:1}.fo-folie .zahl small{font-size:17px;font-family:var(--f-body);font-weight:400;color:var(--muted);display:block;margin-top:4px}
 .fo-folie .balken{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:6px 0 8px;background:var(--surface2)}.fo-folie .balken .e{background:var(--accent)}.fo-folie .balken .u{background:var(--err)}.fo-folie .balken .o{background:var(--warn)}
 .fo-folie .fzleg{font-size:15px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}.fo-folie .fzleg b{color:var(--ink)}.fo-folie .q{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
@@ -117,11 +118,34 @@ function kindDaten(D,x){
 function fehlzeiten(D,x){
   const t=D.ft&&D.ft.tage&&D.ft.tage.get(x.k),s=D.ft&&D.ft.stunden&&D.ft.stunden.get(x.k);const l=x.leb;
   let o=null;
-  if(l&&l.fehltage!==""&&l.fehltage!=null){const g=+l.fehltage||0,u=+l.unent||0;o={tage:g,ent:Math.max(0,g-u),offen:0,unent:u,quelle:"LEB-online"}}
-  else if(t)o={tage:t.entschuldigt+t.unentschuldigt+t.offen,ent:t.entschuldigt,offen:t.offen,unent:t.unentschuldigt,quelle:"Fehlzeiten-Ampel"};
-  if(!o&&!s)return null;o=o||{tage:null,ent:0,offen:0,unent:0,quelle:"Fehlzeiten-Ampel"};
+  // WebUntis (Fehlzeiten-Ampel) zählt, LEB-online nur, wenn die Ampel nichts hat (wie in der Konferenz-Mappe ab 0.50.5)
+  if(t)o={tage:t.entschuldigt+t.unentschuldigt+t.offen,ent:t.entschuldigt,offen:t.offen,unent:t.unentschuldigt,quelle:"WebUntis (Fehlzeiten-Ampel)"};
+  else if(s)o={tage:0,ent:0,offen:0,unent:0,quelle:"WebUntis (Fehlzeiten-Ampel)"};
+  else if(l&&l.fehltage!==""&&l.fehltage!=null){const g=+l.fehltage||0,u=+l.unent||0;o={tage:g,ent:Math.max(0,g-u),offen:0,unent:u,quelle:"LEB-online"}}
+  if(!o)return null;
   if(s){o.std=s.std;o.ustd=s.unent;o.versp=s.versp}
+  // Monate (Stunden entschuldigt/offen/unentschuldigt, Verspätungen mit Minuten) aus den Einzelzeilen der Ampel
+  const zl=D.fzZeilen&&D.fzZeilen.zeilen?D.fzZeilen.zeilen.filter(z=>z.k===x.k):null;
+  if(zl&&o.quelle!=="LEB-online"){
+    const stand=(D.fzZeilen.stand||D.stand||new Date().toISOString()).slice(0,7);const [y,m]=stand.split("-").map(Number);const sj=m>=8?y:y-1;
+    const monate=[];for(let i=0;i<12;i++){const mm=(7+i)%12+1,yy=mm>=8?sj:sj+1;const id=`${yy}-${String(mm).padStart(2,"0")}`;if(id>stand)break;monate.push(id)}
+    o.monate=monate.map(id=>{const r={id,ent:0,offen:0,unent:0,versp:0,vmin:0};for(const z of zl){if(!z.iso.startsWith(id))continue;if(z.verspaetung){r.versp++;r.vmin+=z.min||0}else if(z.status==="entschuldigt")r.ent+=z.std;else if(z.status==="unentschuldigt")r.unent+=z.std;else r.offen+=z.std}return r});
+    o.vmin=o.monate.reduce((a,r)=>a+r.vmin,0);
+  }
   return o;
+}
+const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+const zahl1=n=>String(Math.round(n*10)/10).replace(".",",");
+function monateSVG(monate){
+  const W=470,H=118,unten=20,oben=32,bw=Math.min(28,(W/monate.length)*0.62),max=Math.max(4,...monate.map(r=>r.ent+r.offen+r.unent));
+  const sk=(H-unten-oben)/max;const schritt=W/monate.length;let g="";
+  monate.forEach((r,i)=>{const cx=schritt*i+schritt/2,x=cx-bw/2;let y=H-unten;
+    for(const [v,c] of [[r.ent,"var(--accent)"],[r.offen,"var(--warn)"],[r.unent,"var(--err)"]]){if(!v)continue;const h=v*sk;y-=h;g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"/>`}
+    const sum=r.ent+r.offen+r.unent;
+    if(sum)g+=`<text x="${cx}" y="${(y-4).toFixed(1)}" text-anchor="middle" font-size="13" fill="var(--muted)">${zahl1(sum)}</text>`;
+    if(r.versp)g+=`<text x="${cx}" y="${(sum?y-16:H-unten-4).toFixed(1)}" text-anchor="middle" font-size="12.5" fill="var(--warn)">⏱${r.versp}${r.vmin?" · "+r.vmin+"′":""}</text>`;
+    g+=`<text x="${cx}" y="${H-4}" text-anchor="middle" font-size="13" fill="var(--muted)">${MON[+r.id.slice(5)-1]}</text>`});
+  return `<svg class="mon" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="overflow:visible"><line x1="0" x2="${W}" y1="${H-unten}" y2="${H-unten}" stroke="var(--line)"/>${g}</svg>`;
 }
 function asvDaten(x){
   const l=x.leb;if(!l)return null;const n={av:{},sv:{}};
@@ -163,11 +187,12 @@ function folieHTML(D,x,o,hell){
     abschluss=`<div class="karte abschluss" style="cursor:pointer" title="Klicken: Abschluss im Detail"><h2>Abschlussprognose <small>nach AVO-Sek I · Details: klicken</small></h2>${leiter||`<p style="font-size:18px;font-weight:700;margin-bottom:6px">${e(p.text.titel)}</p>`}<ul class="gruende">${gr.join("")}</ul></div>`}
   // Fehlzeiten
   const fz=fehlzeiten(D,x);
-  const fzKarte=`<div class="karte"><h2>Fehlzeiten <small>${fz?e(fz.quelle)+(D.ft&&D.ft.stand&&fz.quelle!=="LEB-online"?" · Stand "+e(datumDE(D.ft.stand)):""):""}</small></h2>${fz?`<div class="fz"><div class="zahl">${fz.tage!=null?fz.tage:"–"}<small>Fehltage</small></div><div>
-    ${fz.tage?`<div class="balken"><div class="e" style="flex:${fz.ent}"></div><div class="o" style="flex:${fz.offen}"></div><div class="u" style="flex:${fz.unent}"></div></div>`:""}
-    <div class="fzleg"><span><i class="q" style="background:var(--accent)"></i><b>${fz.ent}</b> entschuldigt</span>${fz.offen?`<span><i class="q" style="background:var(--warn)"></i><b>${fz.offen}</b> offen</span>`:""}<span><i class="q" style="background:var(--err)"></i><b>${fz.unent}</b> unentschuldigt</span></div>
-    ${fz.std!=null||fz.versp?`<div class="fzleg" style="margin-top:6px">${fz.std!=null?`<span><b>${String(Math.round(fz.std*10)/10).replace(".",",")}</b> Fehlstunden${fz.ustd?` (davon ${String(Math.round(fz.ustd*10)/10).replace(".",",")} unentsch.)`:""}</span>`:""}${fz.versp?`<span><b>${fz.versp}×</b> zu spät</span>`:""}</div>`:""}</div></div>`
-    :`<p class="leer">Keine Fehlzeiten erfasst (Fehlzeiten-Ampel oder LEB-online).</p>`}</div>`;
+  const std=n=>String(Math.round(n*10)/10).replace(".",",");
+  const fzLeg=fz?`<div class="fzleg"><span><i class="q" style="background:var(--accent)"></i><b>${fz.ent}</b> entsch.</span>${fz.offen?`<span><i class="q" style="background:var(--warn)"></i><b>${fz.offen}</b> offen</span>`:""}<span><i class="q" style="background:var(--err)"></i><b>${fz.unent}</b> unentsch.</span></div>`:"";
+  const fzStd=fz&&(fz.std!=null||fz.versp)?`<div class="fzleg" style="margin-top:6px">${fz.std!=null?`<span><b>${std(fz.std)}</b> Std.${fz.ustd?` (${std(fz.ustd)} unentsch.)`:""}</span>`:""}${fz.versp?`<span><b>${fz.versp}×</b> zu spät${fz.vmin?` · ${fz.vmin} Min.`:""}</span>`:""}</div>`:"";
+  const fzKarte=`<div class="karte"><h2>Fehlzeiten <small>${fz?e(fz.quelle)+(D.ft&&D.ft.stand&&fz.quelle!=="LEB-online"?" · Stand "+e(datumDE(D.ft.stand)):""):""}</small></h2>${!fz?`<p class="leer">Keine Fehlzeiten erfasst (Fehlzeiten-Ampel oder LEB-online).</p>`
+    :fz.monate&&o.monate?`<div class="fz mitmon"><div><div class="zahl">${fz.tage}<small>Fehltage</small></div><div style="margin-top:6px">${fzLeg}</div>${fzStd}</div><div>${monateSVG(fz.monate)}<div class="fzleg" style="font-size:12.5px;justify-content:flex-end">Fehlstunden je Monat · ⏱ Verspätungen mit Minuten</div></div></div>`
+    :`<div class="fz"><div class="zahl">${fz.tage}<small>Fehltage</small></div><div>${fz.tage?`<div class="balken"><div class="e" style="flex:${fz.ent}"></div><div class="o" style="flex:${fz.offen}"></div><div class="u" style="flex:${fz.unent}"></div></div>`:""}${fzLeg}${fzStd}</div></div>`}</div>`;
   // AV/SV
   let asvKarte="";const a=o.asv?asvDaten(x):null;
   if(a){const zeile=(lab,w,m)=>`<b>${lab}</b><div class="stufen">${STUFEN.map(s=>`<div class="st${s===w?" p":""}">${s}${o.asvZahlen&&m[s]?`<sup>${m[s]}</sup>`:""}</div>`).join("")}</div>`;
@@ -249,10 +274,11 @@ function drucken(alle){
   setTimeout(()=>{window.print();setTimeout(weg,1500)},50);
 }
 async function zeigen(daten,startK){
-  D=daten;detail=false;if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
+  D=daten;detail=false;if(D&&!D.fzZeilen&&window.saFehlzeiten&&saFehlzeiten.zeilen){try{D.fzZeilen=await saFehlzeiten.zeilen(D.gid)}catch{}}
+  if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
-  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
+  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["monate","Monate"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
   over.innerHTML=`<div class="fo-bar"><b>${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
     ${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}<span class="sp"></span>
     <button id="fo-det" title="Ausführliche Erklärung der Abschlussprognose (Taste D)">Detail</button><button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Dieses Kind drucken oder als PDF speichern, hell, A4 quer">Drucken</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
