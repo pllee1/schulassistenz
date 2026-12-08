@@ -669,6 +669,67 @@
     });
   }
 
+  /* ======================================================================
+     Berichtswesen › Kursliste: alle Kurse eines Jahrgangs nacheinander als PDF holen (LEB druckt nur einen Kurs je Auftrag).
+     Liest nur Berichte; die PDFs (mit Namen) liegen nur in diesem Browser (local saLebKursliste) für die Konferenz-Mappe.
+     ====================================================================== */
+  const KURS_FAECHER = /deutsch|mathe|englisch|natur|nawi|\b(de|ma|en|nw)\b/i;
+  async function formPdf(form, setzen) {
+    const fd = new URLSearchParams();
+    for (const el of form.elements) { if (!el.name || el.disabled) continue;
+      if (el.name in setzen) continue;
+      if (el.type === "submit" || el.type === "button" || el.type === "image" || el.type === "file") continue;
+      if ((el.type === "checkbox" || el.type === "radio") && !el.checked) continue;
+      if (el.tagName === "SELECT") { for (const o of el.selectedOptions) fd.append(el.name, o.value); continue; }
+      fd.append(el.name, el.value); }
+    for (const [k, v] of Object.entries(setzen)) fd.append(k, v);
+    const versuche = [];
+    const ziel = new URL(form.getAttribute("action") || location.href, location.href); const sid = Q.get("sid"); if (sid && !ziel.searchParams.has("sid")) ziel.searchParams.set("sid", sid);
+    versuche.push({ url: ziel, post: (form.getAttribute("method") || "get").toLowerCase() === "post" });
+    const druck = new URL("print_pdf.php", location.href); if (sid) druck.searchParams.set("sid", sid); versuche.push({ url: druck, post: false });
+    for (const v of versuche) {
+      if (VERBOTEN.test(v.url.pathname + v.url.search) || /speicher|save/i.test(v.url.pathname) || v.url.origin !== location.origin) continue;
+      let r;
+      try { if (v.post) r = await fetch(v.url.href, { method: "POST", credentials: "include", cache: "no-store", body: fd });
+        else { const u = new URL(v.url.href); for (const [k, x] of fd) u.searchParams.append(k, x); r = await fetch(u.href, { credentials: "include", cache: "no-store" }); } } catch (e) { continue; }
+      if (!r.ok) continue; const b = await r.arrayBuffer(); if (istPdf(b)) return b;
+      const t = new TextDecoder("windows-1252").decode(b);
+      if (/type=["']password/i.test(t)) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
+      const m = t.match(/["']([^"']*print_pdf\.php[^"']*)["']/i);
+      if (m) { let u3; try { u3 = adresse(new URL(m[1].replace(/&amp;/g, "&"), v.url.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
+    }
+    return null;
+  }
+  function kurslisteSeite() {
+    const form = [...document.forms].find(f => [...f.querySelectorAll("select")].some(s => /kurs/i.test(s.name || s.id))); if (!form) return;
+    const sel = [...form.querySelectorAll("select")].find(s => /kurs/i.test(s.name || s.id));
+    const { el: box } = kasten("Schulassistenz: Kurslisten holen", "#8fcf9f");
+    let laeuft = false;
+    function zeichnen(meldung, art) {
+      const opts = [...sel.options].filter(o => o.value && o.value !== "0" && o.textContent.trim());
+      box.innerHTML = !opts.length ? `<p>Wähle oben zuerst <b>Jahrgang</b> (z. B. 10). Dann holt der Helfer die Kurslisten aller Kurse nacheinander für die Konferenz-Mappe. Er liest nur, nichts wird geändert.</p>`
+        : `<p>${opts.length} Kurse im Jahrgang. Angehakt sind die Kurse in Deutsch, Mathematik, Englisch und Naturwissenschaften (nur diese haben E/G). Der Helfer holt die Kurslisten nacheinander, sie bleiben nur in diesem Browser. Danach die Konferenz-Mappe auf der Startseite öffnen.</p>
+          <div style="max-height:220px;overflow:auto;margin:6px 0">${opts.map(o => `<label class="c"><input type="checkbox" data-v="${esc(o.value)}"${KURS_FAECHER.test(o.textContent) && !/wpk|wahlpflicht/i.test(o.textContent) ? " checked" : ""}> ${esc(o.textContent.trim())}</label>`).join("")}</div>
+          <button class="b" id="los"${laeuft ? " disabled" : ""}>Angehakte Kurslisten holen</button> <span id="st" class="${art || "ok"}">${esc(meldung || "")}</span>`;
+      const los = box.querySelector("#los"); if (los) los.addEventListener("click", holenAlle);
+    }
+    async function holenAlle() {
+      const werte = [...box.querySelectorAll("input[data-v]:checked")].map(i => i.dataset.v); if (!werte.length) return;
+      laeuft = true; const dateien = []; let fehler = 0; const st = () => box.querySelector("#st");
+      for (const [i, v] of werte.entries()) {
+        if (st()) st().textContent = `Kurs ${i + 1} von ${werte.length} …`;
+        try { const b = await formPdf(form, { [sel.name]: v }); if (b) dateien.push({ art: "kursliste", name: `Kursliste-${i + 1}.pdf`, b64: zuB64(b) }); else fehler++; }
+        catch (e) { if (/abgemeldet/.test(e.message)) { laeuft = false; zeichnen(e.message, "err"); return; } fehler++; }
+        await pause(400);
+      }
+      if (dateien.length) await chrome.storage.local.set({ saLebKursliste: { zeit: Date.now(), dateien } });
+      laeuft = false;
+      zeichnen(dateien.length ? `Fertig: ${dateien.length} Kurslisten liegen für die Konferenz-Mappe bereit${fehler ? `, ${fehler} ließen sich nicht holen` : ""}. Öffne jetzt die Konferenz-Mappe auf der Startseite.` : "Es ließ sich keine Kursliste holen. Bitte einen Kurs von Hand drucken und die PDF in die Mappe ziehen.", dateien.length ? (fehler ? "warn" : "ok") : "err");
+    }
+    new MutationObserver(() => { if (!laeuft) zeichnen(); }).observe(sel, { childList: true });
+    zeichnen();
+  }
+
   /* ---------- Verteiler ---------- */
   istLeb().then(ja => {
     if (!ja) return;
@@ -679,6 +740,7 @@
       else if (/\/ile\/details\/form\.php$/.test(P) && Q.get("art") === "t") tutorSeite();
       else if (/\/noteneinteilung\.php$/.test(P)) schluesselSeite();
       else if (/\/berichtswesen\/kompetenzen\//.test(P)) kompetenzSeite();
+      else if (/\/berichtswesen\/kursliste\/(index\.php)?$/.test(P)) kurslisteSeite();
     } catch (e) { console.warn("Schulassistenz LEB:", e); }
   });
   window.__saLebZusatzTest = { xlsLesen, leistungsuebersicht, noteneingabeLesen, bewertungsformLesen, statusVon, zeilenLesen };

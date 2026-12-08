@@ -410,7 +410,7 @@ async function zeigen(gid){
   if(ordner.zustand!=="an"||!sdRoot()){slot.innerHTML=`<div class="panel"><h4>Konferenz-Mappe</h4><p>Dafür braucht die Seite deine Kürzellisten. Bitte unter „Lerngruppen“ zuerst den Datenordner verbinden.</p></div>`;return}
   if(!K||K.gid!==gid){ohne=[];aufbau="";const g=ordner.gruppen.find(x=>x.id===gid);
     K=(await laden(gid))||{gid,jg:jgAus(gid),stand:"",quellen:[],kinder:{}};if(!K.jg)K.jg=jgAus(gid,g&&g.gruppeText)}
-  if(await lebPdfHolen())return;
+  const a1=await lebPdfHolen(),a2=await lebKurslisteHolen();if(a1||a2)return;
   await zeichnen();
 }
 /* Fehltage für das LEB-Formular bereitlegen: ganze Fehltage aus der Fehlzeiten-Ampel je Kind, mit Namen NUR in diesem Browser
@@ -470,7 +470,7 @@ async function zeichnen(meldung){
     {st:stufe(nvN,soll),titel:"PDF „Niveaustufen“ (Kurse E/G)",info:nvN?`${nvN} von ${soll} Kindern`:"fehlt",
      wie:`Holt der Sammler mit. Von Hand: LEB-online <b>Klassenbewertungen › ${kl} › Berichte › Niveaustufen</b>, PDF speichern und unten hineinziehen.`},
     {st:!kliste?"fehlt":kOffen?"teil":"ok",titel:"Kursliste (wer ist in welchem D/M/E/NW-Kurs)",info:!kliste?"fehlt":`${kliste.kurse.length} Kurse${kOffen?`, bei ${kOffen} noch E/G einstellen`:""}; alle vier Kurse bekannt bei ${vierN} von ${kinderL.length} Kindern`,
-     wie:`LEB-online <b>Berichtswesen › Kursliste</b>, Jahrgang ${esc(String(K.jg||""))} und alle Kurse wählen, Drucken, PDF speichern und unten hineinziehen. Danach bei „Kurse aus der Kursliste“ je Kurs einmal E oder G einstellen; das gilt dann für alle Kinder des Kurses.`},
+     wie:`LEB-online <b>Berichtswesen › Kursliste</b> öffnen, Jahrgang ${esc(String(K.jg||""))} wählen und im grünen Kasten des Helfers „Angehakte Kurslisten holen“ klicken (LEB druckt sonst nur einen Kurs je PDF). Danach diese Mappe neu öffnen. Danach bei „Kurse aus der Kursliste“ je Kurs einmal E oder G einstellen; das gilt dann für alle Kinder des Kurses.`},
     {st:ohne.length?"teil":soll?"ok":"fehlt",titel:"Kürzelliste passt",info:ohne.length?`${ohne.length} ${ohne.length===1?"Name":"Namen"} aus LEB nicht zugeordnet (siehe unten)`:soll?`${soll} Kinder in der Kürzelliste`:"keine Kürzelliste",
      wie:`Namen in „Namen & Kürzel“ der Lerngruppe ergänzen oder so schreiben wie in LEB-online.`},
     {st:ftDa?"ok":"frei",titel:"Fehlzeiten-Ampel (freiwillig)",info:ftDa?"vorhanden":"nicht geladen, Fehltage kommen dann nur aus LEB",
@@ -575,6 +575,16 @@ async function lebPdfHolen(){
     const files=x.dateien.map(d=>{const bin=atob(d.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],d.name,{type:"application/pdf",lastModified:x.zeit})});
     const n=await einlesen(files,`Vom Helfer in LEB-online geholt (${new Date(x.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}):`);
     if(n||x.klasse)await chrome.storage.local.remove("saLebPdf");return true}catch{return false}
+}
+
+/* Kurslisten, die der Helfer auf Berichtswesen › Kursliste geholt hat (local saLebKursliste, 12 h): je Lerngruppe einmal einlesen. */
+async function lebKurslisteHolen(){
+  try{if(!(window.chrome&&chrome.storage&&chrome.storage.local))return false;
+    const {saLebKursliste:x}=await chrome.storage.local.get("saLebKursliste");if(!x||!x.dateien||!x.dateien.length)return false;
+    if(Date.now()-x.zeit>12*3600e3){await chrome.storage.local.remove("saLebKursliste");return false}
+    const merk="konf-kursliste-zeit:"+K.gid;if(store.get(merk,0)>=x.zeit)return false;store.set(merk,x.zeit);
+    const files=x.dateien.map(d=>{const bin=atob(d.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],d.name,{type:"application/pdf",lastModified:x.zeit})});
+    await einlesen(files,`${files.length} Kurslisten vom Helfer aus LEB-online:`);return true}catch{return false}
 }
 
 async function anClaude(){

@@ -109,6 +109,7 @@
         "https://*/zeugnisse/*",
         "https://*/ile/*",
         "https://*/berichtswesen/kompetenzen/*",
+        "https://*/berichtswesen/kursliste/*",
         "https://*/lernstandskontrolle/*noteneinteilung.php*"
       ],
       "js": [
