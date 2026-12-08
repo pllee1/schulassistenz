@@ -62,6 +62,7 @@ css.textContent=`
 .fo-folie .skala .zone{position:absolute;left:0;top:50%;margin-top:-6px;height:12px;border-radius:7px;background:var(--surface2)}
 .fo-folie .skala .soll{position:absolute;top:2px;bottom:2px;border-left:2px dashed var(--muted)}
 .fo-folie .dot{position:absolute;top:50%;margin-top:-10px;z-index:2;width:20px;height:20px;border-radius:50%;margin-left:-10px;background:var(--accent);box-shadow:0 0 0 3px var(--surface)}
+.fo-folie .skala .wert{position:absolute;top:50%;transform:translateY(-50%);z-index:4;font:700 14px var(--f-body);color:var(--accent);background:var(--surface);padding:0 3px;border-radius:4px;line-height:1.15}.fo-folie .skala .wert.hakt{color:var(--err)}.fo-folie .skala .wert.knapp{color:var(--warn)}
 .fo-folie .dot.hakt{background:var(--err)}.fo-folie .dot.knapp{background:var(--warn)}
 .fo-folie{--schr:#c9a3ec;--mdl:#efe8da}.fo-folie.hell{--schr:#7a48a8;--mdl:#24211d}
 .fo-folie .ein{position:absolute;top:-1px;width:21px;height:21px;margin-left:-10.5px;border-radius:50%;border:1.5px solid var(--mdl);background:var(--surface);color:var(--mdl);z-index:3;font:700 13.5px/18px var(--f-body);text-align:center}
@@ -173,12 +174,12 @@ function folieHTML(D,x,o,hell){
     const einz=o.einzel?spur("m")+spur("s"):"";
     const unter=v.quelle==="zeugnis"?"Zeugnis":v.quelle==="leb"?"LEB Ø "+f1(v.wert):`<span class="mm">○ ${v.m!=null?f1(v.m):"–"}</span> <span class="ss">■ ${v.s!=null?f1(v.s):"–"}</span>`;
     return `<div class="reihe"><div class="fach">${e(v.name)}${v.kurs?`<i>${e(v.kurs)}</i>`:""}</div><div class="skala">${[1,2,3,4,5,6].map(i=>`<div class="sp" style="left:${X(i)}"></div>`).join("")}
-      ${v.soll?`<div class="zone" style="width:${X(v.soll)}"></div><div class="soll" style="left:${X(v.soll)}"></div>`:""}${einz}<div class="dot ${v.st}" style="left:${X(v.wert)}"></div></div>
+      ${v.soll?`<div class="zone" style="width:${X(v.soll)}"></div><div class="soll" style="left:${X(v.soll)}"></div>`:""}${einz}<div class="dot ${v.st}" style="left:${X(v.wert)}"></div><div class="wert ${v.st}" style="left:calc(${X(v.wert)} + 14px)">${f1(v.wert)}</div></div>
       <div class="note ${v.st}">${v.note}<small>${unter}</small></div></div>`}).join("");
   const zielName=ziel?ziel.short:"";
   const notenKarte=`<div class="links karte"><h2>Noten aller Fächer <small>${zielName?`gestrichelt = nötig für ${e(zielName)}`:""}</small></h2>
     ${faecher.length?`<div class="achse oben"><div></div><div>${[1,2,3,4,5,6].map(i=>`<span style="left:${X(i)}">${i}</span>`).join("")}</div><div></div></div><div class="reihen">${reihen}</div>
-    <div class="leg">${o.einzel?`<span><i class="ein">3</i>mündlich</span><span><i class="ein s">3</i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt</span><span><i class="dot hakt"></i>gefährdet Abschluss</span><span><i class="dot knapp"></i>knapp</span><span>rechts: Note, Ø <span class="mm">○ mündl.</span> <span class="ss">■ schriftl.</span></span></div>`
+    <div class="leg">${o.einzel?`<span><i class="ein">3</i>mündlich</span><span><i class="ein s">3</i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt (mit Ø)</span><span><i class="dot hakt"></i>gefährdet Abschluss</span><span><i class="dot knapp"></i>knapp</span><span>rechts: Note, Ø <span class="mm">○ mündl.</span> <span class="ss">■ schriftl.</span></span></div>`
     :`<p class="leer">Noch keine Noten in der Konferenz-Mappe.</p>`}</div>`;
   // Abschluss
   let abschluss="";const p=x.p;
