@@ -12,7 +12,7 @@ const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const f1=x=>x==null?"":x.toFixed(1).replace(".",",");
 const X=n=>((Math.min(6,Math.max(1,n))-1)/5*100).toFixed(3)+"%";
 const OPT_KEY="folie-optionen";
-const OPT_STD={schnittGraph:true,kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
+const OPT_STD={schnittGraph:true,schnittRechts:true,teilSchnitte:true,kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
 const opt=()=>({...OPT_STD,...(store.get(OPT_KEY,{})||{})});
 const optSet=(k,v)=>{const o=opt();o[k]=v;store.set(OPT_KEY,o)};
 
@@ -27,7 +27,8 @@ css.textContent=`
 .fo-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 12px;background:#1d1b19;border-bottom:1px solid #38342f;color:#efe8da;font:12.5px var(--f-body);transition:opacity .3s}
 .fo-bar select,.fo-bar button{font:inherit;color:inherit;background:#2a2724;border:1px solid #38342f;border-radius:8px;padding:4px 9px;cursor:pointer}.fo-bar select{max-width:190px}
 .fo-bar button.pr{background:#8fb3e8;color:#191816;border-color:#8fb3e8;font-weight:600}.fo-bar label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
-.fo-bar .sp{flex:1}.fo-bar .nr{color:#aaa196;font-variant-numeric:tabular-nums}
+.fo-bar .sp{flex:1}.fo-opt{position:relative}.fo-opt summary{cursor:pointer;list-style:none;background:#2a2724;border:1px solid #38342f;border-radius:8px;padding:4px 10px}.fo-opt summary::-webkit-details-marker{display:none}
+.fo-opt .pop{position:absolute;top:calc(100% + 6px);left:0;z-index:5;background:#22201d;border:1px solid #38342f;border-radius:10px;padding:10px 14px;display:grid;gap:7px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.5)}.fo-bar .nr{color:#aaa196;font-variant-numeric:tabular-nums}
 .fo-buehne{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 .fo-buehne .fo-skal{transform-origin:center center}
 .fo-over:fullscreen .fo-bar{opacity:0}.fo-over:fullscreen .fo-bar:hover{opacity:1}.fo-over:fullscreen .fo-bar{position:absolute;top:0;left:0;right:0;z-index:2}
@@ -176,11 +177,11 @@ function folieHTML(D,x,o,hell){
     const unter=v.quelle==="zeugnis"?"Zeugnis":v.quelle==="leb"?"LEB Ø "+f1(v.wert):`<span class="mm">○ ${v.m!=null?f1(v.m):"–"}</span> <span class="ss">■ ${v.s!=null?f1(v.s):"–"}</span>`;
     return `<div class="reihe"><div class="fach">${e(v.name)}${v.kurs?`<i>${e(v.kurs)}</i>`:""}</div><div class="skala">${[1,2,3,4,5,6].map(i=>`<div class="sp" style="left:${X(i)}"></div>`).join("")}
       ${v.soll?`<div class="zone" style="width:${X(v.soll)}"></div><div class="soll" style="left:${X(v.soll)}"></div>`:""}${einz}<div class="dot ${v.st}" style="left:${X(v.wert)}"></div>${o.schnittGraph?`<div class="wert ${v.st}" style="left:calc(${X(v.wert)} + 14px)">${f1(v.wert)}</div>`:""}</div>
-      <div class="note ${v.st}">${v.quelle!=="zeugnis"?`<span class="schn">Ø ${f1(v.wert)}</span>`:""}${v.note}<small>${unter}</small></div></div>`}).join("");
+      <div class="note ${v.st}">${o.schnittRechts&&v.quelle!=="zeugnis"?`<span class="schn">Ø ${f1(v.wert)}</span>`:""}${v.note}${o.teilSchnitte||v.quelle?`<small>${unter}</small>`:""}</div></div>`}).join("");
   const zielName=ziel?ziel.short:"";
   const notenKarte=`<div class="links karte"><h2>Noten aller Fächer <small>${zielName?`gestrichelt = nötig für ${e(zielName)}`:""}</small></h2>
     ${faecher.length?`<div class="achse oben"><div></div><div>${[1,2,3,4,5,6].map(i=>`<span style="left:${X(i)}">${i}</span>`).join("")}</div><div></div></div><div class="reihen">${reihen}</div>
-    <div class="leg">${o.einzel?`<span><i class="ein">3</i>mündlich</span><span><i class="ein s">3</i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt</span><span><i class="dot hakt"></i>gefährdet Abschluss</span><span><i class="dot knapp"></i>knapp</span><span>rechts: Note, Ø <span class="mm">○ mündl.</span> <span class="ss">■ schriftl.</span></span></div>`
+    <div class="leg">${o.einzel?`<span><i class="ein">3</i>mündlich</span><span><i class="ein s">3</i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt</span><span><i class="dot hakt"></i>gefährdet Abschluss</span><span><i class="dot knapp"></i>knapp</span>${o.teilSchnitte?`<span>rechts: Note, Ø <span class="mm">○ mündl.</span> <span class="ss">■ schriftl.</span></span>`:""}</div>`
     :`<p class="leer">Noch keine Noten in der Konferenz-Mappe.</p>`}</div>`;
   // Abschluss
   let abschluss="";const p=x.p;
@@ -287,9 +288,9 @@ async function zeigen(daten,startK){
   if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
-  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["monate","Monate"],["kurswechsel","Kurswechsel"],["schnittGraph","Ø im Graphen"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
+  const opts=[["einzel","Einzelnoten im Graphen"],["schnittGraph","Ø im Graphen"],["schnittRechts","Ø rechts bei der Note"],["teilSchnitte","Ø mündl./schriftl."],["kurswechsel","Kurswechsel"],["monate","Fehlzeiten je Monat"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen der Lehrkräfte"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detailseite mitdrucken"]];
   over.innerHTML=`<div class="fo-bar"><b>${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
-    ${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}<span class="sp"></span>
+    <details class="fo-opt"><summary>Anzeigen ▾</summary><div class="pop">${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}</div></details><span class="sp"></span>
     <button id="fo-det" title="Ausführliche Erklärung der Abschlussprognose (Taste D)">Detail</button><button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Dieses Kind drucken oder als PDF speichern, hell, A4 quer">Drucken</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
     <div class="fo-notizfeld"><textarea id="fo-nt" placeholder="Bemerkungen, Empfehlung zu Abschluss oder Kursumstufung, Fördervorschläge … (selbst schreiben oder Text von Claude einfügen; Kürzel werden auf der Folie durch Vornamen ersetzt)"></textarea><div class="hw" id="fo-nhw">Wird beim Tippen in der Konferenz-Mappe gespeichert (Schülerdaten-Ordner). Leer = auf der Folie ausgeblendet.</div></div>
     <div class="fo-buehne"><div class="fo-skal"></div></div>`;
