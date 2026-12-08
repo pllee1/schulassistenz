@@ -82,7 +82,8 @@ function lernstandLesen(zeilen){
     if(istDaten(z)&&kind&&fach&&art){
       const d=z.txt.match(/\((\d{2})\.(\d{2})\.(\d{4})\)/);const g=z.txt.match(/(\d+)-fach/);
       let note=null;for(const it of z.i){if(!/^[1-6]$/.test(it.t))continue;const mx=it.x+it.w/2;if(noteX==null||Math.abs(mx-noteX)<25)note=+it.t}
-      kind.noten.push({fach,art,datum:`${d[3]}-${d[2]}-${d[1]}`,gewicht:+g[1],note});
+      const bez=z.txt.slice(0,z.txt.indexOf(d[0])).replace(/\s+/g," ").trim();
+      kind.noten.push({fach,art,datum:`${d[3]}-${d[2]}-${d[1]}`,gewicht:+g[1],note,bez});
     }
     vorige=z;
   }
@@ -296,15 +297,19 @@ function abgleich(kind){
 function plausibel(kind){
   const h=[];const key=f=>fachKey(f)||norm(f);const nt=kind.noten||[];const heute=heuteISO();
   const z=(kind.leb&&kind.leb.zeugnis)||[];
-  // doppelte Einträge im PDF (gleiches Fach, Art und Datum)
-  const seen=new Map();for(const n of nt){const s=key(n.fach)+"|"+n.art+"|"+n.datum;seen.set(s,(seen.get(s)||0)+1)}
-  for(const [s,c] of seen)if(c>1){const [f,a,d]=s.split("|");h.push(`${spalte(nt.find(n=>key(n.fach)===f).fach)}: ${c} ${a==="s"?"schriftliche":"mündliche"} Noten am ${datumDE(d)} (doppelt eingetragen?)`)}
+  // doppelte Einträge im PDF: gleiches Fach, Art, Datum UND gleiche Bezeichnung (ohne Bezeichnung: gleiche Note).
+  // Mehrere mündliche Noten am selben Tag mit verschiedener Bezeichnung sind normal und werden nicht gemeldet.
+  const seen=new Map();for(const n of nt){const s=[key(n.fach),n.art,n.datum,n.bez?norm(n.bez):"#"+n.note].join("|");seen.set(s,(seen.get(s)||[]).concat([n]))}
+  for(const [,l] of seen)if(l.length>1)h.push(`${spalte(l[0].fach)}: ${l.length}× ${l[0].bez?"„"+l[0].bez+"“":l[0].art==="s"?"schriftlich":"mündlich"} am ${datumDE(l[0].datum)} (doppelt eingetragen?)`);
   // Datum in der Zukunft
   for(const n of nt)if(n.datum&&n.datum>heute)h.push(`${spalte(n.fach)}: Note mit Datum in der Zukunft (${datumDE(n.datum)})`);
   // Einträge ohne Note
   const ohne=nt.filter(n=>n.note==null);if(ohne.length)h.push(`${ohne.length} ${ohne.length===1?"Leistungsüberprüfung":"Leistungsüberprüfungen"} ohne Note (${[...new Set(ohne.map(n=>spalte(n.fach)))].join(", ")})`);
   // dünne Datenlage
-  for(const f of fachnoten(nt))if(f.anzahl===1)h.push(`${spalte(f.fach)}: nur eine Note`);else if(f.s==null&&f.m!=null&&f.anzahl>=2)h.push(`${spalte(f.fach)}: keine schriftliche Note`);
+  // dünne Datenlage: je Kind EINE Zeile statt einer je Fach
+  const eine=[],keineS=[];for(const f of fachnoten(nt)){if(f.anzahl===1)eine.push(spalte(f.fach));else if(f.s==null&&f.m!=null&&f.anzahl>=2)keineS.push(spalte(f.fach))}
+  if(eine.length)h.push(`nur eine Note in ${eine.join(", ")}`);
+  if(keineS.length)h.push(`keine schriftliche Note in ${keineS.join(", ")}`);
   // Zeugnisnote passt nicht zum LEB-Ergebnis desselben Formulars
   for(const x of z)if(x.note!=null&&x.schnitt!=null&&Math.abs(x.note-x.schnitt)>=1)h.push(`${spalte(x.fach)}: Zeugnisnote ${x.note} bei LEB-Ergebnis ${fmt(x.schnitt)}`);
   // LEB-Ergebnis ohne Noten
@@ -363,6 +368,7 @@ css.textContent=`.kf-tab{width:100%;border-collapse:collapse;font-size:13px}.kf-
 .kf-tab .pg b{display:block}.kf-tab .pg ul{margin:2px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
 .kf-wrap{overflow-x:auto}.kf-drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:13.5px;color:var(--muted)}.kf-drop.ueber{border-color:var(--accent);color:var(--ink)}
 .kf-hinweis{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px;font-size:13px}
+.kf-hinweis summary{cursor:pointer}.kf-hinweis ul{margin:6px 0 0;padding-left:18px}
 .kf-hinweis ul{margin:4px 0 0;padding-left:18px}.kf-tab select.kf-kurs{font:inherit;font-family:var(--f-mono);padding:0 2px;background:transparent;color:inherit;border:1px dashed var(--line);border-radius:4px}.kf-tab .kf-q{font-size:11px;color:var(--muted);margin-left:1px}.kf-tab td.asv{font-size:12px;min-width:120px}.kf-tab td.pg{min-width:240px}.kf-aufbau{width:100%;min-height:160px;font-family:var(--f-mono);font-size:11.5px}`;
 document.head.appendChild(css);
 
@@ -413,13 +419,14 @@ async function zeichnen(meldung){
           `<td class="asv" title="${x.leb&&x.leb.faecher&&x.leb.faecher.length?esc(x.leb.faecher.map(f=>f.fach+": "+f.werte.join("/")).join(" · ")):""}">${x.asv?esc(x.asv):"–"}</td>`+
           `<td class="pg">${x.p?`<b>${esc(x.p.text.titel)}</b><ul>${x.p.text.gruende.map(g=>`<li>${esc(g)}</li>`).join("")}${lebAbschl}</ul>`:"–"}</td></tr>`}).join("")+
       `</tbody></table></div><p class="note">${esc(t.info.replace(/^# /,""))}</p>`}
+  const pruefM=new Map();for(const x of pruef)pruefM.set(x.k,(pruefM.get(x.k)||[]).concat([x.p]));const pruefK=[...pruefM];
   const asvFehlt=n&&!Object.values(K.kinder).some(k=>k.leb);
   const aufbauLeb=Object.values(K.kinder).map(k=>k.leb&&k.leb.aufbau).find(Boolean)||"";
   slot.innerHTML=`<div class="panel" role="region" aria-label="Konferenz-Mappe"><h4>Konferenz-Mappe ${esc(K.gid)}${K.stand?` <small style="font-weight:400;font-size:13px;color:var(--muted)">Stand ${esc(datumDE(K.stand))}</small>`:""}</h4>
     ${meldung?`<div class="kf-hinweis">${meldung}</div>`:""}
     ${lebInfo.neu?`<div class="kf-hinweis">${lebInfo.neu} ${lebInfo.neu===1?"Bewertungsformular":"Bewertungsformulare"} aus LEB-online übernommen (Fehltage, AV/SV, Abschluss).</div>`:""}
-    ${pruef.length?`<div class="kf-hinweis"><b>Plausibilitätsprüfung: ${pruef.length} ${pruef.length===1?"Hinweis":"Hinweise"} zum Nachsehen</b><ul>${pruef.slice(0,50).map(x=>`<li>${esc(x.k)}: ${esc(x.p)}</li>`).join("")}</ul></div>`:""}
-    ${grenz.length?`<div class="kf-hinweis"><b>${grenz.length} ${grenz.length===1?"Grenzfall":"Grenzfälle"} zum Nachsehen</b> (Schnitt x,35 bis x,65, in der Tabelle mit ◐; x,5 ist zugunsten des Kindes gerundet)<ul>${grenz.slice(0,40).map(g=>`<li>${esc(g.k)} ${esc(spalte(g.f))}: ${fmt(g.w)} → ${g.note}</li>`).join("")}</ul></div>`:""}
+    ${pruefK.length?`<details class="kf-hinweis"${pruefK.length<=8?" open":""}><summary><b>Plausibilitätsprüfung: Hinweise bei ${pruefK.length} ${pruefK.length===1?"Kind":"Kindern"}</b> (aufklappen)</summary><ul>${pruefK.map(([k,l])=>`<li><b>${esc(k)}</b>: ${l.map(esc).join(" · ")}</li>`).join("")}</ul></details>`:""}
+    ${grenz.length?`<details class="kf-hinweis"${grenz.length<=10?" open":""}><summary><b>${grenz.length} ${grenz.length===1?"Grenzfall":"Grenzfälle"} zum Nachsehen</b> (Schnitt x,35 bis x,65, in der Tabelle mit ◐; x,5 ist zugunsten des Kindes gerundet)</summary><ul>${grenz.map(g=>`<li>${esc(g.k)} ${esc(spalte(g.f))}: ${fmt(g.w)} → ${g.note}</li>`).join("")}</ul></details>`:""}
     ${abw.length?`<div class="kf-hinweis"><b>Abgleich PDF ↔ LEB-online: ${abw.length} ${abw.length===1?"Abweichung":"Abweichungen"}</b> (Zeugnisnote ≠ gerundeter PDF-Schnitt, andere Notenzahl oder LEB-Ergebnis weicht um 0,5 oder mehr ab; in der Tabelle mit ⚑ markiert). Die Mappe rechnet mit der aktuelleren bzw. vollständigeren Quelle: zuerst mehr Noten, dann jüngste Note, dann jüngerer Stand. Für einen neuen Stand: PDF neu drucken bzw. in LEB neu sammeln.<ul>${abw.slice(0,30).map(a=>`<li>${esc(a.k)} ${esc(a.fach)}: PDF ${fmt(a.pdf)}, ${esc(a.art)} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}${a.besser?` → <b>${a.besser==="pdf"?"PDF":a.besser==="leb"?"LEB":"Zeugnisnote"} gilt</b>`:" → <b>unklar, bitte prüfen</b>"}${a.grund?` (${esc(a.grund)})`:""}</li>`).join("")}</ul></div>`:""}
     ${lebInfo.offen?`<div class="kf-hinweis">${lebInfo.offen} gemerkte ${lebInfo.offen===1?"Formular passt":"Formulare passen"} zu keinem Kind dieser Lerngruppe (andere Klasse oder Name abweichend geschrieben). Sie verfallen nach 12 Stunden.</div>`:""}
     <div class="kf-drop" id="kf-drop">LEB-PDFs hierher ziehen („Lernstandskontrolle“ für alle Schüler, „Niveaustufen“) oder <label class="btn small ghost" style="display:inline-flex">auswählen<input type="file" id="kf-datei" accept=".pdf" multiple hidden></label></div>
