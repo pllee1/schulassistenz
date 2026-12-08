@@ -42,11 +42,11 @@ css.textContent=`
   .fo-druck .reihe{flex-basis:68px}
   html,body{background:#fff!important}
 }
-.fo-folie{--bg:#191816;--surface:#22201d;--surface2:#2a2724;--ink:#efe8da;--muted:#aaa196;--line:#38342f;--accent:#8fb3e8;--ok:#8fcf9f;--ok-soft:#1f3326;--warn:#e9b65f;--warn-soft:#362b1a;--err:#f28b7d;--err-soft:#3a1d1a;--rand:rgba(233,120,106,.45);--heft:rgba(143,179,232,.05);
+.fo-folie{--bg:#191816;--surface:#22201d;--surface2:#2a2724;--ink:#efe8da;--muted:#aaa196;--line:#38342f;--trenn:#6a6258;--accent:#8fb3e8;--ok:#8fcf9f;--ok-soft:#1f3326;--warn:#e9b65f;--warn-soft:#362b1a;--err:#f28b7d;--err-soft:#3a1d1a;--rand:rgba(233,120,106,.45);--heft:rgba(143,179,232,.05);
   -webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--ink);font-family:var(--f-body);width:1600px;height:900px;background:var(--bg);background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--heft) 35px 36px);
   position:relative;padding:34px 48px 38px 88px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:22px 36px;box-sizing:border-box;text-align:left;line-height:1.3}
 .fo-folie *{box-sizing:border-box;margin:0}
-.fo-folie.hell{--bg:#fbf9f4;--surface:#fff;--surface2:#f3efe6;--ink:#24211d;--muted:#6f675c;--line:#ddd6c9;--accent:#3d6db5;--ok:#2f8a4a;--ok-soft:#e3f2e7;--warn:#b07a12;--warn-soft:#fbf0d9;--err:#c0453a;--err-soft:#fbe4e1;--rand:rgba(192,69,58,.35);--heft:rgba(61,109,181,.06)}
+.fo-folie.hell{--bg:#fbf9f4;--surface:#fff;--surface2:#f3efe6;--ink:#24211d;--muted:#6f675c;--line:#ddd6c9;--trenn:#a89f90;--accent:#3d6db5;--ok:#2f8a4a;--ok-soft:#e3f2e7;--warn:#b07a12;--warn-soft:#fbf0d9;--err:#c0453a;--err-soft:#fbe4e1;--rand:rgba(192,69,58,.35);--heft:rgba(61,109,181,.06)}
 .fo-folie::before{content:"";position:absolute;left:64px;top:0;bottom:0;border-left:2px solid var(--rand)}
 .fo-folie header{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .fo-folie h1{font-family:var(--f-display);font-weight:700;font-size:44px;letter-spacing:-.5px;line-height:1.1}
@@ -57,7 +57,7 @@ css.textContent=`
 .fo-folie h2{font-family:var(--f-display);font-size:22px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}.fo-folie h2 small{margin-left:auto;font-family:var(--f-body);font-size:14px;color:var(--muted);font-weight:400;text-align:right}
 .fo-folie .links{display:flex;flex-direction:column}.fo-folie .rechts{display:flex;flex-direction:column;gap:16px;min-height:0}
 .fo-folie .reihen{flex:0 1 auto;display:flex;flex-direction:column;min-height:0}.fo-folie .links .leg{margin-top:auto;padding-top:8px}
-.fo-folie .reihe{display:grid;grid-template-columns:180px 1fr 120px;align-items:center;flex:0 1 64px;min-height:44px;border-bottom:1px dashed var(--line)}
+.fo-folie .reihe{display:grid;grid-template-columns:180px 1fr 120px;align-items:center;flex:0 1 64px;min-height:44px;border-bottom:1.5px solid var(--trenn)}.fo-folie .reihe:last-child{border-bottom:0}
 .fo-folie .fach{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fo-folie .fach i{font-style:normal;font-size:13px;color:var(--muted);margin-left:6px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 .fo-folie .skala{position:relative;align-self:stretch;margin:3px 14px;min-height:40px;max-height:52px}.fo-folie .skala .sp{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
 .fo-folie .skala .zone{position:absolute;left:0;top:50%;margin-top:-6px;height:12px;border-radius:7px;background:var(--surface2)}
