@@ -102,7 +102,7 @@ async function lesenText(dir,name){try{return await (await (await dir.getFileHan
 async function protokoll(){const d=await sichOrdner(false);if(!d)return [];
   return (await lesenText(d,"protokoll.md")).split(/\r?\n/).map(z=>z.match(/^-\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})?\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(\d+)/)).filter(Boolean)
     .map(m=>({tag:m[1],uhr:m[2]||"",ziel:m[3],name:m[4],n:+m[5]}))}
-async function protokollieren(ziel,name,n,zusatz){store.set("sich-letzte",heuteISO());try{const d=await sichOrdner(true);let t=await lesenText(d,"protokoll.md");
+async function protokollieren(ziel,name,n,zusatz){if(ziel==="Datei")store.set("sich-letzte-usb",heuteISO());try{const d=await sichOrdner(true);let t=await lesenText(d,"protokoll.md");
   if(!t.trim())t="# Sicherungen der Schülerdaten\n\nNur Datum, Ziel und Dateiname, keine Schülerdaten. Geschrieben von der Startseite.\n\n";
   const j=jetzt();t=t.replace(/\s*$/,"\n")+`- ${j.tag} ${j.uhr} | ${ziel} | ${name} | ${n} Dateien${zusatz?" | "+zusatz:""}\n`;
   await schreibe(d,"protokoll.md",t)}catch(e){console.warn("Protokoll der Sicherung nicht geschrieben",e)}}
@@ -116,14 +116,14 @@ let erinnertAm=null;
 async function erinnern(){
   if(!TAGE()||!bereit()||!ordner.gruppen.length){box.hidden=true;return}
   if(store.get("sich-spaeter","")===heuteISO()){box.hidden=true;return}
-  let letzte=store.get("sich-letzte","");
-  if(erinnertAm!==heuteISO()){try{const p=await protokoll();const neu=p.map(x=>x.tag).sort().pop();if(neu)letzte=neu;store.set("sich-letzte",letzte||"");erinnertAm=heuteISO()}catch{}}
+  let letzte=store.get("sich-letzte-usb","");   // seit Helfer 0.47.1 erinnert die Seite nur noch an die verschlüsselte Datei zum Mitnehmen (USB)
+  if(erinnertAm!==heuteISO()){try{const p=await protokoll();const neu=p.filter(x=>x.ziel==="Datei").map(x=>x.tag).sort().pop();if(neu&&neu>letzte)letzte=neu;store.set("sich-letzte-usb",letzte||"");erinnertAm=heuteISO()}catch{}}
   const t=tageSeit(letzte);
   if(t!==null&&t<TAGE()){box.hidden=true;return}
   box.className="sich-hinweis";box.hidden=false;
-  box.innerHTML=`<p>${t===null?"Von deinen Schülerdaten gibt es noch keine Sicherung.":`Deine letzte Sicherung der Schülerdaten ist ${t} Tage alt (${esc(datumDE(letzte))}).`} Einmal pro Woche sichern schützt vor versehentlichem Löschen.</p>
-    <button class="btn primary small" id="sich-jetzt">Jetzt sichern</button><button class="btn ghost small" id="sich-morgen">Morgen erinnern</button>`;
-  box.querySelector("#sich-jetzt").addEventListener("click",()=>zeigen());
+  box.innerHTML=`<p>${t===null?"Von deinen Schülerdaten gibt es noch keine verschlüsselte Datei zum Mitnehmen (USB-Stick).":`Deine letzte verschlüsselte Datei zum Mitnehmen (USB-Stick) ist ${t} Tage alt (${esc(datumDE(letzte))}).`} Einmal pro Woche speichern schützt, falls Server und PC ausfallen.</p>
+    <button class="btn primary small" id="sich-jetzt">Datei speichern …</button><button class="btn ghost small" id="sich-morgen">Morgen erinnern</button>`;
+  box.querySelector("#sich-jetzt").addEventListener("click",async()=>{await zeigen();const pw=$("#sich-pw1");if(pw){pw.scrollIntoView({block:"center",behavior:"smooth"});pw.focus()}});
   box.querySelector("#sich-morgen").addEventListener("click",()=>{store.set("sich-spaeter",heuteISO());box.hidden=true});
 }
 
@@ -150,7 +150,7 @@ async function zeigen(){
     const p=await protokoll().catch(()=>[]);const s=$("#sich-stand");if(!s)return;
     if(window.saSpiegel)window.saSpiegel.status($("#sich-spiegel")).catch(()=>{});
     const le=(z)=>{const x=p.filter(y=>y.ziel===z).pop();return x?`${datumDE(x.tag)}${x.uhr?" "+x.uhr:""} (${x.n} Dateien)`:"noch nie"};
-    s.textContent=`Letzte Kopie ${sdDav()?"auf IServ":"im Schülerdaten-Ordner"}: ${le("Server")}. Letzte Datei zum Mitnehmen: ${le("Datei")}.${TAGE()?` Die Startseite erinnert dich alle ${TAGE()} Tage.`:" Erinnerung ist ausgeschaltet."}`;
+    s.textContent=`Letzte Kopie ${sdDav()?"auf IServ":"im Schülerdaten-Ordner"}: ${le("Server")}. Letzte Datei zum Mitnehmen: ${le("Datei")}.${TAGE()?` Die Startseite erinnert dich alle ${TAGE()} Tage an die Datei zum Mitnehmen.`:" Erinnerung ist ausgeschaltet."}`;
     const liste=await sicherungenListe().catch(()=>[]);const l=$("#sich-liste");if(!l)return;
     const alt=liste.filter(x=>/\.zip$/i.test(x.name)).slice(BEHALTEN());
     l.innerHTML=liste.length?liste.map((x,i)=>`<div class="sich-zeile"><b>${esc(x.name)}</b><span class="sp"></span><button class="btn ghost small" data-i="${i}" data-a="ansehen">Ansehen / zurückholen</button><button class="btn ghost small" data-i="${i}" data-a="weg">Löschen</button></div>`).join("")
