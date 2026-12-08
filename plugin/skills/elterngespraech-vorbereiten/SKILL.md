@@ -62,6 +62,7 @@ Die Lehrkraft diktiert Stichworte oder füllt die Notiz aus. Daraus:
 - Nach Freigabe die Vereinbarungen und den nächsten Termin in die **lernstandsakte** schreiben (Art: Beleg, Quelle: Elterngespräch <Datum>). Betrifft eine Vereinbarung ein bestimmtes Fach, in die Akte dieser Lerngruppe; fachübergreifende Vereinbarungen in die Akte, von der das Gespräch ausging, mit Hinweis „gilt auch für <Kürzel> (<Lerngruppe>)“ bei den verknüpften Akten, nach Rückfrage.
 - Wurden Lernziele vereinbart, anbieten, daraus über **lernplan-erstellen** einen Lernplan für das Kind zu machen.
 - Optional eine kurze Zusammenfassung für die Eltern über **elternbrief**, sobald es diesen Skill gibt.
+- **Tutorengespräch in LEB-online** (Kachel „Tutorengespräch für LEB-online“; der Schulassistenz-Helfer füllt ab 0.46 das Formular ILE › Tutorengespräch vor, die Lehrkraft speichert selbst): am Ende eine Zeile in einem Codeblock, nur Kürzel, genau so: `I07 | Einladung: TT.MM.JJJJ | Kontakt: persönlich | Anwesende: … | Themen: … | Ziele: … | Datum: TT.MM.JJJJ`. Kontakt ist `persönlich`, `telefonisch` oder `nicht erschienen`. Anwesende nur als Rollen (Tutor, Schüler, Mutter …), Ziele als Veränderungen, die sich das Kind vornimmt (Kürzel an Stelle des Vornamens, kein `|`). Felder ohne Inhalt weglassen.
 
 ## 7. Ausgabe und Namen
 

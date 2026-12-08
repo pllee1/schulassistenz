@@ -93,6 +93,8 @@ Lädt die Lehrkraft Screenshots, Fotos, Scans oder PDFs von Arbeitsblättern, L�
 4. **Nach Bestätigung** (eine Antwort für alle Dateien genügt): Dateien über den Ordnerzugriff auf dem Rechner der Lehrkraft schreiben, mehrere Screenshots einer Seite auf Wunsch zu einem PDF zusammenfassen, Original behalten. Zeilen in `register.csv` und, wenn es zu einer Einheit gehört, in `quellen.md` anhängen. Ohne Ordnerzugriff: Dateien zum Herunterladen mit Zielpfad nennen.
 5. Kurz bestätigen: was wo liegt.
 
+**Kompetenzraster aus LEB-online** (Kachel „Kompetenzraster ins Materiallager“; der Schulassistenz-Helfer speichert es ab 0.46 unter Berichtswesen › Kompetenzen als Excel, ohne Schülerdaten): Tabelle auslesen (Fach, Jahrgang, Kompetenzbereiche und Kompetenzen), als `kompetenzraster-<fach>-jg<n>.md` neben das Original in den Ordner des Fachs bzw. der passenden Einheit legen und in `quellen.md` sowie `register.csv` eintragen (Art: Kompetenzraster, Quelle: LEB-online der Schule). Passende Einheiten und Material im Lager dazu nennen; Lücken (Kompetenzen ohne Material) in der Wissensbasis unter „Lücken“ vermerken.
+
 ## 5. Neues Material ablegen (aus anderen Skills)
 
 **unterricht-planen**, **einheit-planen**, **material-gestalten** und **pruefung-entwerfen** legen fertige Dateien nach `ablage.material` ab und rufen dafür dieses Verfahren auf:
