@@ -51,7 +51,7 @@ css.textContent=`
 .fo-folie h1{font-family:var(--f-display);font-weight:700;font-size:50px;letter-spacing:-.5px;line-height:1.1}
 .fo-folie .sub{color:var(--muted);font-size:19px;margin-top:4px}
 .fo-folie .kurse{display:flex;gap:8px}.fo-folie .kurs{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:17px;text-align:center;background:var(--surface);min-width:84px}
-.fo-folie .kurs b{display:block;font-size:24px;font-family:var(--f-display)}.fo-folie .kurs.E b{color:var(--accent)}.fo-folie .kurs i{font-style:normal;font-size:13px;color:var(--warn);margin-left:4px}
+.fo-folie .kurs b{display:block;font-size:24px;font-family:var(--f-display)}.fo-folie .kurs.E b{color:var(--accent)}.fo-folie .kurs i.wechsel{display:block;font-style:normal;font-size:12.5px;color:var(--warn);margin-top:2px;white-space:nowrap}
 .fo-folie .karte{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 22px;min-height:0}
 .fo-folie h2{font-family:var(--f-display);font-size:22px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}.fo-folie h2 small{margin-left:auto;font-family:var(--f-body);font-size:14px;color:var(--muted);font-weight:400;text-align:right}
 .fo-folie .links{display:flex;flex-direction:column}.fo-folie .rechts{display:flex;flex-direction:column;gap:16px;min-height:0}
@@ -204,7 +204,7 @@ function folieHTML(D,x,o,hell){
   let asvKarte="";const a=o.asv?asvDaten(x):null;
   if(a){const zeile=(lab,w,m)=>`<b>${lab}</b><div class="stufen">${STUFEN.map(s=>`<div class="st${s===w?" p":""}">${s}${o.asvZahlen&&m[s]?`<sup>${m[s]}</sup>`:""}</div>`).join("")}</div>`;
     asvKarte=`<div class="karte"><h2>Arbeits- und Sozialverhalten <small>Prognose (${e(a.aus)})${o.asvZahlen&&(Object.keys(a.n.av).length||Object.keys(a.n.sv).length)?" · Zahl = Fachlehrkräfte":""}</small></h2><div class="asv">${zeile("AV",a.av,a.n.av)}${zeile("SV",a.sv,a.n.sv)}</div></div>`}
-  const kurse=["D","M","E","NW"].filter(s=>x.kurse[s]&&x.kurse[s].a).map(s=>{const c=x.kurse[s];return `<div class="kurs ${e(c.a)}"><b>${e(c.a)}${c.n&&c.n!==c.a?`<i>→ ${e(c.n)}</i>`:""}</b>${KURSNAME[s]}</div>`}).join("");
+  const kurse=["D","M","E","NW"].filter(s=>x.kurse[s]&&x.kurse[s].a).map(s=>{const c=x.kurse[s];return `<div class="kurs ${e(c.a)}"><b>${e(c.a)}</b>${KURSNAME[s]}${c.n&&c.n!==c.a?`<i class="wechsel">nächstes Hj: ${e(c.n)}-Kurs</i>`:""}</div>`}).join("");
   const quellen=(D.quellen||[]).join(", ")||"Konferenz-Mappe";
   let notiz=o.notiz&&D.notiz?D.notiz(x.k):"";
   if(notiz&&o.namen){const ks=Object.keys(D.namen).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
