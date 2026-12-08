@@ -194,6 +194,7 @@
         note = String(Math.min(6, Math.max(1, Math.ceil(z.ergebnis - 0.5 - 1e-9)))); vonErgebnis = true;
         if (Math.abs(f - 0.5) < 0.001) p.hinweise.push({ t: "x,5: zugunsten des Kindes gerundet", a: "warn" });
       }
+      if (e && e.hinweis) p.hinweise.push({ t: String(e.hinweis), a: "warn" });
       // Plausibilität
       if (z.anzahl === 0) p.hinweise.push({ t: "keine Noten in Noten PLUS", a: "warn" }); else if (z.anzahl === 1) p.hinweise.push({ t: "nur eine Note", a: "warn" });
       if (note && z.ergebnis == null && z.anzahl !== 0) p.hinweise.push({ t: "kein LEB-Ergebnis zum Vergleich", a: "warn" });
@@ -233,7 +234,7 @@
       const mitFeld = plaene.filter(x => x.p.felder.length), belegt = plaene.filter(x => x.p.felder.some(f => f.belegt)).length;
       const grenzN = plaene.filter(x => x.p.grenz).length;
       const ohneAsv = !zeilen.some(z => z.k && ((daten[z.k] && (wert(daten[z.k], "av") || wert(daten[z.k], "sv"))) || (asvListe[z.k] && (asvListe[z.k].av || asvListe[z.k].sv))));
-      box.innerHTML = `${ohneAsv && (z0 => z0.av || z0.sv)(zeilen[0]) ? `<p class="warn">Für AV/SV gibt es noch keine Vorschläge. Hol dir die Liste über die Kachel „Zeugnisnoten für LEB-online“ (AV/SV je Fach) und füge sie unten ein. Ersatzweise nimmt der Helfer die Stufen aus der AV/SV-Liste der Klassenbewertung, wenn du die dort schon eingefügt hast.</p>` : ""}<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge von Claude im Helfer" : "noch keine Vorschläge von Claude"}</p>
+      box.innerHTML = `${ohneAsv && (z0 => z0.av || z0.sv)(zeilen[0]) ? `<p class="warn">Für AV/SV gibt es noch keine Vorschläge. Hol dir die Liste über die Kachel „Zeugnisnoten für LEB-online“ (AV/SV je Fach) und füge sie unten ein. Ersatzweise nimmt der Helfer die Stufen aus der AV/SV-Liste der Klassenbewertung, wenn du die dort schon eingefügt hast.</p>` : ""}<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge im Helfer" : "noch keine Vorschläge (Startseite › Notenübersicht › „Zeugnis nach LEB“ oder Liste von Claude)"}</p>
         <table><tr><th>Kind</th><th>Ergebnis</th><th>letzte</th><th>jetzt</th><th>Vorschlag</th><th>Hinweis</th></tr>${plaene.map(({ z, p }) => `<tr>
           <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z${p.grenz ? " warn" : ""}">${fmt(z.ergebnis)}${p.grenz ? " ◐" : ""}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
           <td>${p.felder.map(f => esc(f.zeigt) + (f.vonErgebnis ? " <span class='warn'>(aus Ergebnis)</span>" : "")).join(", ") || "–"}</td>
