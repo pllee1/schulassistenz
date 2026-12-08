@@ -399,7 +399,7 @@ css.textContent=`.kf-tab{width:100%;border-collapse:collapse;font-size:13px}.kf-
 .kf-wrap{overflow:auto;max-height:calc(100vh - 120px)}.kf-tab thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:0 1px 0 var(--line)}.kf-tab td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}.kf-tab thead th:first-child{left:0;z-index:3}.kf-drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:13.5px;color:var(--muted)}.kf-drop.ueber{border-color:var(--accent);color:var(--ink)}
 .kf-hinweis{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px;font-size:13px}
 .kf-hinweis summary{cursor:pointer}.kf-start{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}.kf-start summary{cursor:pointer;font-size:14px}.kf-quellen{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.kf-quellen li{display:flex;gap:10px;font-size:13px}.kf-st{width:20px;text-align:center;font-weight:700;flex:none}.kf-quellen li.ok .kf-st{color:var(--ok,#7fc99a)}.kf-quellen li.teil .kf-st{color:var(--warn)}.kf-quellen li.fehlt .kf-st{color:var(--err)}.kf-quellen li.frei{opacity:.8}.kf-info{color:var(--muted)}.kf-wie{color:var(--muted);font-size:12.5px;margin-top:2px}.kf-hinweis ul{margin:6px 0 0;padding-left:18px}
-.kf-hinweis ul{margin:4px 0 0;padding-left:18px}.kf-tab select.kf-kurs{font:inherit;font-family:var(--f-mono);padding:0 2px;background:transparent;color:inherit;border:1px dashed var(--line);border-radius:4px}.kf-tab .kf-q{font-size:11px;color:var(--muted);margin-left:1px}.kf-tab td.asv{font-size:12px;min-width:120px}.kf-tab td.pg{min-width:240px}.kf-aufbau{width:100%;min-height:160px;font-family:var(--f-mono);font-size:11.5px}`;
+.kf-hinweis ul{margin:4px 0 0;padding-left:18px}.kf-tab select.kf-kurs{font:inherit;font-family:var(--f-mono);padding:0 2px;background:transparent;color:inherit;border:1px dashed var(--line);border-radius:4px}.kf-tab .kf-q{font-size:11px;color:var(--muted);margin-left:1px}.kf-tab td.asv{font-size:12px;min-width:120px}.kf-tab td.pg{min-width:240px}.kf-tab .kf-fo{font:inherit;font-size:12px;margin-left:5px;padding:0 4px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:4px;cursor:pointer}.kf-tab .kf-fo:hover{color:var(--accent);border-color:var(--accent)}.kf-aufbau{width:100%;min-height:160px;font-family:var(--f-mono);font-size:11.5px}`;
 document.head.appendChild(css);
 
 let K=null;           // {gid, jg, stand, quellen, kinder:{Kürzel:{noten, kurse}}}
@@ -446,7 +446,7 @@ async function zeichnen(meldung){
     tab=`<div class="kf-wrap"><table class="kf-tab"><thead><tr><th>Kürzel</th><th title="Kurs Deutsch">D</th><th title="Kurs Mathematik">M</th><th title="Kurs Englisch">E</th><th title="Kurs Naturwissenschaften">NW</th>${t.faecher.map(f=>`<th title="${esc(f)}">${esc(spalte(f))}</th>`).join("")}<th title="Fehltage. Aus LEB-online: Zahl (davon unentschuldigt). Aus der Fehlzeiten-Ampel: T = ganze Tage, Std. = Fehlstunden; dazu Verspätungen. Zeiger auf eine Zelle für Einzelheiten.">Fehlt.</th><th>AV / SV</th><th>Prognose (AVO)</th></tr></thead><tbody>`+
       t.out.map(x=>{const nmn=namen[x.k]&&zeigeNamen?`<div class="nm">${esc([namen[x.k].vor,namen[x.k].nach].filter(Boolean).join(" "))}</div>`:"";
         const lebAbschl=x.leb&&(x.leb.erwartet||x.leb.errechnet)?`<li>LEB: ${x.leb.errechnet?"errechnet "+esc(x.leb.errechnet):""}${x.leb.errechnet&&x.leb.erwartet?", ":""}${x.leb.erwartet?"erwartet "+esc(x.leb.erwartet):""}</li>`:"";
-        return `<tr><td class="k">${esc(x.k)}${nmn}</td>${["D","M","E","NW"].map(s=>kursZelle(x,s)).join("")}`+
+        return `<tr><td class="k">${esc(x.k)}<button class="kf-fo" data-k="${esc(x.k)}" title="Folie für Konferenz oder Elterngespräch zeigen">▤</button>${nmn}</td>${["D","M","E","NW"].map(s=>kursZelle(x,s)).join("")}`+
           t.faecher.map(f=>{const v=x.fn.get(f);const ab=(x.abgleich||[]).find(a=>fachKey(a.fach)?fachKey(a.fach)===fachKey(f):norm(a.fach)===norm(f));const gf=v&&v.quelle!=="zeugnis"&&grenzfall(v.wert);return v?`<td class="z${v.wert>=4.5?" schwach":""}${ab?" abw":""}${gf?" grenz":""}" title="${gf?"Grenzfall (gerundet zugunsten des Kindes), bitte ansehen · ":""}${ab?esc(`Abweichung: PDF ${fmt(ab.pdf)}, ${ab.art} LEB ${ab.art==="Zeugnisnote"?ab.leb:fmt(ab.leb)}; gilt: ${ab.besser==="pdf"?"PDF":ab.besser==="leb"?"LEB":ab.besser?"Zeugnisnote":"unklar"}${ab.grund?" ("+ab.grund+")":""}`)+" · ":""}${esc(f)}: ${v.quelle==="zeugnis"?"Zeugnisnote aus LEB-online":v.quelle==="leb"?"Ergebnis aus LEB-online (Zeugnis-Noteneingabe)":v.anzahl+" "+(v.anzahl===1?"Note":"Noten")}${v.m!=null&&!v.quelle?" · mündl. "+fmt(v.m):""}${v.s!=null?" · schriftl. "+fmt(v.s):""}">${v.quelle==="zeugnis"?"<b>"+v.note+"</b>":fmt(v.wert)}</td>`:`<td class="z">–</td>`}).join("")+
           `<td class="z" title="${x.fz?esc(x.fz.tip):"keine Fehlzeiten bekannt"}">${x.fz?esc(x.fz.text):"–"}</td>`+
           `<td class="asv" title="${x.leb&&x.leb.faecher&&x.leb.faecher.length?esc(x.leb.faecher.map(f=>f.fach+": "+f.werte.join("/")).join(" · ")):""}">${x.asv?esc(x.asv):"–"}</td>`+
@@ -508,7 +508,7 @@ async function zeichnen(meldung){
     ${aufbau?`<div class="kf-hinweis"><b>Diesen Bericht kenne ich noch nicht.</b> Unten steht sein Aufbau ohne Namen. Wenn du ihn kopierst und Claude schickst, kann er eingebaut werden.<textarea class="kf-aufbau" id="kf-aufbau" readonly>${esc(aufbau)}</textarea><button class="btn small" id="kf-aufbau-kopie">Aufbau kopieren</button></div>`:""}
     ${aktenNeu.length?`<div class="kf-hinweis"><b>Kurse in die Akten übernehmen?</b> LEB-online kennt ${aktenNeu.length} Kurs-Einstufungen (E oder G in D, M, E, NW), die in den Schülerakten noch fehlen. Für die Mappe ist das nicht nötig, sie zeigt die Kurse schon. Für Lernpläne, Elterngespräche und Zeugnisse ist es praktisch: Der Knopf schreibt je Kind und Fach eine Zeile wie „Kurs Mathematik: E-Kurs“ in den Bereich Lernstand. <button class="btn small" id="kf-akten">${aktenNeu.length} Kurse in die Akten schreiben</button></div>`:""}
     ${n?tab:`<p class="note">Noch keine Daten für ${esc(K.gid)}.</p>`}
-    </div><div class="actions"${sperre?" hidden":""}>${n?`<button class="btn primary" id="kf-claude">Tischvorlage mit Claude</button><button class="btn ghost" id="kf-kopie">Tabelle kopieren (nur Kürzel)</button><button class="btn ghost" id="kf-export" title="Excel-Datei (CSV) mit Vor- und Nachnamen, wird nur auf diesem Rechner gespeichert">Mit Namen exportieren</button>`:""}
+    </div><div class="actions"${sperre?" hidden":""}>${n?`<button class="btn primary" id="kf-claude">Tischvorlage mit Claude</button><button class="btn" id="kf-folie" title="Eine Seite je Kind zum Zeigen (Vollbild) oder Drucken: Noten, Abschlussprognose, Fehlzeiten, AV/SV">Folien je Kind</button><button class="btn ghost" id="kf-kopie">Tabelle kopieren (nur Kürzel)</button><button class="btn ghost" id="kf-export" title="Excel-Datei (CSV) mit Vor- und Nachnamen, wird nur auf diesem Rechner gespeichert">Mit Namen exportieren</button>`:""}
       <label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="kf-namen"${zeigeNamen?" checked":""}> Namen zeigen</label>
       ${n?`<button class="btn ghost small" id="kf-leeren">Daten löschen</button>`:""}<span class="toast" id="kf-toast" role="status"></span></div></div>`;
   slot.querySelectorAll("select.kf-niveau").forEach(sel=>sel.addEventListener("change",()=>{const m=kursNiveau();if(sel.value)m[sel.dataset.id]=sel.value;else delete m[sel.dataset.id];store.set("konf-kursniveau",m);zeichnen()}));
@@ -528,6 +528,9 @@ async function zeichnen(meldung){
     a.download=`Konferenz-${K.gid}-${heuteISO()}-mit-Namen.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
     const x=$("#kf-toast");if(x)x.textContent="Gespeichert im Download-Ordner. Enthält Namen: nicht an Claude geben."});
   if($("#kf-claude"))$("#kf-claude").addEventListener("click",anClaude);
+  const folie=async k=>{if(!window.saFolie)return;saFolie.zeigen(await folienDaten(),k)};
+  if($("#kf-folie"))$("#kf-folie").addEventListener("click",()=>folie(""));
+  slot.querySelectorAll("button.kf-fo").forEach(b=>b.addEventListener("click",()=>folie(b.dataset.k)));
   slot.querySelectorAll("select.kf-kurs:not(.kf-niveau)").forEach(sel=>sel.addEventListener("change",async()=>{
     const k=sel.dataset.k,s=sel.dataset.s,a=sel.value;K.kinder[k]=K.kinder[k]||{};const h=K.kinder[k].kurseHand=K.kinder[k].kurseHand||{};
     if(a&&!h[s]&&a===sel.dataset.auto)return;   // gleicher Wert wie die Quelle: nichts zu tun
@@ -597,6 +600,14 @@ async function lebKurslisteHolen(){
     await einlesen(files,`${files.length} Kurslisten vom Helfer aus LEB-online:`);return true}catch{return false}
 }
 
+/* Daten für die Schülerfolie (folie.js): Zeilen der Mappe, Einzelnoten, Namen (nur im Browser) und Fehlzeiten-Ampel */
+async function folienDaten(){
+  const t=await tabelle(K,"html");const namen=await namenLesen(K.gid);const ein={};for(const k of Object.keys(K.kinder))ein[k]=noten(K.kinder[k]);
+  // Notiz je Kind (Bemerkungen, Empfehlung, Förderung): in konferenz-<gruppe>.json im Schülerdaten-Ordner, nicht in der .tsv
+  const notiz=k=>(K.kinder[k]&&K.kinder[k].notiz)||"";
+  const notizSetzen=async(k,text)=>{K.kinder[k]=K.kinder[k]||{};const t=String(text||"").trim();if(t)K.kinder[k].notiz=t;else delete K.kinder[k].notiz;await speichern(K)};
+  return {gid:K.gid,jg:K.jg,stand:K.stand,quellen:K.quellen,out:t.out,faecher:t.faecher,namen,ein,ft:await fehltage(K.gid),fachKey,spalte,grenzfall,notiz,notizSetzen};
+}
 async function anClaude(){
   const t=await tabelle(K,"tsv");
   oeffne({id:"konferenz-mappe",titel:"Tischvorlage mit Claude",typ:"claude",felder:[],auftrag:
@@ -608,5 +619,5 @@ Die Fachschnitte sind aus den Einzelnoten in LEB-online berechnet, keine festgel
 }
 
 window.saKonferenz={zeigen,oeffnen:gid=>{gid=gid||store.get("konf-gruppe","")||((ordner.gruppen.find(x=>/^\d+[a-z]/i.test(x.id))||ordner.gruppen[0]||{}).id);if(typeof gruppeZeigen==="function")return gruppeZeigen(gid,"konferenz");return zeigen(gid)},
-  _test:{kurslisteLesen,noten,abgleich,plausibel,rundeKind,zuordnen,pdfZeilen,artVon,lernstandLesen,niveauLesen,aufbauText,fachnoten,prognose,begruendung,setK:x=>{K=x},tabelle:f=>tabelle(K,f)}};
+  folienDaten:()=>K?folienDaten():null,_test:{kurslisteLesen,noten,abgleich,plausibel,rundeKind,zuordnen,pdfZeilen,artVon,lernstandLesen,niveauLesen,aufbauText,fachnoten,prognose,begruendung,setK:x=>{K=x},tabelle:f=>tabelle(K,f)}};
 })();
