@@ -131,6 +131,17 @@
   }
   const zaehlen = arr => arr.reduce((o, s) => (o[s || "?"] = (o[s || "?"] || 0) + 1, o), {});
 
+  // Durchschnitt mit Dezimalstellen aus der versteckten Tabelle der Leistungsüberprüfungen (Zeile „Durchschnitt:“ | „2,33“).
+  // lsk_hidden enthält in LEB-online nur die gerundete Note, darum zuerst hier lesen.
+  function durchschnittVon(lt) {
+    if (!lt) return null;
+    for (const td of lt.querySelectorAll("td,th")) if (/^durchschnitt:?$/i.test(klein(td.textContent))) {
+      let nx = td.nextElementSibling; while (nx && !klein(nx.textContent)) nx = nx.nextElementSibling;
+      const v = nx ? zahl(klein(nx.textContent)) : null; if (v != null && v >= 1 && v <= 6) return v;
+    }
+    return null;
+  }
+
   /* ======================================================================
      1 Zeugnis-Noteneingabe vorausfüllen
      ====================================================================== */
@@ -141,8 +152,8 @@
     const zeilen = [...form.querySelectorAll('select[name^="schuljahre_noten_id["]')].map(sel => {
       const n = (sel.name.match(/\[(\d+)\]/) || [])[1]; const tr = sel.closest("tr");
       const name = tr ? ([...tr.cells].filter(c => !c.querySelector("select,textarea,input:not([type=hidden])")).map(c => klein(c.textContent)).find(t => /\p{L}{2,}/u.test(t) && !/^\d/.test(t)) || "") : "";
-      let ergebnis = el(`lsk_hidden[${n}]`) ? zahl(el(`lsk_hidden[${n}]`).value) : null;
-      if (ergebnis == null) { const d = document.getElementById(`lks_tr[${n}]`); if (d) { const m = klein(d.textContent).match(/Durchschnitt:?\s*(\d+[,.]\d+|\d)/); if (m) ergebnis = zahl(m[1]); } }
+      let ergebnis = durchschnittVon(document.getElementById(`lks_tr[${n}]`));
+      if (ergebnis == null && el(`lsk_hidden[${n}]`)) ergebnis = zahl(el(`lsk_hidden[${n}]`).value);
       const letzte = el(`letzte_note[${n}]`) ? zahl(el(`letzte_note[${n}]`).value) : null;
       let anzahl = null; const lt = document.getElementById(`lks_tr[${n}]`);
       if (lt) { anzahl = 0; for (const r of lt.querySelectorAll("tr")) { const c = [...r.cells].map(x => klein(x.textContent)); if (c.length && !/durchschnitt/i.test(c.join(" ")) && c.some(x => /^[1-6]$/.test(x))) anzahl++; } }
@@ -151,7 +162,7 @@
     });
     if (!zeilen.length) return;
     const fachTitel = klein((document.querySelector("h1,h2,h3,.ueberschrift,title") || {}).textContent || "");
-    let daten = {}, ausErgebnis = false, meldung = "", art = "ok";
+    let daten = {}, asvListe = {}, ausErgebnis = false, meldung = "", art = "ok";
     const { root, el: box } = kasten("Schulassistenz: Zeugnisnoten vorausfüllen");
 
     const noteOpt = (sel, d) => [...sel.options].find(o => o.id === String(d)) || [...sel.options].find(o => new RegExp("^\\s*" + d + "\\s*[-–]").test(o.textContent));
@@ -189,11 +200,15 @@
           } else if (begr && z.begr) p.felder.push({ el: z.begr, neu: klar(begr, z.k), zeigt: "Begründung" });
         }
       }
+      // AV/SV: aus Claudes Zeugnisnoten-Liste, sonst aus der AV/SV-Liste der Klassenbewertung (Kachel „Arbeits- und Sozialverhalten“)
+      const kb = z.k ? asvListe[z.k] : null;
+      for (const [key, selEl, titel] of [["av", z.av, "AV"], ["sv", z.sv, "SV"]]) {
+        let b = e ? (String(wert(e, key)).match(/^[a-eA-E]\b/) || [""])[0].toLowerCase() : "", aus = "";
+        if (!b && kb && kb[key]) { b = String(kb[key]).toLowerCase(); aus = " (AV/SV-Liste)"; }
+        if (!b) continue;
+        const o = stufeOpt(selEl, b); if (o) p.felder.push({ el: selEl, neu: o.value, zeigt: titel + " " + b + aus }); else if (selEl) p.hinweise.push({ t: titel + " „" + b + "“ nicht in der Liste", a: "err" });
+      }
       if (e) {
-        for (const [key, selEl, titel] of [["av", z.av, "AV"], ["sv", z.sv, "SV"]]) {
-          const b = (String(wert(e, key)).match(/^[a-eA-E]\b/) || [""])[0].toLowerCase(); if (!b) continue;
-          const o = stufeOpt(selEl, b); if (o) p.felder.push({ el: selEl, neu: o.value, zeigt: titel + " " + b }); else if (selEl) p.hinweise.push({ t: titel + " „" + b + "“ nicht in der Liste", a: "err" });
-        }
         const kurs = (String(wert(e, "kursnähj", "kursnaehj", "kursnächsteshalbjahr", "kursnaechsteshalbjahr", "kurserwartung", "kurs")).match(/^[EG]/i) || [""])[0].toUpperCase();
         if (kurs) { const o = kursOpt(z.kursNae, kurs); if (o) p.felder.push({ el: z.kursNae, neu: o.value, zeigt: "Kurs " + kurs }); else if (z.kursNae) p.hinweise.push({ t: "Kurs „" + kurs + "“ nicht in der Liste", a: "err" }); }
       }
@@ -204,7 +219,8 @@
       const keys = Object.keys(daten), plaene = zeilen.map(z => ({ z, p: plan(z) }));
       const mitFeld = plaene.filter(x => x.p.felder.length), belegt = plaene.filter(x => x.p.felder.some(f => f.belegt)).length;
       const grenzN = plaene.filter(x => x.p.grenz).length;
-      box.innerHTML = `<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge von Claude im Helfer" : "noch keine Vorschläge von Claude"}</p>
+      const ohneAsv = !zeilen.some(z => z.k && ((daten[z.k] && (wert(daten[z.k], "av") || wert(daten[z.k], "sv"))) || (asvListe[z.k] && (asvListe[z.k].av || asvListe[z.k].sv))));
+      box.innerHTML = `${ohneAsv && (z0 => z0.av || z0.sv)(zeilen[0]) ? `<p class="warn">Für AV/SV gibt es noch keine Vorschläge. Hol dir die Liste über die Kachel „Zeugnisnoten für LEB-online“ (AV/SV je Fach) und füge sie unten ein. Ersatzweise nimmt der Helfer die Stufen aus der AV/SV-Liste der Klassenbewertung, wenn du die dort schon eingefügt hast.</p>` : ""}<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge von Claude im Helfer" : "noch keine Vorschläge von Claude"}</p>
         <table><tr><th>Kind</th><th>Ergebnis</th><th>letzte</th><th>jetzt</th><th>Vorschlag</th><th>Hinweis</th></tr>${plaene.map(({ z, p }) => `<tr>
           <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z${p.grenz ? " warn" : ""}">${fmt(z.ergebnis)}${p.grenz ? " ◐" : ""}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
           <td>${p.felder.map(f => esc(f.zeigt) + (f.vonErgebnis ? " <span class='warn'>(aus Ergebnis)</span>" : "")).join(", ") || "–"}</td>
@@ -251,7 +267,7 @@
     }
     (async () => {
       await listeLaden(); zeilen.forEach(z => z.k = kuerzelVon(z.name));
-      try { const v = await chrome.storage.local.get("saLebZeugnis"); daten = (v.saLebZeugnis && v.saLebZeugnis.eintraege) || {}; } catch (e) {}
+      try { const v = await chrome.storage.local.get(["saLebZeugnis", "saLebKb"]); daten = (v.saLebZeugnis && v.saLebZeugnis.eintraege) || {}; asvListe = (v.saLebKb && v.saLebKb.eintraege) || {}; } catch (e) {}
       zeichnen();
     })();
   }
@@ -290,9 +306,8 @@
       const id = (g("klassen_schueler_id") || g("kurse_schueler_id") || {}).value; if (!id) continue;
       const o = sel.querySelector("option[selected]"); const d = o ? (o.id && /^[1-6]$/.test(o.id) ? o.id : (klein(o.textContent).match(/^([1-6])\b/) || [])[1]) : "";
       const sonder = o && !d && !/^-+$/.test(klein(o.textContent).replace(/\s/g, "")) ? klein(o.textContent) : "";
-      let schnitt = g("lsk_hidden") ? zahl(g("lsk_hidden").value) : null;
       const lt = doc.getElementById(`lks_tr[${n}]`);
-      if (schnitt == null) { const m = lt && klein(lt.textContent).match(/Durchschnitt:?\s*(\d+[,.]\d+|\d)/); if (m) schnitt = zahl(m[1]); }
+      let schnitt = durchschnittVon(lt); if (schnitt == null && g("lsk_hidden")) schnitt = zahl(g("lsk_hidden").value);
       // Leistungsüberprüfungen des Kindes: Zahl mit Note und jüngstes Datum (zum Abgleich mit dem PDF: welche Quelle ist aktueller/vollständiger?)
       let anzahl = null, letztes = "";
       if (lt) { anzahl = 0; for (const tr of lt.querySelectorAll("tr")) { const c = [...tr.cells].map(x => klein(x.textContent)); if (!c.length || /durchschnitt/i.test(c.join(" "))) continue;
