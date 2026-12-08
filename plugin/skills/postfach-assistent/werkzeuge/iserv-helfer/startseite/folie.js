@@ -12,7 +12,7 @@ const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const f1=x=>x==null?"":x.toFixed(1).replace(".",",");
 const X=n=>((Math.min(6,Math.max(1,n))-1)/5*100).toFixed(3)+"%";
 const OPT_KEY="folie-optionen";
-const OPT_STD={einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
+const OPT_STD={kurswechsel:false,einzel:true,asv:true,asvZahlen:true,monate:true,notiz:true,namen:true,hell:false,detailDruck:false};
 const opt=()=>({...OPT_STD,...(store.get(OPT_KEY,{})||{})});
 const optSet=(k,v)=>{const o=opt();o[k]=v;store.set(OPT_KEY,o)};
 
@@ -204,7 +204,7 @@ function folieHTML(D,x,o,hell){
   let asvKarte="";const a=o.asv?asvDaten(x):null;
   if(a){const zeile=(lab,w,m)=>`<b>${lab}</b><div class="stufen">${STUFEN.map(s=>`<div class="st${s===w?" p":""}">${s}${o.asvZahlen&&m[s]?`<sup>${m[s]}</sup>`:""}</div>`).join("")}</div>`;
     asvKarte=`<div class="karte"><h2>Arbeits- und Sozialverhalten <small>Prognose (${e(a.aus)})${o.asvZahlen&&(Object.keys(a.n.av).length||Object.keys(a.n.sv).length)?" · Zahl = Fachlehrkräfte":""}</small></h2><div class="asv">${zeile("AV",a.av,a.n.av)}${zeile("SV",a.sv,a.n.sv)}</div></div>`}
-  const kurse=["D","M","E","NW"].filter(s=>x.kurse[s]&&x.kurse[s].a).map(s=>{const c=x.kurse[s];return `<div class="kurs ${e(c.a)}"><b>${e(c.a)}</b>${KURSNAME[s]}${c.n&&c.n!==c.a?`<i class="wechsel">nächstes Hj: ${e(c.n)}-Kurs</i>`:""}</div>`}).join("");
+  const kurse=["D","M","E","NW"].filter(s=>x.kurse[s]&&x.kurse[s].a).map(s=>{const c=x.kurse[s];return `<div class="kurs ${e(c.a)}"><b>${e(c.a)}</b>${KURSNAME[s]}${o.kurswechsel&&c.n&&c.n!==c.a?`<i class="wechsel">nächstes Hj: ${e(c.n)}-Kurs</i>`:""}</div>`}).join("");
   const quellen=(D.quellen||[]).join(", ")||"Konferenz-Mappe";
   let notiz=o.notiz&&D.notiz?D.notiz(x.k):"";
   if(notiz&&o.namen){const ks=Object.keys(D.namen).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
@@ -285,7 +285,7 @@ async function zeigen(daten,startK){
   if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
-  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["monate","Monate"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
+  const opts=[["einzel","Einzelnoten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen"],["monate","Monate"],["kurswechsel","Kurswechsel"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detail drucken"]];
   over.innerHTML=`<div class="fo-bar"><b>${e(D.gid)}</b><button id="fo-zur" title="voriges Kind (←)">‹</button><select id="fo-kind">${D.out.map(x=>{const n=D.namen[x.k]||{};return `<option value="${e(x.k)}">${e(x.k)}${n.nach?" · "+e([n.vor,n.nach].filter(Boolean).join(" ")):""}</option>`}).join("")}</select><button id="fo-vor" title="nächstes Kind (→)">›</button><span class="nr fo-nr"></span>
     ${opts.map(([k,t])=>`<label><input type="checkbox" data-opt="${k}"> ${t}</label>`).join("")}<span class="sp"></span>
     <button id="fo-det" title="Ausführliche Erklärung der Abschlussprognose (Taste D)">Detail</button><button id="fo-nz" title="Notiz zu diesem Kind schreiben oder einfügen">Notiz</button><button id="fo-voll" title="Vollbild (F)">Vollbild</button><button id="fo-druck" title="Dieses Kind drucken oder als PDF speichern, hell, A4 quer">Drucken</button><button id="fo-alle" class="pr" title="Alle Kinder, eine Seite je Kind">Alle drucken</button><button id="fo-zu" title="Schließen (Esc)">✕</button></div>
