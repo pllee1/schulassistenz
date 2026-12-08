@@ -47,7 +47,25 @@
   /* ---------- Kürzelliste ---------- */
   let liste = [];
   async function listeLaden() { try { liste = (await chrome.storage.local.get({ liste: [] })).liste || []; } catch (e) { liste = []; } }
-  function kuerzelVon(name) {
+  // Alle Kürzel, die zu einem Namen „Nachname, Vorname(n)“ passen (ein Kind kann in mehreren Kürzellisten stehen, z. B. I07 und M13).
+  // Vergleich über Nachname + ersten Vornamen, zusätzliche Vornamen auf der Seite oder in der Liste stören nicht.
+  const nrm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase().replace(/[^a-z, -]/g, "").replace(/\s+/g, " ").trim();
+  function kandidaten(name) {
+    const n = nrm(name); let nach = "", vor = "";
+    if (n.includes(",")) { [nach, vor] = n.split(/\s*,\s*/); } else { const w = n.split(" "); vor = w[0]; nach = w.slice(1).join(" "); }
+    const v1 = (vor || "").split(/[ -]/)[0]; if (!nach || !v1) return [];
+    const aus = new Set();
+    for (const r of liste) {
+      const o = nrm(r.orig); let rn = "", rv = "";
+      if (o.includes(",")) [rn, rv] = o.split(/\s*,\s*/); else continue;
+      if (rn === nach && (rv || "").split(/[ -]/)[0] === v1) aus.add(r.kurz);
+    }
+    return [...aus];
+  }
+  function kuerzelVon(name, bevorzugt) {
+    const k = kandidaten(name);
+    if (k.length === 1) return k[0];
+    if (k.length > 1) { const b = k.filter(x => bevorzugt && bevorzugt(x)); return b.length === 1 ? b[0] : ""; }
     if (!window.SAPseudo || !liste.length || !klein(name)) return "";
     let t = ""; try { t = window.SAPseudo.pseudonymisieren(klein(name), liste.slice()).text; } catch (e) { return ""; }
     const da = new Set((t.match(/[A-Za-zÄÖÜ]{1,4}\d{1,3}/g) || []).filter(x => liste.some(r => r.kurz === x)));
@@ -280,8 +298,13 @@
       $("#weg").addEventListener("click", async () => { daten = {}; try { await chrome.storage.local.remove("saLebZeugnis"); } catch (e) {} meldung = "Vorschläge gelöscht."; zeichnen(); });
     }
     (async () => {
-      await listeLaden(); zeilen.forEach(z => z.k = kuerzelVon(z.name));
+      await listeLaden();
       try { const v = await chrome.storage.local.get(["saLebZeugnis", "saLebKb"]); daten = (v.saLebZeugnis && v.saLebZeugnis.eintraege) || {}; asvListe = (v.saLebKb && v.saLebKb.eintraege) || {}; } catch (e) {}
+      // Steht ein Kind in mehreren Kürzellisten, gilt zuerst das Kürzel mit Vorschlag, sonst der Buchstabe, der auf dieser Seite am häufigsten eindeutig ist
+      zeilen.forEach(z => z.k = kuerzelVon(z.name, x => !!daten[x]));
+      const pre = {}; zeilen.forEach(z => { if (z.k) { const b = z.k.replace(/\d+$/, ""); pre[b] = (pre[b] || 0) + 1; } });
+      const haupt = Object.keys(pre).sort((a, b) => pre[b] - pre[a])[0] || "";
+      zeilen.forEach(z => { const k = kandidaten(z.name); if (k.length > 1) { const d = k.filter(x => daten[x]); z.k = d.length === 1 ? d[0] : (k.filter(x => x.replace(/\d+$/, "") === haupt)[0] || z.k); } });
       zeichnen();
     })();
   }
