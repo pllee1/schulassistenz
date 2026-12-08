@@ -485,6 +485,7 @@ function zeichnen(meldung){
     tabelle=`<div class="fz-tab-wrap"><table class="fz-tab"><thead><tr><th></th><th>Kürzel</th><th style="text-align:right">unentsch.${inTagen?"<br>Tage":""}</th><th style="text-align:right">offen${inTagen?"<br>Tage":""}</th><th style="text-align:right">entsch.${inTagen?"<br>Tage":""}</th><th style="text-align:right">zu spät</th><th>Nächster Schritt</th></tr></thead><tbody>${a.map(x=>{
       const nm=zeigeNamen&&namen[x.k]?`<div class="nm">${esc([namen[x.k].vor,namen[x.k].nach].filter(Boolean).join(" "))}</div>`:"";
       return `<tr class="${x.farbe}"><td><span class="fz-dot ${x.farbe}" title="${x.farbe==="rot"?"rot":x.farbe==="gelb"?"gelb":"grün"}"></span></td><td><span class="k">${esc(x.k)}</span>${nm}</td>${inTagen?(()=>{const t=tageMap.get(x.k)||{unentschuldigt:0,entschuldigt:0,offen:0};return `<td class="z">${fmt(t.unentschuldigt)}<div class="nm">${fmt(x.unent)} Std.</div></td><td class="z">${fmt(t.offen)}<div class="nm">${fmt(x.offenStd)} Std.</div></td><td class="z">${fmt(t.entschuldigt)}<div class="nm">${fmt(x.ent)} Std.</div></td>`})():`<td class="z">${fmt(x.unent)}${x.ausFrist?`<div class="nm">davon ${fmt(x.ausFrist)} Frist abgelaufen</div>`:""}${x.seit?`<div class="nm">seit ${datumDE(x.seit)}</div>`:""}</td><td class="z">${fmt(x.offenStd)}${x.ueberStd?`<div class="nm">${fmt(x.ueberStd)} überfällig</div>`:""}</td><td class="z">${fmt(x.ent)}</td>`}<td class="z">${x.versp||""}</td><td class="sch">${x.schritte.map(s=>`<div>${esc(s)}</div>`).join("")}${x.unent>0||x.farbe==="rot"?`<div><button class="linkbtn" data-inf="${esc(x.k)}">Eltern informiert …</button></div><div class="fz-ja" data-ja="${esc(x.k)}" hidden></div>`:""}</td></tr>`}).join("")}</tbody></table></div>`;
+    tabelle+=monatsUebersicht(F.zeilen.filter(sichtFilter),zeigeNamen?namen:null);
   }
   const fehl=F.fehlend&&F.fehlend.size?`<div class="fz-warn"><b>${F.fehlend.size===1?"1 Name steht":F.fehlend.size+" Namen stehen"} in keiner Kürzelliste.</b> Ihre Zeilen werden nicht gespeichert und nicht ausgewertet. Trag sie in die Kürzelliste ein (Lerngruppe › Akten › „Kürzel hinzufügen“) und lies die Datei noch einmal ein. Die Namen siehst nur du in diesem Fenster:<ul>${[...F.fehlend.entries()].map(([n,c])=>{const a=(F.aehnlich&&F.aehnlich.get(n))||[];return `<li>${esc(n)} (${c} Zeilen)${a.length?` · ähnlich in der Kürzelliste: ${a.map(e=>`${esc(e.kuerzel)} ${esc(e.anzeige)} (${esc(e.gruppe)})`).join(", ")}. Steht dort der Name anders geschrieben oder fehlt der Nachname?`:""}</li>`}).join("")}</ul></div>`:"";
   const kurz=F.neu&&F.datenVon&&F.datenVon>plusTage(schuljahrBeginn(),45)?`<div class="fz-warn"><b>Die Datei enthält erst Fehlzeiten ab ${datumDE(F.datenVon)}.</b> Ist beim Export als Zeitraum das ganze Schuljahr eingestellt (WebUntis: „Aktuelles Schuljahr“, IServ-Klassenbuch: „Von“ = erster Schultag)? Kinder ohne Fehlzeiten haben im IServ-Klassenbuch keine Zeilen, das ist in Ordnung. Für die Elternschwelle braucht die Ampel alle Fehlzeiten seit Schuljahresbeginn bzw. seit der letzten Benachrichtigung.</div>`:"";
@@ -567,6 +568,23 @@ async function einlesen(bufP,quelle,zeitraum){
     F={gid,roh:erg,zeilen:p.zeilen,ohne:p.ohne,hinweise:erg.hinweise,herkunft:erg.herkunft,fehlend:erg.fehlend,aehnlich:erg.aehnlich,doppelt:erg.doppelt,stand:heuteISO(),zeitraum:zeitraum||("Fehlzeiten vom "+daten),datenVon:tage[0],quelle,neu:true,namen:await namenLesen(gid),klassen:[...erg.klassen.keys()],statusInfo:erg.statusInfo,ich:erg.ich,vermerke:vermerkeFuer(erg,gid)};
     zeichnen(`${erg.daten.length} Zeilen${erg.vermerke.length?" und "+erg.vermerke.length+" Vermerke":""}${erg.dateien>1?" aus "+erg.dateien+" Dateien":""} gelesen. Noch nicht gespeichert.`)}
   catch(e){$("#fz-toast").textContent="";g.hidden=false;g.textContent=(e.message||String(e))+(F.antwortNeu?" ("+F.antwortNeu+")":"");F.antwortNeu=""}
+}
+/* Monatsübersicht je Kind (Pauls Wunsch 8.12.): Fehlstunden je Monat mit entschuldigt/unentschuldigt/offen und Verspätungen (Anzahl, Minuten) */
+function monatsUebersicht(zeilen,namen){
+  if(!zeilen||!zeilen.length)return "";
+  const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+  const monate=[...new Set(zeilen.map(z=>z.iso.slice(0,7)))].sort();
+  const kinder=[...new Set(zeilen.map(z=>z.k))].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
+  const sum=(l)=>{const o={ent:0,unent:0,offen:0,versp:0,vmin:0};for(const z of l){if(z.verspaetung){o.versp++;o.vmin+=z.min||0}else if(z.status==="entschuldigt")o.ent+=z.std;else if(z.status==="unentschuldigt")o.unent+=z.std;else o.offen+=z.std}return o};
+  const zelle=o=>{const std=o.ent+o.unent+o.offen;if(!std&&!o.versp)return `<td class="z" style="color:var(--muted)">–</td>`;
+    const tip=`${fmt(std)} Fehlstunden: ${fmt(o.ent)} entschuldigt, ${fmt(o.unent)} unentschuldigt, ${fmt(o.offen)} offen${o.versp?` · ${o.versp}× zu spät (${o.vmin} Min.)`:""}`;
+    return `<td class="z" title="${esc(tip)}">${std?`${fmt(std)}${o.unent?` <span style="color:var(--err)">(${fmt(o.unent)}u)</span>`:""}`:""}${o.versp?`<div style="font-size:11.5px;color:var(--warn)">${o.versp}× ⏱ ${o.vmin}′</div>`:""}</td>`};
+  const kopf=monate.map(m=>`<th style="text-align:center">${MON[+m.slice(5)-1]}</th>`).join("");
+  const rows=kinder.map(k=>{const l=zeilen.filter(z=>z.k===k);const nm=namen&&namen[k]?` <span class="nm">${esc([namen[k].vor,namen[k].nach].filter(Boolean).join(" "))}</span>`:"";
+    return `<tr><td><span class="k">${esc(k)}</span>${nm}</td>${monate.map(m=>zelle(sum(l.filter(z=>z.iso.startsWith(m))))).join("")}${zelle(sum(l))}</tr>`}).join("");
+  const ges=sum(zeilen);
+  return `<details class="fz-monate" style="margin-top:12px"><summary><b>Monatsübersicht</b> (Fehlstunden je Monat, rot = davon unentschuldigt, ⏱ = Verspätungen mit Minuten; Zeiger auf eine Zelle für Einzelheiten) · gesamt ${ges.versp}× zu spät, ${ges.vmin} Min.</summary>
+    <div class="fz-tab-wrap"><table class="fz-tab"><thead><tr><th>Kürzel</th>${kopf}<th style="text-align:center">Gesamt</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 let wartenTimer=null;
 function wartenEnde(){if(wartenTimer){clearInterval(wartenTimer);wartenTimer=null}const l=$("#fz-lernen");if(l)l.innerHTML=""}
