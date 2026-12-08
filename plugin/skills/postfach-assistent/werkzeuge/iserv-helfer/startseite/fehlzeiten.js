@@ -494,9 +494,28 @@ function zeichnen(meldung){
   const ohne=F.ohne?`<div class="fz-warn">${F.ohne} Zeilen gehören zu Kindern aus anderen Lerngruppen und sind hier nicht enthalten. Andere Lerngruppe wählen, um sie zu sehen.</div>`:"";
   const q=quellen();
   const helfer=(helferKann()&&q.wu?`<button class="btn primary" id="fz-holen">Aus WebUntis holen</button>`:"")+(helferAb(0,25)&&q.kb?`<button class="btn ${helferKann()&&q.wu?"ghost":"primary"}" id="fz-kb">Aus dem IServ-Klassenbuch holen</button>`:"");
+  // Daten-Check (Pauls Wunsch 8.12.): ganz klar, welche Datei die Ampel braucht und ob sie vollständig ist
+  const check=(()=>{const z=F.zeilen||[];const von=z.length?z.map(x=>x.iso).sort()[0]:"";const sjb=schuljahrBeginn();
+    const alt=F.stand?Math.round((new Date(heuteISO())-new Date(F.stand))/864e5):999;
+    const pkt=[
+      {st:!z.length?"fehlt":alt>1?"teil":"ok",t:"Abwesenheiten aus WebUntis",i:!z.length?"noch keine Daten":`Stand ${datumDE(F.stand||"")}${alt>1?" · bitte frisch holen":""}`},
+      {st:!z.length?"fehlt":von&&von>plusTage(sjb,45)?"teil":"ok",t:"ganzes Schuljahr",i:!z.length?"–":`Daten ab ${datumDE(von)}${von>plusTage(sjb,45)?" · Zeitraum „Aktuelles Schuljahr“ wählen":""}`},
+      {st:!z.length?"fehlt":z.some(x=>x.status==="entschuldigt"||x.status==="unentschuldigt")?"ok":"teil",t:"Status entschuldigt/unentschuldigt",i:!z.length?"–":z.some(x=>x.status==="entschuldigt"||x.status==="unentschuldigt")?"erkannt":"nicht erkannt, alles „offen“"},
+      {st:!z.length?"fehlt":z.some(x=>x.verspaetung)?"ok":"teil",t:"Verspätungen",i:!z.length?"–":z.some(x=>x.verspaetung)?`${z.filter(x=>x.verspaetung).length} enthalten`:"keine enthalten · Haken „Verspätungen“ setzen"},
+      {st:F.fehlend&&F.fehlend.size?"teil":"ok",t:"Namen in der Kürzelliste",i:F.fehlend&&F.fehlend.size?`${F.fehlend.size} fehlen (siehe unten)`:"passt"}];
+    const ok=pkt.every(x=>x.st==="ok");const Z={ok:"✓",teil:"◑",fehlt:"○"};const farbe={ok:"var(--ok,#7fc99a)",teil:"var(--warn)",fehlt:"var(--err)"};
+    return `<details class="fz-check"${ok?"":" open"} style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px"><summary style="cursor:pointer"><b>Welche Daten braucht die Ampel?</b> ${ok?"Alles da ✓":pkt.filter(x=>x.st==="ok").length+" von "+pkt.length+" in Ordnung"}</summary>
+      <p style="margin:8px 0 6px;font-size:13.5px"><b>Nur eine Datei:</b> den WebUntis-Bericht <b>„Fehlzeiten pro Schüler*in“ (pro Stunde)</b> fürs ganze Schuljahr. Am einfachsten mit dem Knopf <b>„Aus WebUntis holen“</b> unten: Der Helfer holt ihn selbst. Beim allerersten Mal öffnet er WebUntis und du klickst den Bericht einmal an, danach geht es mit einem Klick.</p>
+      <ul style="list-style:none;padding:0;margin:6px 0;display:grid;gap:4px;font-size:13px">${pkt.map(x=>`<li><b style="color:${farbe[x.st]};display:inline-block;width:18px">${Z[x.st]}</b><b>${x.t}</b> · <span style="color:var(--muted)">${esc(x.i)}</span></li>`).join("")}</ul>
+      <details style="font-size:13px;color:var(--muted)"><summary style="cursor:pointer">Von Hand in WebUntis (falls der Knopf nicht geht)</summary><ol style="margin:6px 0;padding-left:20px">
+        <li>WebUntis › <b>Klassenbuch › Berichte</b>.</li>
+        <li>Oben: <b>Klasse</b> wählen, Schüler*innen <b>„- Alle -“</b>, Zeitraum <b>„Aktuelles Schuljahr“</b>.</li>
+        <li>Bei Abwesenheiten die Haken <b>Fehlzeiten</b> und <b>Verspätungen</b> setzen.</li>
+        <li>Zeile <b>„Fehlzeiten pro Schüler*in“</b>, Auswahl <b>„pro Stunde“</b>, dann das <b>CSV- oder Excel-Symbol</b> (nicht die PDF) klicken.</li>
+        <li>Die Datei unten hineinziehen und „Stand speichern“.</li></ol></details></details>`})();
   const hinw=F.neu&&F.hinweise&&F.hinweise.length?`<div class="fz-warn">${F.hinweise.map(esc).join("<br>")}</div>`:"";
   slot.innerHTML=`<div class="panel" role="region" aria-label="Fehlzeiten-Ampel"><div class="p-kopf"><h4>Fehlzeiten-Ampel</h4><span class="sp"></span><label class="r-skala">Lerngruppe <select id="fz-gruppe">${gruppenOpt}</select></label><label class="r-skala"><input type="checkbox" id="fz-namen"${zeigeNamen?" checked":""}> Namen zeigen</label></div>
-    <div class="actions" style="margin-top:0">${helfer}<label class="btn ${helfer?"ghost":"primary"}">Export-Datei(en) wählen<input type="file" id="fz-datei" accept=".xls,.xlsx,.csv,.txt,.tsv,.htm,.html,.pdf" multiple hidden></label><span class="toast" id="fz-toast">${esc(meldung||"")}</span></div>
+    ${check}<div class="actions" style="margin-top:0">${helfer}<label class="btn ${helfer?"ghost":"primary"}">Export-Datei(en) wählen<input type="file" id="fz-datei" accept=".xls,.xlsx,.csv,.txt,.tsv,.htm,.html,.pdf" multiple hidden></label><span class="toast" id="fz-toast">${esc(meldung||"")}</span></div>
     <div class="fz-drop" id="fz-drop">Export „Abwesenheiten“ aus WebUntis (auch die PDF „Fehlzeiten pro Schüler*in“) oder dem IServ-Klassenbuch hierher ziehen (.pdf, .xls, .xlsx oder .csv, auch mehrere Dateien auf einmal, z. B. eine je Kind). Die Dateien werden nur in diesem Fenster gelesen.</div>
     <p class="guard" id="fz-guard" hidden></p>
     <div id="fz-lernen"></div>
