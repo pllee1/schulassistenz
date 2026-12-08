@@ -89,7 +89,7 @@ function fristTeilen(dateien){const heute=heuteISO(),td=new TextDecoder(),weg=ne
   for(const d of dateien){const gid=(d.rel.match(/^kuerzellisten\/Kuerzelliste-(.+)\.(xlsx|csv)$/i)||[])[1]||(d.rel.match(/^lerngruppen\/([^/]+)\//)||[])[1]||(d.rel.match(/^archiv\/[^/]+\/([^/]+)\//)||[])[1];
     (weg.has(d.rel)||(gid&&gruppen.has(gid))?frist:ok).push(d)}
   return {ok,frist}}
-async function einsammeln(){const root=sdRoot();const out=[];
+async function einsammeln(root=sdRoot()){const out=[];
   for(const o of SICH_ORDNER){const d=await unterordner(root,o);if(!d)continue;
     for(const f of await sdDateien(d,o+"/")){if(/(^|\/)(~\$|\.~lock)/.test(f.rel)||/(^|\/)(desktop\.ini|Thumbs\.db)$/i.test(f.rel))continue;
       out.push({rel:f.rel,bytes:new Uint8Array(await (await f.h.getFile()).arrayBuffer())})}}
@@ -141,12 +141,14 @@ async function zeigen(){
       <span class="toast" id="sich-t2" role="status"></span></div>
     <div><b>Sicherungen</b><div class="sich-liste" id="sich-liste"><p class="note">…</p></div>
       <div class="actions" style="margin-top:8px"><label class="btn ghost small" style="cursor:pointer">Sicherungsdatei öffnen …<input type="file" id="sich-oeffnen" accept=".sasicherung,.zip" hidden></label><span class="toast" id="sich-t3" role="status"></span></div></div>
+    <div id="sich-spiegel"></div>
     <div id="sich-pruef"></div>
     <div class="guard" id="sich-fehler" hidden></div></div>`;
   $("#p-close").addEventListener("click",()=>slot.innerHTML="");
   const fehler=m=>{const g=$("#sich-fehler");if(!g)return;g.hidden=!m;g.textContent=m||""};
   async function stand(){
     const p=await protokoll().catch(()=>[]);const s=$("#sich-stand");if(!s)return;
+    if(window.saSpiegel)window.saSpiegel.status($("#sich-spiegel")).catch(()=>{});
     const le=(z)=>{const x=p.filter(y=>y.ziel===z).pop();return x?`${datumDE(x.tag)}${x.uhr?" "+x.uhr:""} (${x.n} Dateien)`:"noch nie"};
     s.textContent=`Letzte Kopie ${sdDav()?"auf IServ":"im Schülerdaten-Ordner"}: ${le("Server")}. Letzte Datei zum Mitnehmen: ${le("Datei")}.${TAGE()?` Die Startseite erinnert dich alle ${TAGE()} Tage.`:" Erinnerung ist ausgeschaltet."}`;
     const liste=await sicherungenListe().catch(()=>[]);const l=$("#sich-liste");if(!l)return;
@@ -226,9 +228,10 @@ async function zeigen(){
     if($("#sich-fehlende"))$("#sich-fehlende").addEventListener("click",()=>zurueck(stat.fehlt));
     if($("#sich-ersetzen"))$("#sich-ersetzen").addEventListener("click",()=>frage(`${stat.anders.length} Dateien durch die Fassung aus der Sicherung ersetzen? Neuere Einträge in diesen Dateien gehen dann verloren (sie bleiben in der automatischen Sicherung von heute).`,"Ersetzen",()=>zurueck([...stat.fehlt,...stat.anders])));
     p.scrollIntoView({block:"nearest",behavior:"smooth"})}
+  window.saSicherung.vergleichen=vergleichen;   // für Tagesstände der Doppelsicherung (spiegel.js)
   await stand();
   slot.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
-window.saSicherung={zeigen,erinnern,zipBauen,zipEntpacken,verschluesseln,entschluesseln};
+window.saSicherung={zeigen,erinnern,zipBauen,zipEntpacken,verschluesseln,entschluesseln,einsammeln,fristTeilen};
 setTimeout(erinnern,0);
 })();

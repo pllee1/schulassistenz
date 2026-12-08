@@ -177,6 +177,10 @@ async function dav(m) {
   else if (m.op === "ordner") r = await fetch(url.replace(/\/?$/, "/"), { ...opt, method: "MKCOL" });
   else if (m.op === "loeschen") r = await fetch(url, { ...opt, method: "DELETE" });
   else return { ok: false, fehler: "Unbekannter Befehl" };
+  if (r.status === 403) {   // Störung des IServ-Dateidienstes (30.11.2026: „Sabre\DAV\Exception\Forbidden: sudo_php failed“) ist keine Anmeldefrage
+    let t = ""; try { t = await r.text(); } catch (e) {}
+    if (/sudo_php|ServiceUnavailable/i.test(t)) return { ok: false, status: 403, ausfall: true, fehler: "IServ-Dateizugriff gestört (" + ((t.match(/<s:message>([^<]{1,120})/) || [])[1] || "403") + ")" };
+  }
   if (r.status === 401 || r.status === 403) return { ok: false, status: r.status, anmelden: true, fehler: "Bitte bei IServ anmelden (Anmeldefenster im neuen Tab), dann noch einmal versuchen." };
   if (r.status === 404) return { ok: false, status: 404, fehlt: true, fehler: "Nicht gefunden" };
   if (m.op === "ordner" && r.status === 405) return { ok: true, status: 405 };   // gibt es schon

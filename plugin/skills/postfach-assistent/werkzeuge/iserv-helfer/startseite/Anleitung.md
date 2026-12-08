@@ -203,6 +203,18 @@ Rechts bei den Lerngruppen „Sichern“ (oder Kachel „Schülerdaten sichern�
 
 **Erinnerung:** Ist die letzte Sicherung 7 Tage alt, erscheint oben ein Hinweis mit „Jetzt sichern“ und „Morgen erinnern“. Das Protokoll steht in `sicherungen/protokoll.md` (nur Datum, Ziel, Dateiname). Ändern in `meine-einstellungen.js`: `sicherung_tage: 7` (0 = aus), `sicherung_behalten: 4`.
 
+## Automatische Doppelsicherung (ab Helfer 0.45, Schülerdaten auf IServ)
+
+Liegen die Schülerdaten auf IServ, bietet die Startseite oben „Automatische Doppelsicherung einschalten“ an. Danach landet jede Änderung an Akten, Kürzellisten und Ausgaben, die über die Startseite auf IServ gespeichert wird, gleich zusätzlich verschlüsselt im Datenordner: `schuelerdaten-spiegel/spiegel-<PC>.saspiegel`. Beim Öffnen der Startseite und wenn das Fenster nach längerer Pause wieder aktiv wird, gleicht sie IServ und Sicherung ab; so kommen auch Änderungen mit, die Claude über das IServ-Laufwerk gemacht hat. Abgeglichen wird nur, solange die Startseite offen ist.
+
+- **Notfall-Passwort:** Beim Einschalten einmal festlegen (mind. 10 Zeichen). Im Alltag tippst du es nie: Chrome merkt sich den Schlüssel unauslesbar auf diesem PC. Nötig ist es nur auf einem weiteren oder neuen PC („Auf einem anderen PC läuft sie schon“) oder nach dem Löschen der Browserdaten. Auf Papier sicher aufbewahren, nicht in einer Datei.
+- **Schreibzugriff:** Chrome fragt nach „Änderungen speichern“ im Datenordner. „Bei jedem Besuch zulassen“ wählen, dann fragt es nicht mehr.
+- **Tagesstände:** Vor der ersten Änderung eines neuen Tages bleibt der alte Stand als `tag-JJJJ-MM-TT-<PC>.saspiegel` liegen, 7 Tage lang. Im Fenster „Schülerdaten sichern“ unter „Automatische Doppelsicherung“: „Ansehen / zurückholen“ wie bei den anderen Sicherungen.
+- **IServ fällt aus:** Die Startseite merkt das selbst und arbeitet aus der Sicherung weiter (Hinweis oben). Was du einträgst, wird gesichert und automatisch auf IServ übertragen, sobald IServ wieder geht (Prüfung alle 2 Minuten oder „IServ jetzt prüfen“). Einstellungen musst du dafür nicht ändern.
+- **Claude während eines Ausfalls:** Claude kann die verschlüsselte Datei nicht lesen. „Lesbare Kopie für Claude anlegen“ legt die Akten in `schuelerdaten-ausweich/` im Datenordner ab; sag Claude, dass es dort arbeiten soll. Änderungen darin übernimmt die Startseite, danach wird der Ordner gelöscht (OneDrive-Papierkorb selbst leeren).
+- **Konflikt:** Wurde dieselbe Datei auf IServ und in der Sicherung geändert, wird nichts überschrieben. Oben stehen beide Fassungen nebeneinander; du wählst. Die andere bleibt als Kopie auf IServ in `sicherungen/konflikte/`.
+- **Ausschalten:** `spiegel: false` in `meine-einstellungen.js`. Die verschlüsselte Datei zum Mitnehmen (USB) bleibt davon unberührt.
+
 ## Schülerdaten auf dem Schulserver (z. B. IServ)
 
 Akten, Kürzellisten und Ausgaben mit Schülerbezug können getrennt vom Datenordner auf dem Schulserver liegen. Profil, Planung, Werkzeuge und Material bleiben im Datenordner. Der Platzbedarf ist klein: Text-Akten und Kürzellisten brauchen je Lerngruppe etwa 20 bis 50 KB im Schuljahr. Scans von Schülerarbeiten werden nicht gespeichert.
