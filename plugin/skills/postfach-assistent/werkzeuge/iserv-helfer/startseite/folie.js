@@ -70,6 +70,7 @@ css.textContent=`
 .fo-folie .leg .ein{width:16px;height:16px;line-height:13px;font-size:10px}
 .fo-folie .mm{color:var(--mdl)}.fo-folie .ss{color:var(--schr)}.fo-folie .note small{white-space:nowrap}
 .fo-folie .note{font-family:var(--f-display);font-weight:700;font-size:30px;text-align:right;line-height:1}.fo-folie .note small{font-family:var(--f-body);font-weight:400;font-size:15px;color:var(--muted);display:block;margin-top:2px}
+.fo-folie .note .schn{font:600 14px var(--f-body);color:var(--accent);margin-right:8px;vertical-align:middle}
 .fo-folie .note.hakt{color:var(--err)}.fo-folie .note.knapp{color:var(--warn)}
 .fo-folie .achse{display:grid;grid-template-columns:180px 1fr 120px;font-size:16px;color:var(--muted);margin-top:4px}.fo-folie .achse div{position:relative;height:20px;margin:0 14px}.fo-folie .achse span{position:absolute;transform:translateX(-50%)}.fo-folie .achse.oben{margin:0 0 2px;font-weight:700}
 .fo-folie .leg{display:flex;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.fo-folie .leg span{display:inline-flex;align-items:center;gap:6px}.fo-folie .leg .dot,.fo-folie .leg .ein{position:static;margin:0!important;box-shadow:none}.fo-folie .leg .dot{width:12px;height:12px}
@@ -175,7 +176,7 @@ function folieHTML(D,x,o,hell){
     const unter=v.quelle==="zeugnis"?"Zeugnis":v.quelle==="leb"?"LEB Ø "+f1(v.wert):`<span class="mm">○ ${v.m!=null?f1(v.m):"–"}</span> <span class="ss">■ ${v.s!=null?f1(v.s):"–"}</span>`;
     return `<div class="reihe"><div class="fach">${e(v.name)}${v.kurs?`<i>${e(v.kurs)}</i>`:""}</div><div class="skala">${[1,2,3,4,5,6].map(i=>`<div class="sp" style="left:${X(i)}"></div>`).join("")}
       ${v.soll?`<div class="zone" style="width:${X(v.soll)}"></div><div class="soll" style="left:${X(v.soll)}"></div>`:""}${einz}<div class="dot ${v.st}" style="left:${X(v.wert)}"></div><div class="wert ${v.st}" style="left:calc(${X(v.wert)} + 14px)">${f1(v.wert)}</div></div>
-      <div class="note ${v.st}">${v.note}<small>${unter}</small></div></div>`}).join("");
+      <div class="note ${v.st}">${v.quelle!=="zeugnis"?`<span class="schn">Ø ${f1(v.wert)}</span>`:""}${v.note}<small>${unter}</small></div></div>`}).join("");
   const zielName=ziel?ziel.short:"";
   const notenKarte=`<div class="links karte"><h2>Noten aller Fächer <small>${zielName?`gestrichelt = nötig für ${e(zielName)}`:""}</small></h2>
     ${faecher.length?`<div class="achse oben"><div></div><div>${[1,2,3,4,5,6].map(i=>`<span style="left:${X(i)}">${i}</span>`).join("")}</div><div></div></div><div class="reihen">${reihen}</div>
