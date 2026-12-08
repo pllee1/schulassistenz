@@ -203,7 +203,7 @@ Rechts bei den Lerngruppen „Sichern“ (oder Kachel „Schülerdaten sichern�
 
 **Erinnerung:** Ist die letzte Sicherung 7 Tage alt, erscheint oben ein Hinweis mit „Jetzt sichern“ und „Morgen erinnern“. Das Protokoll steht in `sicherungen/protokoll.md` (nur Datum, Ziel, Dateiname). Ändern in `meine-einstellungen.js`: `sicherung_tage: 7` (0 = aus), `sicherung_behalten: 4`.
 
-## Automatische Doppelsicherung (ab Helfer 0.45, Schülerdaten auf IServ)
+## Automatische Doppelsicherung (ab Helfer 0.47, Schülerdaten auf IServ)
 
 Liegen die Schülerdaten auf IServ, bietet die Startseite oben „Automatische Doppelsicherung einschalten“ an. Danach landet jede Änderung an Akten, Kürzellisten und Ausgaben, die über die Startseite auf IServ gespeichert wird, gleich zusätzlich verschlüsselt im Datenordner: `schuelerdaten-spiegel/spiegel-<PC>.saspiegel`. Beim Öffnen der Startseite und wenn das Fenster nach längerer Pause wieder aktiv wird, gleicht sie IServ und Sicherung ab; so kommen auch Änderungen mit, die Claude über das IServ-Laufwerk gemacht hat. Abgeglichen wird nur, solange die Startseite offen ist.
 

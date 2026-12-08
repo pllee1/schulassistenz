@@ -1,4 +1,4 @@
-/* schulassistenz · Automatische Doppelsicherung der Schülerdaten („Spiegel“, ab Helfer 0.45)
+/* schulassistenz · Automatische Doppelsicherung der Schülerdaten („Spiegel“, ab Helfer 0.47)
    Gehört zum Plugin und wird bei Updates ersetzt. Läuft nach start-a.js und sicherung.js und nutzt deren Funktionen.
 
    Gilt, wenn die Schülerdaten auf IServ liegen (Einstellung schuelerdaten = https://…/webdav/Files/…).
