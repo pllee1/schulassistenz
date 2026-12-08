@@ -365,8 +365,13 @@ async function zeilen(K){
     const l=kind.leb||null;
     const versp=st&&st.versp?st.versp:0,vText=versp?` · ${versp}× zu spät`:"";
     const ampelTip=`Fehlzeiten-Ampel${ft&&ft.stand?" (Stand "+datumDE(ft.stand)+")":""}: T = ganze Fehltage, Std. = Fehlstunden ohne Verspätungen${st&&st.unent?" (davon "+fmtStd(st.unent)+" unentschuldigt)":""}, zu spät = Zahl der Verspätungen`;
-    const fz=l&&l.fehltage!==""&&l.fehltage!=null?{text:`${l.fehltage}${l.unent&&l.unent!=="0"?" ("+l.unent+")":""}${vText}`,tip:`Fehltage laut LEB-online (Klassenbewertung); in Klammern: davon unentschuldigt${versp?". Verspätungen aus der "+ampelTip:""}`,tage:l.fehltage,unent:l.unent,versp}
-      :t||st?{text:`${t?t.unentschuldigt+t.entschuldigt+t.offen:0} T${st?" · "+fmtStd(st.std)+" Std.":""}${vText}`,tip:ampelTip,tage:t?t.unentschuldigt+t.entschuldigt+t.offen:0,unent:t?t.unentschuldigt:0,std:st?st.std:null,ustd:st?st.unent:null,versp}:null;
+    // Pauls Wunsch 8.12.: WebUntis (Fehlzeiten-Ampel) zählt, LEB-online nur, wenn die Ampel nichts hat
+    const lebFt=l&&l.fehltage!==""&&l.fehltage!=null?l.fehltage:null;
+    const untisT=t?t.unentschuldigt+t.entschuldigt+t.offen:0;
+    const lebAnders=lebFt!=null&&(t||st)&&+lebFt!==untisT;
+    const fz=(t||st)?{text:`${untisT} T${st?" · "+fmtStd(st.std)+" Std.":""}${vText}${lebAnders?" ⚑":""}`,tip:ampelTip+(lebFt!=null?` · LEB-online: ${lebFt} Fehltage${l.unent&&l.unent!=="0"?" ("+l.unent+" unentsch.)":""}${lebAnders?" (weicht ab, in LEB anpassen)":""}`:""),tage:untisT,unent:t?t.unentschuldigt:0,std:st?st.std:null,ustd:st?st.unent:null,versp,leb:lebFt}
+      :lebFt!=null?{text:`${lebFt}${l.unent&&l.unent!=="0"?" ("+l.unent+")":""} (LEB)`,tip:"Fehltage laut LEB-online (Klassenbewertung); keine WebUntis-Daten in der Fehlzeiten-Ampel",tage:lebFt,unent:l.unent,versp}
+      :null;
     return {k,kurse,fn,fz,asv:asvText(l),leb:l,p,abgleich:abgleich(kind),pruefen:plausibel(kind)}});
   return {faecher,out,ftStand:ft&&ft.stand};
 }
@@ -378,7 +383,7 @@ async function tabelle(K,form,namen){
   const kopf=["Kuerzel",...(namen?["Vorname","Nachname"]:[]),"Kurs_D","Kurs_M","Kurs_E","Kurs_NW",...faecher.map(spalte),"Fehltage","davon_unent","Fehlstunden","Verspaetungen","AV_SV","Abschluss_erwartet_LEB","Prognose","Begruendung","Abgleich_PDF_LEB","Grenzfaelle","Pruefen"];
   const z=out.map(x=>[x.k,...(namen?[(namen[x.k]||{}).vor||"",(namen[x.k]||{}).nach||""]:[]),...["D","M","E","NW"].map(s=>kursText(x.kurse[s])),...faecher.map(f=>{const v=x.fn.get(f);return v?v.quelle==="zeugnis"?`Z ${v.note}`:v.quelle==="leb"?`${fmt(v.wert)} (LEB)`:`${fmt(v.wert)} (${v.anzahl})`:""}),
     x.fz?String(x.fz.tage):"",x.fz?String(x.fz.unent||0):"",x.fz&&x.fz.std!=null?fmtStd(x.fz.std):"",x.fz&&x.fz.versp?String(x.fz.versp):"",x.asv,x.leb&&x.leb.erwartet||"",x.p?x.p.text.titel:"",x.p?x.p.text.gruende.join("; "):"",(x.abgleich||[]).map(a=>`${spalte(a.fach)} PDF ${fmt(a.pdf)} / ${a.art} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}, gilt: ${a.besser==="pdf"?"PDF":a.besser==="leb"?"LEB":a.besser?"Zeugnisnote":"unklar"}${a.grund?" ("+a.grund+")":""}`).join("; "),[...x.fn].filter(([f,v])=>v.quelle!=="zeugnis"&&grenzfall(v.wert)).map(([f,v])=>`${spalte(f)} ${fmt(v.wert)}→${v.note}`).join("; "),(x.pruefen||[]).join("; ")]);
-  const info=`# Konferenz-Mappe ${K.gid} · Stand ${K.stand} · Quellen: ${(K.quellen||[]).join(", ")} · Fachschnitt aus LEB-Einzelnoten, „Z n“ = Zeugnisnote aus LEB-online, „(LEB)“ = LEB-Ergebnis (mündlich ${Math.round(anteilM()*100)} %, schriftlich ${100-Math.round(anteilM()*100)} %), in Klammern Zahl der Noten; Kurs „E→G“ = Wechsel zum nächsten Halbjahr, ✎ = von Hand, ≡ = aus der Kursliste, * = aus der Akte, ° = aus der eigenen Kurs-Lerngruppe; Fehltage aus LEB-online (Klassenbewertung), sonst ganze Tage aus der Fehlzeiten-Ampel${ftStand?" (Stand "+ftStand+")":""}; AV/SV: Stufen a–e der Fachlehrkräfte bzw. der Klassenbewertung; Prognose nach AVO-Sek I, ohne mündliches Prüfungsfach${namen?"":" · nur Kürzel"}`;
+  const info=`# Konferenz-Mappe ${K.gid} · Stand ${K.stand} · Quellen: ${(K.quellen||[]).join(", ")} · Fachschnitt aus LEB-Einzelnoten, „Z n“ = Zeugnisnote aus LEB-online, „(LEB)“ = LEB-Ergebnis (mündlich ${Math.round(anteilM()*100)} %, schriftlich ${100-Math.round(anteilM()*100)} %), in Klammern Zahl der Noten; Kurs „E→G“ = Wechsel zum nächsten Halbjahr, ✎ = von Hand, ≡ = aus der Kursliste, * = aus der Akte, ° = aus der eigenen Kurs-Lerngruppe; Fehltage aus WebUntis (Fehlzeiten-Ampel, ganze Tage + Stunden), sonst aus LEB-online (Klassenbewertung)${ftStand?" (Stand "+ftStand+")":""}; AV/SV: Stufen a–e der Fachlehrkräfte bzw. der Klassenbewertung; Prognose nach AVO-Sek I, ohne mündliches Prüfungsfach${namen?"":" · nur Kürzel"}`;
   if(form==="tsv")return [info,kopf.join("\t"),...z.map(r=>r.join("\t"))].join("\n")+"\n";
   if(form==="csv"){const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return "﻿"+[kopf,...z].map(r=>r.map(q).join(";")).join("\r\n")+"\r\n"}
   return {kopf,z,info,faecher,out};
@@ -457,7 +462,7 @@ async function zeichnen(meldung){
   const lsN=kinderL.filter(k=>(k.noten||[]).length).length,lsS=kinderL.filter(k=>(k.noten||[]).some(x=>x.art==="s")).length,lsM=kinderL.filter(k=>(k.noten||[]).some(x=>x.art==="m")).length;
   const nvN=kinderL.filter(k=>k.kurse&&Object.keys(k.kurse).length).length,lbN=kinderL.filter(k=>k.leb).length;
   const pdfSt=neuest(kinderL.map(k=>k.pdfStand)),lebSt=neuest(kinderL.map(k=>k.leb&&k.leb.stand));
-  const ftDa=!!(await fehltage(K.gid));
+  const ftAll=await fehltage(K.gid);const ftDa=!!ftAll;const ftStand=ftAll&&ftAll.stand||"";const ftAlt=ftStand?Math.round((new Date(heuteISO())-new Date(ftStand))/864e5):999;
   const kliste=kurslisteVon(K.gid),nv=kursNiveau();const kOffen=kliste?kliste.kurse.filter(c=>!nv[c.id]).length:0;
   const vierN=Object.entries(K.kinder).filter(([k,v])=>{const e=kurseEff(k,v);return Object.keys(KURS_FACH).every(x=>e[x]&&e[x].a)}).length;
   const kursBlock=kliste&&kliste.kurse.length?`<details class="kf-hinweis"${kOffen?" open":""}><summary><b>Kurse aus der Kursliste</b> (${kliste.kurse.length}${kOffen?`, ${kOffen} ohne E/G`:""}) · Stand ${esc(datumDE(kliste.stand))}</summary>
@@ -476,8 +481,8 @@ async function zeichnen(meldung){
      wie:`LEB-online <b>Berichtswesen › Kursliste</b> öffnen, Jahrgang ${esc(String(K.jg||""))} wählen und im grünen Kasten des Helfers „Angehakte Kurslisten holen“ klicken (LEB druckt sonst nur einen Kurs je PDF). Danach diese Mappe neu öffnen. Danach bei „Kurse aus der Kursliste“ je Kurs einmal E oder G einstellen; das gilt dann für alle Kinder des Kurses.`},
     {st:ohne.length?"teil":soll?"ok":"fehlt",titel:"Kürzelliste passt",info:ohne.length?`${ohne.length} ${ohne.length===1?"Name":"Namen"} aus LEB nicht zugeordnet (siehe unten)`:soll?`${soll} Kinder in der Kürzelliste`:"keine Kürzelliste",
      wie:`Namen in „Namen & Kürzel“ der Lerngruppe ergänzen oder so schreiben wie in LEB-online.`},
-    {st:ftDa?"ok":"frei",titel:"Fehlzeiten-Ampel (freiwillig)",info:ftDa?"vorhanden":"nicht geladen, Fehltage kommen dann nur aus LEB",
-     wie:`Fehlzeiten-Ampel der Lerngruppe einmal öffnen (WebUntis), dann zeigt die Mappe zusätzlich Fehlstunden und Verspätungen.`}];
+    {st:!ftDa?"fehlt":ftAlt>1?"teil":"ok",titel:"Fehlzeiten aus WebUntis (zählen für die Mappe)",info:!ftDa?"noch nicht geholt":ftAlt===0?"Stand heute":`Stand ${datumDE(ftStand)}${ftAlt>1?" · bitte frisch holen":""}`,
+     wie:`<button class="btn small" id="kf-fz-holen">Jetzt frisch aus WebUntis holen</button> Öffnet die Fehlzeiten-Ampel dieser Lerngruppe und holt die Abwesenheiten des Schuljahres. Dort „Speichern“ klicken, dann geht es zurück in die Mappe. LEB-Fehltage stehen nur noch als Vergleich im Zeiger (⚑ = weicht ab).`}];
   const pflicht=quellen.filter(q=>q.st!=="frei"),okZahl=pflicht.filter(q=>q.st==="ok").length,alleOk=okZahl===pflicht.length;
   const weiterKey="konf-weiter:"+K.gid,weiterWert=(K.stand||"")+"|"+lebSt;const weiter=store.get(weiterKey,"")===weiterWert;
   const sperre=n&&!alleOk&&!weiter;
@@ -508,6 +513,7 @@ async function zeichnen(meldung){
       ${n?`<button class="btn ghost small" id="kf-leeren">Daten löschen</button>`:""}<span class="toast" id="kf-toast" role="status"></span></div></div>`;
   slot.querySelectorAll("select.kf-niveau").forEach(sel=>sel.addEventListener("change",()=>{const m=kursNiveau();if(sel.value)m[sel.dataset.id]=sel.value;else delete m[sel.dataset.id];store.set("konf-kursniveau",m);zeichnen()}));
   if($("#kf-kl-weg"))$("#kf-kl-weg").addEventListener("click",()=>{store.set(KL(K.gid),null);zeichnen("Kursliste entfernt.")});
+  if($("#kf-fz-holen"))$("#kf-fz-holen").addEventListener("click",()=>{store.set("fz-auto-holen",K.gid);if(typeof gruppeZeigen==="function")gruppeZeigen(K.gid,"fehlzeiten");else if(window.saFehlzeiten)saFehlzeiten.zeigen(K.gid)});
   if($("#kf-weiter"))$("#kf-weiter").addEventListener("click",()=>{store.set(weiterKey,weiterWert);zeichnen()});
   const drop=$("#kf-drop");
   drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("ueber")});drop.addEventListener("dragleave",()=>drop.classList.remove("ueber"));

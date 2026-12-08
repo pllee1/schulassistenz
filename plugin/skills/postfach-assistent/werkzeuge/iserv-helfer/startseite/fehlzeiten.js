@@ -542,6 +542,8 @@ function zeichnen(meldung){
   ["dragleave","drop"].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove("ueber")));
   drop.addEventListener("drop",e=>{e.preventDefault();const l=e.dataTransfer.files;if(l.length)einlesen(ausListe(l),l.length===1?"Datei "+l[0].name:l.length+" Dateien")});
   if($("#fz-holen"))$("#fz-holen").addEventListener("click",holen);
+  // aus der Konferenz-Mappe angestoßen: sofort frisch aus WebUntis holen (einmal)
+  if($("#fz-holen")&&F&&F.gid&&store.get("fz-auto-holen","")===F.gid){store.set("fz-auto-holen","");store.set("fz-zurueck-konf",F.gid);setTimeout(holen,50)}
   if($("#fz-kb"))$("#fz-kb").addEventListener("click",holenIServ);
   if($("#fz-akten"))$("#fz-akten").addEventListener("click",aktenVorschau);
   vermerkeVerdrahten();
@@ -716,7 +718,8 @@ async function vermerkeSchreiben(){
 }
 async function speichern(){
   const g=$("#fz-guard");g.hidden=true;
-  try{await standSpeichern(F.gid,F.zeilen,(F.herkunft&&!(F.quelle||"").includes(F.herkunft)?F.herkunft+", ":"")+F.quelle,F.zeitraum);F.neu=false;F.roh=null;F.fehlend=null;F.ohne=0;await seitenleiste();zeichnen("Gespeichert (nur Kürzel). Die Ampel steht jetzt im Reiter „Fehlzeiten“ der Lerngruppe.")}
+  try{await standSpeichern(F.gid,F.zeilen,(F.herkunft&&!(F.quelle||"").includes(F.herkunft)?F.herkunft+", ":"")+F.quelle,F.zeitraum);F.neu=false;F.roh=null;F.fehlend=null;F.ohne=0;await seitenleiste();
+    if(store.get("fz-zurueck-konf","")===F.gid&&typeof gruppeZeigen==="function"){store.set("fz-zurueck-konf","");return gruppeZeigen(F.gid,"konferenz")}zeichnen("Gespeichert (nur Kürzel). Die Ampel steht jetzt im Reiter „Fehlzeiten“ der Lerngruppe.")}
   catch(e){g.hidden=false;g.textContent=e.message||"Speichern hat nicht geklappt."}
 }
 function informiertFragen(k){
