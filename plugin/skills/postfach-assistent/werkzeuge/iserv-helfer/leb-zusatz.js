@@ -415,6 +415,43 @@
     return { kinder, klasse };
   }
 
+  const istPdf = b => { const u = new Uint8Array(b, 0, Math.min(5, b.byteLength)); return String.fromCharCode(...u) === "%PDF-"; };
+  function zuB64(b) { const u = new Uint8Array(b); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  /* Bericht „Lernstandskontrolle“ für alle Kinder, beide Leistungsarten. Das Druckformular wird nur zum Drucken
+     abgeschickt (liest, ändert nichts); Ziel muss ein Bericht sein, nie speichern/löschen. */
+  async function lernstandPdf(basis, hj, klassenId) {
+    const kandidaten = [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href")).filter(h => /berichte\/[^"']*lernstand/i.test(h));
+    const seiten = [...new Set(kandidaten.map(h => new URL(h, location.href).pathname)), basis + "berichte/lernstandskontrolle/index.php", basis + "berichte/lernstandskontrolle/print_pdf.php"];
+    for (const pfad of seiten) {
+      let url; try { url = adresse(pfad, { halbjahr: hj, klassen_id: klassenId }); } catch (e) { continue; }
+      let r; try { r = await fetch(url, { credentials: "include", cache: "no-store" }); } catch (e) { continue; }
+      if (!r.ok) continue; const buf = await r.arrayBuffer(); if (istPdf(buf)) return buf;
+      const doc = new DOMParser().parseFromString(new TextDecoder("windows-1252").decode(buf), "text/html");
+      if (doc.querySelector('input[type="password"]')) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
+      const form = [...doc.forms].find(f => f.querySelector('[name^="leistungsarten_id"]')); if (!form) continue;
+      const ziel = new URL(form.getAttribute("action") || url, url); const sid = Q.get("sid"); if (sid && !ziel.searchParams.has("sid")) ziel.searchParams.set("sid", sid);
+      if (VERBOTEN.test(ziel.pathname + ziel.search) || /speicher|save/i.test(ziel.pathname) || ziel.origin !== location.origin) continue;
+      const fd = new URLSearchParams();
+      for (const el of form.elements) { if (!el.name || el.disabled) continue;
+        if (/^leistungsarten_id/.test(el.name)) { if (el.tagName === "SELECT") for (const o of el.options) fd.append(el.name, o.value); else if (el.type === "checkbox") fd.append(el.name, el.value); continue; }
+        if (el.name === "schueler_id" && el.tagName === "SELECT") { const alle = [...el.options].find(o => /alle/i.test(o.textContent)) || [...el.options].find(o => o.value === "" || o.value === "0") || el.options[0]; fd.append(el.name, alle ? alle.value : ""); continue; }
+        if (el.type === "submit" || el.type === "button") continue;
+        if ((el.type === "checkbox" || el.type === "radio") && !el.checked) continue;
+        if (el.tagName === "SELECT") { const o = el.options[el.selectedIndex]; if (o) fd.append(el.name, o.value); continue; }
+        fd.append(el.name, el.value); }
+      const knopf = form.querySelector('[type="submit"][name]'); if (knopf) fd.append(knopf.name, knopf.value);
+      const methode = (form.getAttribute("method") || "get").toLowerCase();
+      let r2;
+      if (methode === "post") r2 = await fetch(ziel.href, { method: "POST", credentials: "include", cache: "no-store", body: fd });
+      else { for (const [k, v] of fd) ziel.searchParams.append(k, v); r2 = await fetch(ziel.href, { credentials: "include", cache: "no-store" }); }
+      if (!r2.ok) continue; const b2 = await r2.arrayBuffer(); if (istPdf(b2)) return b2;
+      // manche Berichte antworten mit einer Seite, die das PDF per window.open/location öffnet
+      const t2 = new TextDecoder("windows-1252").decode(b2); const m = t2.match(/["']([^"']*print_pdf\.php[^"']*)["']/i);
+      if (m) { let u3; try { u3 = adresse(new URL(m[1].replace(/&amp;/g, "&"), ziel.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
+    }
+    return null;
+  }
+
   function sammlerSeite() {
     const kinder = listeLesen(document, true).filter(x => /,/.test(x.text));
     if (!kinder.length) return;
@@ -430,12 +467,13 @@
         <p>Halbjahr <select class="w" id="hj"><option value="1">1.</option><option value="2">2.</option></select>
         <label class="c"><input type="checkbox" id="t-kb" checked> Bewertungsformulare (${kinder.length} Abrufe)</label>
         <label class="c"><input type="checkbox" id="t-zg" checked> Zeugnis-Noteneingabe der Klassenfächer</label>
-        <label class="c"><input type="checkbox" id="t-xl" checked> Excel-Leistungsübersicht</label></p>
+        <label class="c"><input type="checkbox" id="t-xl" checked> Excel-Leistungsübersicht</label>
+        <label class="c"><input type="checkbox" id="t-pdf" checked> Berichte „Lernstandskontrolle“ (alle Kinder, mündlich + schriftlich) und „Niveaustufen“ als PDF</label></p>
         <button class="b" id="los"${laeuft ? " disabled" : ""}>Für die Konferenz-Mappe sammeln</button> ${uebersicht ? `<button class="g" id="asv-kopie">AV/SV für Claude kopieren</button>` : ""}
         <p id="st" class="${art || "ok"}">${esc(meldung || "")}</p>${uebersicht || ""}`;
       const $ = s => box.querySelector(s);
       if ($("#hj")) $("#hj").value = hjStandard();
-      if ($("#los")) $("#los").addEventListener("click", () => sammeln({ hj: $("#hj").value, kb: $("#t-kb").checked, zg: $("#t-zg").checked, xl: $("#t-xl").checked }).catch(e => { laeuft = false; zeichnen("Abgebrochen: " + e.message, "err"); }));
+      if ($("#los")) $("#los").addEventListener("click", () => sammeln({ hj: $("#hj").value, kb: $("#t-kb").checked, zg: $("#t-zg").checked, xl: $("#t-xl").checked, pdf: $("#t-pdf").checked }).catch(e => { laeuft = false; zeichnen("Abgebrochen: " + e.message, "err"); }));
       if ($("#asv-kopie")) $("#asv-kopie").addEventListener("click", async () => { const ok = await kopieren(asvFuerClaude()); $("#st").textContent = ok ? "Kopiert (nur Kürzel)." : "Kopieren ging nicht."; });
     }
     let gesammelt = {};
@@ -496,6 +534,19 @@
             if (!d.av && z.av) d.av = z.av; if (!d.sv && z.sv) d.sv = z.sv; }
         } catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
       }
+      let pdfInfo = "";
+      if (opt.pdf) {
+        const dateien = [];
+        melde("Bericht Lernstandskontrolle …"); await pause(300);
+        try { const b = await lernstandPdf(basis, hj, klassenId); if (b) dateien.push({ art: "lernstand", name: `Lernstandskontrolle-${hj}.Hj.pdf`, b64: zuB64(b) }); else fehler++; }
+        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+        melde("Bericht Niveaustufen …"); await pause(300);
+        try { const b = await holen(adresse(basis + "berichte/niveaustufen/print_pdf.php", { halbjahr: hj, klassen_id: klassenId }), true); if (istPdf(b)) dateien.push({ art: "niveau", name: `Niveaustufen-${hj}.Hj.pdf`, b64: zuB64(b) }); else fehler++; }
+        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+        // nur in diesem Browser; die Startseite liest sie ein und löscht sie danach
+        if (dateien.length) await chrome.storage.local.set({ saLebPdf: { zeit: Date.now(), halbjahr: hj, klassen_id: klassenId, klasse, dateien } });
+        pdfInfo = dateien.length === 2 ? " Beide Berichte (PDF) liegen für die Startseite bereit." : dateien.length ? ` Nur ${dateien[0].art === "lernstand" ? "die Lernstandskontrolle" : "die Niveaustufen"} ließ sich holen, den anderen Bericht bitte von Hand drucken.` : " Die Berichte (PDF) ließen sich nicht holen, bitte von Hand drucken.";
+      }
       for (const d of Object.values(daten)) { if (!d.faecher.length && d.faecherZg) d.faecher = d.faecherZg; delete d.faecherZg; }
       gesammelt = daten;
       // in den Speicher wie beim Öffnen einzelner Formulare (leb-konferenz.js); die Startseite ordnet über die Kürzelliste zu
@@ -505,7 +556,7 @@
       const kbSt = zaehlen(kinder.map(x => x.status[+hj - 1] || ""));
       await statusMerken({ halbjahr: hj, klassen_id: klassenId, klasse, kb: Object.assign({}, (await chrome.storage.local.get("saLebStatus")).saLebStatus?.kb || {}, { [hj]: kbSt, gesamt: kinder.length }), ...(faecherStatus.length ? { faecher: faecherStatus } : {}) });
       laeuft = false; uebersichtZeichnen();
-      zeichnen(`Fertig: ${kinder.length} Kinder gesammelt${fehler ? `, ${fehler} Abrufe ohne Ergebnis` : ""}. Öffne jetzt auf der Startseite die Konferenz-Mappe der Klasse, dort werden die Daten über die Kürzelliste zugeordnet.`, fehler ? "warn" : "ok");
+      zeichnen(`Fertig: ${kinder.length} Kinder gesammelt${fehler ? `, ${fehler} Abrufe ohne Ergebnis` : ""}.${pdfInfo} Öffne jetzt auf der Startseite die Konferenz-Mappe der Klasse, dort werden die Daten über die Kürzelliste zugeordnet.`, fehler ? "warn" : "ok");
     }
     (async () => { await listeLaden(); try { an = !!(await chrome.storage.local.get("saKonfAn")).saKonfAn; } catch (e) {} zeichnen(); })();
   }

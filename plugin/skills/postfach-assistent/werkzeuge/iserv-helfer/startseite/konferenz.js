@@ -5,8 +5,8 @@
    Ablauf: In LEB-online druckt die Lehrkraft selbst die Berichte als PDF (Klassenbewertungen › Berichte:
    „Lernstandskontrolle“ für alle Schüler und „Niveaustufen“) und zieht sie hier hinein. Ab 0.46 zusätzlich: der Sammler in
    leb-zusatz.js (Klassenbewertungen › Schüler) legt Formulardaten, Zeugnisnoten und Excel-Kurse in saLebKonf ab, siehe
-   lebUebernehmen(). Für die PDFs ruft der Helfer LEB-online
-   dafür nicht auf. Die PDFs werden nur in diesem Fenster gelesen.
+   lebUebernehmen(). Ab 0.50 holt der Sammler auch die beiden PDFs (chrome.storage.local saLebPdf, lebPdfHolen() liest
+   sie ein und löscht sie). Die PDFs werden nur in diesem Fenster gelesen. Oben steht ein Quellen-Check („Sind alle Daten da?“).
    Behalten werden je Kind (Name → Kürzel über die Kürzelliste der Lerngruppe): Einzelnoten mit Fach, Leistungsart,
    Datum, Gewichtung (ohne Bezeichnung) und die Kurse E/G in D, M, E, NW (aktuell und nächstes Halbjahr).
    Daraus: Fachschnitt (mündlich/fachspezifisch 60 %, schriftlich 40 %, änderbar unter konferenz.muendlich in
@@ -205,7 +205,8 @@ async function laden(gid){
 }
 async function speichern(K){
   const root=await sdSchreib();const a=await root.getDirectoryHandle("ausgaben",{create:true});const d=await a.getDirectoryHandle("konferenz",{create:true});
-  const sauber={gid:K.gid,jg:K.jg,stand:K.stand,quellen:K.quellen,kinder:K.kinder};   // nur Kürzel, keine Namen
+  const kinder={};for(const [k,v] of Object.entries(K.kinder))kinder[k]=v.noten?{...v,noten:v.noten.map(({bez,...n})=>n)}:v;   // Bezeichnungen nur im Fenster (könnten Namen enthalten)
+  const sauber={gid:K.gid,jg:K.jg,stand:K.stand,quellen:K.quellen,kinder};   // nur Kürzel, keine Namen
   await schreibe(d,DATEI(K.gid)+".json",JSON.stringify(sauber,null,1));
   await schreibe(d,DATEI(K.gid)+".tsv",await tabelle(K,"tsv"));
 }
@@ -368,7 +369,7 @@ css.textContent=`.kf-tab{width:100%;border-collapse:collapse;font-size:13px}.kf-
 .kf-tab .pg b{display:block}.kf-tab .pg ul{margin:2px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
 .kf-wrap{overflow:auto;max-height:calc(100vh - 120px)}.kf-tab thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:0 1px 0 var(--line)}.kf-tab td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}.kf-tab thead th:first-child{left:0;z-index:3}.kf-drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:13.5px;color:var(--muted)}.kf-drop.ueber{border-color:var(--accent);color:var(--ink)}
 .kf-hinweis{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px;font-size:13px}
-.kf-hinweis summary{cursor:pointer}.kf-hinweis ul{margin:6px 0 0;padding-left:18px}
+.kf-hinweis summary{cursor:pointer}.kf-start{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}.kf-start summary{cursor:pointer;font-size:14px}.kf-quellen{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.kf-quellen li{display:flex;gap:10px;font-size:13px}.kf-st{width:20px;text-align:center;font-weight:700;flex:none}.kf-quellen li.ok .kf-st{color:var(--ok,#7fc99a)}.kf-quellen li.teil .kf-st{color:var(--warn)}.kf-quellen li.fehlt .kf-st{color:var(--err)}.kf-quellen li.frei{opacity:.8}.kf-info{color:var(--muted)}.kf-wie{color:var(--muted);font-size:12.5px;margin-top:2px}.kf-hinweis ul{margin:6px 0 0;padding-left:18px}
 .kf-hinweis ul{margin:4px 0 0;padding-left:18px}.kf-tab select.kf-kurs{font:inherit;font-family:var(--f-mono);padding:0 2px;background:transparent;color:inherit;border:1px dashed var(--line);border-radius:4px}.kf-tab .kf-q{font-size:11px;color:var(--muted);margin-left:1px}.kf-tab td.asv{font-size:12px;min-width:120px}.kf-tab td.pg{min-width:240px}.kf-aufbau{width:100%;min-height:160px;font-family:var(--f-mono);font-size:11.5px}`;
 document.head.appendChild(css);
 
@@ -387,6 +388,7 @@ async function zeigen(gid){
   if(ordner.zustand!=="an"||!sdRoot()){slot.innerHTML=`<div class="panel"><h4>Konferenz-Mappe</h4><p>Dafür braucht die Seite deine Kürzellisten. Bitte unter „Lerngruppen“ zuerst den Datenordner verbinden.</p></div>`;return}
   if(!K||K.gid!==gid){ohne=[];aufbau="";const g=ordner.gruppen.find(x=>x.id===gid);
     K=(await laden(gid))||{gid,jg:jgAus(gid),stand:"",quellen:[],kinder:{}};if(!K.jg)K.jg=jgAus(gid,g&&g.gruppeText)}
+  if(await lebPdfHolen())return;
   await zeichnen();
 }
 /* Fehltage für das LEB-Formular bereitlegen: ganze Fehltage aus der Fehlzeiten-Ampel je Kind, mit Namen NUR in diesem Browser
@@ -418,30 +420,58 @@ async function zeichnen(meldung){
           `<td class="z" title="${x.fz?esc(x.fz.tip):"keine Fehlzeiten bekannt"}">${x.fz?esc(x.fz.text):"–"}</td>`+
           `<td class="asv" title="${x.leb&&x.leb.faecher&&x.leb.faecher.length?esc(x.leb.faecher.map(f=>f.fach+": "+f.werte.join("/")).join(" · ")):""}">${x.asv?esc(x.asv):"–"}</td>`+
           `<td class="pg">${x.p?`<b>${esc(x.p.text.titel)}</b><ul>${x.p.text.gruende.map(g=>`<li>${esc(g)}</li>`).join("")}${lebAbschl}</ul>`:"–"}</td></tr>`}).join("")+
-      `</tbody></table></div><p class="note">${esc(t.info.replace(/^# /,""))}</p>`}
+      `</tbody></table></div><p class="note"><b>Lesehilfe:</b> D, M, E, NW = Kurse. Ein Buchstabe (E/G) kommt aus LEB-online; ein Auswahlfeld „–“ heißt, LEB kennt dort keinen Kurs, du kannst ihn von Hand wählen (kommt dann auch in die Akte). ◐ = Grenzfall (Schnitt x,35 bis x,65), ⚑ = PDF und LEB weichen ab, rot = 4,5 oder schlechter, fett = Zeugnisnote aus LEB.</p><p class="note">${esc(t.info.replace(/^# /,""))}</p>`}
   // „nur eine Note“ ist zu Schuljahresbeginn normal: nicht je Kind, sondern eine Sammelzeile je Fach
   const eineF=new Map();pruef=pruef.filter(x=>{const m=/^nur eine Note in (.+)$/.exec(x.p);if(!m)return true;for(const f of m[1].split(", "))eineF.set(f,(eineF.get(f)||0)+1);return false});
   const pruefM=new Map();for(const x of pruef)pruefM.set(x.k,(pruefM.get(x.k)||[]).concat([x.p]));const pruefK=[...pruefM];
   const asvFehlt=n&&!Object.values(K.kinder).some(k=>k.leb);
+  // Quellen-Check („Onboarding“, Pauls Wunsch 8.12.): erst prüfen, ob alles da ist, mit kurzer Anleitung je Quelle
+  const kl=esc(K.gid.split("-")[0]);const kinderL=Object.values(K.kinder);const soll=Object.keys(namen).length;
+  const neuest=l=>l.filter(Boolean).sort().pop()||"";
+  const lsN=kinderL.filter(k=>(k.noten||[]).length).length,lsS=kinderL.filter(k=>(k.noten||[]).some(x=>x.art==="s")).length,lsM=kinderL.filter(k=>(k.noten||[]).some(x=>x.art==="m")).length;
+  const nvN=kinderL.filter(k=>k.kurse&&Object.keys(k.kurse).length).length,lbN=kinderL.filter(k=>k.leb).length;
+  const pdfSt=neuest(kinderL.map(k=>k.pdfStand)),lebSt=neuest(kinderL.map(k=>k.leb&&k.leb.stand));
+  const ftDa=!!(await fehltage(K.gid));
+  const stufe=(da,von)=>!da?"fehlt":da>=von?"ok":"teil";
+  const quellen=[
+    {st:stufe(lbN,soll),titel:"LEB-online: Sammler laufen lassen",info:lbN?`${lbN} von ${soll} Kindern${lebSt?", Stand "+datumDE(lebSt):""}`:"noch nicht gesammelt",
+     wie:`In LEB-online <b>Klassenbewertungen › ${kl} › Schüler</b> öffnen, im grünen Kasten des Helfers alle Häkchen lassen und „Für die Konferenz-Mappe sammeln“ klicken. Der Helfer holt Fehltage, AV/SV, Abschluss, Zeugnisnoten, die Excel-Leistungsübersicht und auch die beiden PDFs unten. Danach diese Mappe neu öffnen.`},
+    {st:!lsN?"fehlt":lsN<soll||lsS<lsN*0.5||lsM<lsN*0.5?"teil":"ok",titel:"PDF „Lernstandskontrolle“ (alle Einzelnoten)",info:lsN?`${lsN} von ${soll} Kindern, ${lsS} mit schriftlichen, ${lsM} mit mündlichen Noten${pdfSt?", Stand "+datumDE(pdfSt):""}${lsS<lsN*0.5||lsM<lsN*0.5?" · <b>eine Leistungsart fehlt wohl</b>":""}`:"fehlt",
+     wie:`Holt der Sammler mit. Von Hand: LEB-online <b>Klassenbewertungen › ${kl} › Berichte › Lernstandskontrolle</b>, bei Leistungsart <b>beide</b> markieren (Strg gedrückt halten), Schüler „alle“, Drucken, PDF speichern und unten hineinziehen.`},
+    {st:stufe(nvN,soll),titel:"PDF „Niveaustufen“ (Kurse E/G)",info:nvN?`${nvN} von ${soll} Kindern`:"fehlt",
+     wie:`Holt der Sammler mit. Von Hand: LEB-online <b>Klassenbewertungen › ${kl} › Berichte › Niveaustufen</b>, PDF speichern und unten hineinziehen.`},
+    {st:ohne.length?"teil":soll?"ok":"fehlt",titel:"Kürzelliste passt",info:ohne.length?`${ohne.length} ${ohne.length===1?"Name":"Namen"} aus LEB nicht zugeordnet (siehe unten)`:soll?`${soll} Kinder in der Kürzelliste`:"keine Kürzelliste",
+     wie:`Namen in „Namen & Kürzel“ der Lerngruppe ergänzen oder so schreiben wie in LEB-online.`},
+    {st:ftDa?"ok":"frei",titel:"Fehlzeiten-Ampel (freiwillig)",info:ftDa?"vorhanden":"nicht geladen, Fehltage kommen dann nur aus LEB",
+     wie:`Fehlzeiten-Ampel der Lerngruppe einmal öffnen (WebUntis), dann zeigt die Mappe zusätzlich Fehlstunden und Verspätungen.`}];
+  const pflicht=quellen.filter(q=>q.st!=="frei"),okZahl=pflicht.filter(q=>q.st==="ok").length,alleOk=okZahl===pflicht.length;
+  const weiterKey="konf-weiter:"+K.gid,weiterWert=(K.stand||"")+"|"+lebSt;const weiter=store.get(weiterKey,"")===weiterWert;
+  const sperre=n&&!alleOk&&!weiter;
+  const ZEICHEN={ok:"✓",teil:"◑",fehlt:"○",frei:"·"};
+  const start=`<details class="kf-start"${alleOk?"":" open"}><summary><b>Sind alle Daten da?</b> ${okZahl} von ${pflicht.length} Quellen vollständig${alleOk?" ✓":""}</summary>
+    <ol class="kf-quellen">${quellen.map(q=>`<li class="${q.st}"><span class="kf-st">${ZEICHEN[q.st]}</span><div><b>${q.titel}</b> · <span class="kf-info">${q.info}</span><div class="kf-wie">${q.wie}</div></div></li>`).join("")}</ol>
+    <div class="kf-drop" id="kf-drop">LEB-PDFs hierher ziehen („Lernstandskontrolle“ für alle Schüler, „Niveaustufen“) oder <label class="btn small ghost" style="display:inline-flex">auswählen<input type="file" id="kf-datei" accept=".pdf" multiple hidden></label></div>
+    ${sperre?`<div class="actions"><button class="btn primary" id="kf-weiter">Trotzdem zur Mappe</button><span class="note">Die Mappe rechnet dann nur mit dem, was da ist.</span></div>`:""}</details>`;
   const aufbauLeb=Object.values(K.kinder).map(k=>k.leb&&k.leb.aufbau).find(Boolean)||"";
   slot.innerHTML=`<div class="panel" role="region" aria-label="Konferenz-Mappe"><h4>Konferenz-Mappe ${esc(K.gid)}${K.stand?` <small style="font-weight:400;font-size:13px;color:var(--muted)">Stand ${esc(datumDE(K.stand))}</small>`:""}</h4>
     ${meldung?`<div class="kf-hinweis">${meldung}</div>`:""}
+    ${start}<div class="kf-rest"${sperre?" hidden":""}>
     ${lebInfo.neu?`<div class="kf-hinweis">${lebInfo.neu} ${lebInfo.neu===1?"Bewertungsformular":"Bewertungsformulare"} aus LEB-online übernommen (Fehltage, AV/SV, Abschluss).</div>`:""}
     ${eineF.size?`<div class="kf-hinweis">Bisher nur eine Note (laut PDF/LEB, zu Schuljahresbeginn normal; Note steht damit auf schmaler Grundlage): ${[...eineF].sort((a,b)=>b[1]-a[1]).map(([f,c])=>`${esc(f)} bei ${c} ${c===1?"Kind":"Kindern"}`).join(", ")}.</div>`:""}
     ${pruefK.length?`<details class="kf-hinweis"${pruefK.length<=8?" open":""}><summary><b>Plausibilitätsprüfung: Hinweise bei ${pruefK.length} ${pruefK.length===1?"Kind":"Kindern"}</b> (aufklappen)</summary><ul>${pruefK.map(([k,l])=>`<li><b>${esc(k)}</b>: ${l.map(esc).join(" · ")}</li>`).join("")}</ul></details>`:""}
     ${grenz.length?`<details class="kf-hinweis"${grenz.length<=10?" open":""}><summary><b>${grenz.length} ${grenz.length===1?"Grenzfall":"Grenzfälle"} zum Nachsehen</b> (Schnitt x,35 bis x,65, in der Tabelle mit ◐; x,5 ist zugunsten des Kindes gerundet)</summary><ul>${grenz.map(g=>`<li>${esc(g.k)} ${esc(spalte(g.f))}: ${fmt(g.w)} → ${g.note}</li>`).join("")}</ul></details>`:""}
     ${abw.length?`<div class="kf-hinweis"><b>Abgleich PDF ↔ LEB-online: ${abw.length} ${abw.length===1?"Abweichung":"Abweichungen"}</b> (Zeugnisnote ≠ gerundeter PDF-Schnitt, andere Notenzahl oder LEB-Ergebnis weicht um 0,5 oder mehr ab; in der Tabelle mit ⚑ markiert). Die Mappe rechnet mit der aktuelleren bzw. vollständigeren Quelle: zuerst mehr Noten, dann jüngste Note, dann jüngerer Stand. Für einen neuen Stand: PDF neu drucken bzw. in LEB neu sammeln.<ul>${abw.slice(0,30).map(a=>`<li>${esc(a.k)} ${esc(a.fach)}: PDF ${fmt(a.pdf)}, ${esc(a.art)} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}${a.besser?` → <b>${a.besser==="pdf"?"PDF":a.besser==="leb"?"LEB":"Zeugnisnote"} gilt</b>`:" → <b>unklar, bitte prüfen</b>"}${a.grund?` (${esc(a.grund)})`:""}</li>`).join("")}</ul></div>`:""}
     ${lebInfo.offen?`<div class="kf-hinweis">${lebInfo.offen} gemerkte ${lebInfo.offen===1?"Formular passt":"Formulare passen"} zu keinem Kind dieser Lerngruppe (andere Klasse oder Name abweichend geschrieben). Sie verfallen nach 12 Stunden.</div>`:""}
-    <div class="kf-drop" id="kf-drop">LEB-PDFs hierher ziehen („Lernstandskontrolle“ für alle Schüler, „Niveaustufen“) oder <label class="btn small ghost" style="display:inline-flex">auswählen<input type="file" id="kf-datei" accept=".pdf" multiple hidden></label></div>
-    ${asvFehlt?`<p class="note"><b>AV/SV und Fehltage aus LEB-online:</b> Öffne in LEB-online <b>Klassenbewertungen › ${esc(K.gid.split("-")[0])} › Schüler › Bewerten</b> nacheinander für jedes Kind (am besten mit „AV / SV einblenden“). Der Helfer merkt sich dabei Fehltage, AV/SV und Abschluss, er ändert nichts. Danach diese Mappe neu öffnen.</p>`:""}
+    ${asvFehlt&&!sperre?`<p class="note"><b>AV/SV und Fehltage aus LEB-online:</b> Öffne in LEB-online <b>Klassenbewertungen › ${esc(K.gid.split("-")[0])} › Schüler › Bewerten</b> nacheinander für jedes Kind (am besten mit „AV / SV einblenden“). Der Helfer merkt sich dabei Fehltage, AV/SV und Abschluss, er ändert nichts. Danach diese Mappe neu öffnen.</p>`:""}
     ${aufbauLeb&&!Object.values(K.kinder).some(k=>k.leb&&(k.leb.faecher.length||Object.keys(k.leb.summen.av||{}).length))?`<div class="kf-hinweis"><b>Die AV/SV der Fachlehrkräfte habe ich auf der LEB-Seite noch nicht gefunden.</b> Hier der Aufbau ohne Namen; schick ihn Claude, dann wird es angepasst.<textarea class="kf-aufbau" readonly>${esc(aufbauLeb)}</textarea><button class="btn small" id="kf-aufbau-leb">Aufbau kopieren</button></div>`:""}
     ${ohne.length?`<div class="kf-hinweis"><b>${ohne.length} ${ohne.length===1?"Name":"Namen"} nicht zugeordnet</b> (nur hier sichtbar, nicht gespeichert). Bitte in „Namen & Kürzel“ ergänzen oder die Schreibweise angleichen:<ul>${ohne.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
     ${aufbau?`<div class="kf-hinweis"><b>Diesen Bericht kenne ich noch nicht.</b> Unten steht sein Aufbau ohne Namen. Wenn du ihn kopierst und Claude schickst, kann er eingebaut werden.<textarea class="kf-aufbau" id="kf-aufbau" readonly>${esc(aufbau)}</textarea><button class="btn small" id="kf-aufbau-kopie">Aufbau kopieren</button></div>`:""}
-    ${aktenNeu.length?`<div class="kf-hinweis"><b>${aktenNeu.length} ${aktenNeu.length===1?"Kurs":"Kurse"} aus LEB stehen noch nicht in den Akten.</b> <button class="btn small" id="kf-akten">In die Akten schreiben (Bereich Lernstand)</button></div>`:""}
+    ${aktenNeu.length?`<div class="kf-hinweis"><b>Kurse in die Akten übernehmen?</b> LEB-online kennt ${aktenNeu.length} Kurs-Einstufungen (E oder G in D, M, E, NW), die in den Schülerakten noch fehlen. Für die Mappe ist das nicht nötig, sie zeigt die Kurse schon. Für Lernpläne, Elterngespräche und Zeugnisse ist es praktisch: Der Knopf schreibt je Kind und Fach eine Zeile wie „Kurs Mathematik: E-Kurs“ in den Bereich Lernstand. <button class="btn small" id="kf-akten">${aktenNeu.length} Kurse in die Akten schreiben</button></div>`:""}
     ${n?tab:`<p class="note">Noch keine Daten für ${esc(K.gid)}.</p>`}
-    <div class="actions">${n?`<button class="btn primary" id="kf-claude">Tischvorlage mit Claude</button><button class="btn ghost" id="kf-kopie">Tabelle kopieren (nur Kürzel)</button><button class="btn ghost" id="kf-export" title="Excel-Datei (CSV) mit Vor- und Nachnamen, wird nur auf diesem Rechner gespeichert">Mit Namen exportieren</button>`:""}
+    </div><div class="actions"${sperre?" hidden":""}>${n?`<button class="btn primary" id="kf-claude">Tischvorlage mit Claude</button><button class="btn ghost" id="kf-kopie">Tabelle kopieren (nur Kürzel)</button><button class="btn ghost" id="kf-export" title="Excel-Datei (CSV) mit Vor- und Nachnamen, wird nur auf diesem Rechner gespeichert">Mit Namen exportieren</button>`:""}
       <label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="kf-namen"${zeigeNamen?" checked":""}> Namen zeigen</label>
       ${n?`<button class="btn ghost small" id="kf-leeren">Daten löschen</button>`:""}<span class="toast" id="kf-toast" role="status"></span></div></div>`;
+  if($("#kf-weiter"))$("#kf-weiter").addEventListener("click",()=>{store.set(weiterKey,weiterWert);zeichnen()});
   const drop=$("#kf-drop");
   drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("ueber")});drop.addEventListener("dragleave",()=>drop.classList.remove("ueber"));
   drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("ueber");einlesen([...e.dataTransfer.files])});
@@ -470,8 +500,8 @@ async function zeichnen(meldung){
 }
 async function kopieren(t){try{await navigator.clipboard.writeText(t);const x=$("#kf-toast");if(x){x.textContent="Kopiert";setTimeout(()=>x.textContent="",2000)}}catch{}}
 
-async function einlesen(dateien){
-  const namen=await namenLesen(K.gid);const meld=[];let neu=0;
+async function einlesen(dateien,kopf){
+  const namen=await namenLesen(K.gid);const meld=kopf?[kopf]:[];let neu=0,zugeordnet=0;
   for(const f of dateien){
     let z;try{z=await pdfZeilen(await f.arrayBuffer())}catch(e){meld.push(`Eine Datei ließ sich nicht als PDF lesen.`);continue}
     const art=artVon(z);
@@ -479,18 +509,29 @@ async function einlesen(dateien){
       const r=lernstandLesen(z);if(!K.jg)K.jg=jgAus(r.klasse);let n=0;
       for(const kind of r.kinder){const k=zuordnen(kind.roh,namen);if(!k){if(kind.roh&&!ohne.includes(kind.roh))ohne.push(kind.roh);continue}
         K.kinder[k]=K.kinder[k]||{};K.kinder[k].noten=kind.noten;K.kinder[k].pdfStand=f.lastModified?new Date(f.lastModified).toISOString().slice(0,10):heuteISO();n++}
-      meld.push(`Lernstandskontrolle: ${n} von ${r.kinder.length} ${r.kinder.length===1?"Kind":"Kindern"} übernommen.`);if(n)neu++;
+      zugeordnet+=n;meld.push(`Lernstandskontrolle: ${n} von ${r.kinder.length} ${r.kinder.length===1?"Kind":"Kindern"} übernommen.`);if(n)neu++;
       if(!K.quellen.includes("LEB Lernstandskontrolle"))K.quellen.push("LEB Lernstandskontrolle");
     }else if(art==="niveau"){
       const r=niveauLesen(z);let n=0;
       for(const kind of r.kinder){const k=zuordnen(kind.roh,namen);if(!k){if(kind.roh&&!ohne.includes(kind.roh))ohne.push(kind.roh);continue}
         K.kinder[k]=K.kinder[k]||{};K.kinder[k].kurse=kind.kurse;n++}
-      meld.push(`Niveaustufen: ${n} von ${r.kinder.length} Kindern übernommen.`);if(n)neu++;
+      zugeordnet+=n;meld.push(`Niveaustufen: ${n} von ${r.kinder.length} Kindern übernommen.`);if(n)neu++;
       if(!K.quellen.includes("LEB Niveaustufen"))K.quellen.push("LEB Niveaustufen");
     }else{aufbau=aufbauText(z);meld.push("Ein Bericht hat ein unbekanntes Format (siehe unten).")}
   }
   if(neu){K.stand=heuteISO();try{await speichern(K);meld.push(`Gespeichert unter ${esc(sdPfad("ausgaben/konferenz/"+DATEI(K.gid)+".tsv"))} (nur Kürzel).`)}catch(e){meld.push("Speichern ging nicht: "+esc(e.message||e))}}
-  zeichnen(meld.join("<br>"));
+  await zeichnen(meld.join("<br>"));return zugeordnet;
+}
+/* PDFs, die der Helfer in LEB-online geholt hat (leb-zusatz.js, chrome.storage.local saLebPdf, nur in diesem Browser):
+   einlesen wie hineingezogene Dateien, danach löschen. Nur wenn die Klasse zur Lerngruppe passt. */
+async function lebPdfHolen(){
+  try{if(!(window.chrome&&chrome.storage&&chrome.storage.local))return false;
+    const {saLebPdf:x}=await chrome.storage.local.get("saLebPdf");if(!x||!x.dateien||!x.dateien.length)return false;
+    if(Date.now()-x.zeit>12*3600e3){await chrome.storage.local.remove("saLebPdf");return false}
+    if(x.klasse&&!K.gid.toLowerCase().startsWith(String(x.klasse).toLowerCase().replace(/\s+/g,"")))return false;
+    const files=x.dateien.map(d=>{const bin=atob(d.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],d.name,{type:"application/pdf",lastModified:x.zeit})});
+    const n=await einlesen(files,`Vom Helfer in LEB-online geholt (${new Date(x.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}):`);
+    if(n||x.klasse)await chrome.storage.local.remove("saLebPdf");return true}catch{return false}
 }
 
 async function anClaude(){
