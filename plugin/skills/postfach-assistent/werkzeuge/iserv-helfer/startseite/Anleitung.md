@@ -201,7 +201,7 @@ Rechts bei den Lerngruppen „Sichern“ (oder Kachel „Schülerdaten sichern�
 
 **Zurückholen:** Bei einer Sicherung „Ansehen / zurückholen“. Die Seite zeigt, welche Dateien heute fehlen oder anders sind. „Fehlende zurückholen“ ergänzt nur, „Auch geänderte ersetzen“ überschreibt nach Rückfrage. Vorher sichert sie den heutigen Stand automatisch (`vor-wiederherstellung-….zip`). Dateien mit abgelaufener Löschfrist werden nie zurückgeholt.
 
-**Erinnerung:** Ist die letzte Sicherung 7 Tage alt, erscheint oben ein Hinweis mit „Jetzt sichern“ und „Morgen erinnern“. Das Protokoll steht in `sicherungen/protokoll.md` (nur Datum, Ziel, Dateiname). Ändern in `meine-einstellungen.js`: `sicherung_tage: 7` (0 = aus), `sicherung_behalten: 4`.
+**Erinnerung:** Ist die letzte verschlüsselte Datei zum Mitnehmen (USB-Stick) 7 Tage alt, erscheint oben ein Hinweis mit „Datei speichern …“ und „Morgen erinnern“. An die ZIP-Kopie auf dem Server erinnert die Seite nicht mehr, weil die automatische Doppelsicherung Tagesstände aufhebt; der Knopf „Jetzt sichern“ bleibt. Das Protokoll steht in `sicherungen/protokoll.md` (nur Datum, Ziel, Dateiname). Ändern in `meine-einstellungen.js`: `sicherung_tage: 7` (0 = aus), `sicherung_behalten: 4`.
 
 ## Automatische Doppelsicherung (ab Helfer 0.47, Schülerdaten auf IServ)
 
