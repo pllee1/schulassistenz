@@ -91,15 +91,18 @@ document.head.appendChild(css);
 /* ---------- Daten eines Kindes für die Folie ---------- */
 function kindDaten(D,x){
   const kf=D.fachKey;const r=x.p&&x.p.r||null;
-  const ziel=r&&!r.incomplete?(r.target||r.reached||null):null;
+  // Soll-Linien: nächster Abschluss; hat der keine Zeilen (z. B. zu wenige E-Kurse), der erreichte
+  const ziel=r&&!r.incomplete?(r.target&&r.target.rows?r.target:(r.reached||r.target||null)):null;
   const soll=new Map(),hakt=new Set();
-  if(ziel&&ziel.rows)for(const row of ziel.rows){soll.set(row.k,row.soll);if(r.target&&row.grade>row.soll&&!row.ignored)hakt.add(row.k)}
+  if(ziel&&ziel.rows)for(const row of ziel.rows){soll.set(row.k,row.soll);if(ziel===r.target&&row.grade>row.soll&&!row.ignored)hakt.add(row.k)}
+  // erreichter Abschluss nur dank Ausgleich: diese Fächer gelb (knapp), wenn sie nicht ohnehin rot sind
+  const ausgl=new Set();if(r&&r.reached&&r.reached.rows)for(const row of r.reached.rows)if(row.grade>row.soll&&!row.ignored)ausgl.add(row.k);
   if(r&&r.schranke&&!r.schranke.ok)for(const s of r.schranke.bad)hakt.add(s.k);
   const faecher=[];
   for(const f of D.faecher){const v=x.fn.get(f);if(!v)continue;const k=kf(f)||"";
     const ein=(D.ein[x.k]||[]).filter(n=>n.fach===f&&n.note!=null&&!n.quelle);
     // knapp: Grenzfall (x,35–x,65), der beim Aufrunden unter die nötige Note fiele; ohne Prognose jeder Grenzfall
-    const sl=soll.get(k);const st=hakt.has(k)?"hakt":(v.quelle!=="zeugnis"&&D.grenzfall(v.wert)&&(sl==null||Math.ceil(v.wert)>sl))?"knapp":"";
+    const sl=soll.get(k);const st=hakt.has(k)?"hakt":(ausgl.has(k)||v.quelle!=="zeugnis"&&D.grenzfall(v.wert)&&(sl==null||Math.ceil(v.wert)>sl))?"knapp":"";
     const name=k==="WPK"?(/franz/i.test(f)?"Französisch":/spanisch/i.test(f)?"Spanisch":D.spalte(f)):NAME[k]||(f.length>18?f.slice(0,17)+"…":f);
     faecher.push({f,k,name,kurs:["D","M","E","NW"].includes(k)&&x.kurse[k]?x.kurse[k].a:"",wert:v.wert,note:v.note,quelle:v.quelle,anzahl:v.anzahl,ein,soll:soll.get(k),st})}
   return {ziel,hakt,faecher};
@@ -137,7 +140,7 @@ function folieHTML(D,x,o,hell){
   const zielName=ziel?ziel.short:"";
   const notenKarte=`<div class="links karte"><h2>Noten aller Fächer <small>Punkt = Fachschnitt${zielName?` · gestrichelt = nötig für ${e(zielName)}`:""}</small></h2>
     ${faecher.length?`<div class="reihen">${reihen}</div><div class="achse"><div></div><div>${[1,2,3,4,5,6].map(i=>`<span style="left:${X(i)}">${i}</span>`).join("")}</div><div></div></div>
-    <div class="leg">${o.einzel?`<span><i class="ein"></i>mündlich</span><span><i class="ein s"></i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt</span><span><i class="dot hakt"></i>gefährdet den Abschluss</span><span><i class="dot knapp"></i>knapp (Grenzfall)</span></div>`
+    <div class="leg">${o.einzel?`<span><i class="ein"></i>mündlich</span><span><i class="ein s"></i>schriftlich</span>`:""}<span><i class="dot"></i>Fachschnitt</span><span><i class="dot hakt"></i>gefährdet den Abschluss</span><span><i class="dot knapp"></i>knapp (Grenzfall, Ausgleich)</span></div>`
     :`<p class="leer">Noch keine Noten in der Konferenz-Mappe.</p>`}</div>`;
   // Abschluss
   let abschluss="";const p=x.p;
