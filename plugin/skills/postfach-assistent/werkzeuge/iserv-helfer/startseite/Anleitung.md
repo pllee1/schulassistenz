@@ -215,6 +215,13 @@ Liegen die Schülerdaten auf IServ, bietet die Startseite oben „Automatische D
 - **Konflikt:** Wurde dieselbe Datei auf IServ und in der Sicherung geändert, wird nichts überschrieben. Oben stehen beide Fassungen nebeneinander; du wählst. Die andere bleibt als Kopie auf IServ in `sicherungen/konflikte/`.
 - **Ausschalten:** `spiegel: false` in `meine-einstellungen.js`. Die verschlüsselte Datei zum Mitnehmen (USB) bleibt davon unberührt.
 
+## Akten-Einträge von Claude (Akten-Eingang, ab Helfer 0.48)
+Die Claude-App kann Netzlaufwerke wie das IServ-Laufwerk nicht freigeben. Claude legt bestätigte Akten-Einträge (z. B. nach einer Klausurkorrektur) deshalb als Datei in deinem Datenordner ab: `akten-eingang/`.
+- Die Startseite zeigt oben „Claude hat … Akten-Einträge abgelegt“. **Übernehmen** trägt sie in die Akten auf IServ ein; was schon wörtlich drinsteht, wird übersprungen. Danach wird die Datei gelöscht (`akten-eingang/protokoll.md` hält nur Datum, Datei und Anzahl fest).
+- **Einträge ansehen** zeigt vorher genau, was eingetragen wird. **Verwerfen** (zweimal klicken) löscht die Datei, ohne etwas einzutragen.
+- Eine Datei mit Fehlern (Lerngruppe oder Kürzel gibt es nicht) wird nicht übernommen; bitte Claude, sie zu berichtigen.
+- Damit Claude die richtigen Kürzel und Schüler-Codes kennt, schreibt die Seite `akten-eingang/lerngruppen.md` (nur Kürzel und Code → Kürzel, keine Namen, kein Akteninhalt).
+
 ## Schülerdaten auf dem Schulserver (z. B. IServ)
 
 Akten, Kürzellisten und Ausgaben mit Schülerbezug können getrennt vom Datenordner auf dem Schulserver liegen. Profil, Planung, Werkzeuge und Material bleiben im Datenordner. Der Platzbedarf ist klein: Text-Akten und Kürzellisten brauchen je Lerngruppe etwa 20 bis 50 KB im Schuljahr. Scans von Schülerarbeiten werden nicht gespeichert.

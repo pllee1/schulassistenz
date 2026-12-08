@@ -13,6 +13,20 @@ Vor jedem Zugriff: Profil über **schulprofil** lesen (Datenordner, Schülerdate
 
 Ist im Profil `ablage.schuelerdaten` gesetzt (z. B. Schulserver), liegt alles unten Gezeigte dort statt im Datenordner (schulprofil, Abschnitt 1). Dort nur Text speichern, keine Scans; ist der Ort nicht erreichbar, nicht ersatzweise in den Datenordner schreiben.
 
+**Akten-Eingang, wenn der Schülerdaten-Ordner für Claude nicht erreichbar ist** (z. B. IServ-Laufwerk, das die Claude-App nicht freigeben kann): Liegt im Datenordner `akten-eingang/`, Einträge nie direkt schreiben, sondern als Datei dort ablegen; die Startseite zeigt sie an und trägt sie nach einem Klick der Lehrkraft in die Akten ein (bereits wörtlich vorhandene Zeilen überspringt sie).
+- Dateiname `akten-eingang/<JJJJ-MM-TT-HHMM>-<thema>.md`, je Vorgang eine Datei. Nur neue Dateien anlegen, vorhandene nicht ändern oder löschen; `protokoll.md` und `lerngruppen.md` nie anfassen.
+- Kopf `---` / `art: akten-eingang` / `quelle: <Skill, Anlass, Lerngruppe>` / `---`, darunter je Akte und Abschnitt:
+  ```
+  ### 10-nawi-e/N10 · Leistungen
+  - 2026-12-08 | Beleg | Klassenarbeit 2: 7/26 BE, Note 5 | Quelle: pruefung-korrigieren, Klassenarbeit 2 | bestätigt
+  ### 10-nawi-e/gruppe · Schwerpunkte
+  - 2026-12-08 | Beleg | Klassenarbeit 2: Brønsted 0 % | Quelle: pruefung-korrigieren, Klassenarbeit 2 | bestätigt
+  ```
+  `gruppe` meint `gruppe.md`. Abschnitte genau wie in den Akten (Leistungen, Lernstand, Arbeits- und Sozialverhalten, Ziele und Maßnahmen, Vereinbarungen, Termine; in `gruppe` auch Schwerpunkte, Unterricht). Zeilen im üblichen Format (Abschnitt 3), nur Kürzel.
+- Welche Lerngruppen, Kürzel und Schüler-Codes es gibt, steht in `akten-eingang/lerngruppen.md` (schreibt die Startseite, ohne Namen). Die Akten selbst sind von dort nicht lesbar; braucht Claude ihren Inhalt, die Lehrkraft bitten, ihn über die Startseite mitzugeben.
+- Danach sagen: „Die Einträge liegen im Akten-Eingang. Auf der Startseite ‚Übernehmen‘ klicken, dann stehen sie auf IServ.“ Nie behaupten, sie stünden schon in der Akte.
+- Gibt es weder den Schülerdaten-Ordner noch `akten-eingang/`: nichts schreiben, Bescheid sagen und auf die Startseite verweisen (Helfer ab 0.48 legt den Eingang beim Öffnen an). Nie einen anderen Ordner mit `lerngruppen/` im Datenordner oder in OneDrive als Ersatz nehmen.
+
 ```
 <Datenordner bzw. Schülerdaten-Ordner>/
   lerngruppen/

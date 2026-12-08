@@ -156,6 +156,8 @@ Zu **jeder** korrigierten Klausur immer einen Bewertungsbogen erzeugen, ohne eig
 
 Erst wenn die Lehrkraft die Noten festgelegt hat (nach ihren Änderungen in der Excel-Datei: geänderte Excel als `_pseudo.xlsx` hochladen lassen oder die Änderungen nennen lassen). Vorher die geplanten Einträge als Tabelle zeigen, nach Bestätigung schreiben (Format siehe lernstandsakte):
 
+**Ist der Schülerdaten-Ordner für Claude nicht erreichbar** (IServ-Laufwerk in der Claude-App nicht freigebbar): die bestätigten Einträge als eine Datei in den **Akten-Eingang** legen (`akten-eingang/`, Format lernstandsakte, Abschnitt 1), nie in einen anderen Ordner. Kürzel und Code-Zuordnung stehen dann in `akten-eingang/lerngruppen.md`. Danach sagen, dass die Einträge erst nach „Übernehmen“ auf der Startseite in den Akten stehen. Excel und Bewertungsbögen in diesem Fall als Download geben.
+
 - **Kind-Akte** `<kuerzel>.md`, Bereich Leistungen, je Klausur eine Zeile:
   `2026-11-20 | Beleg | Klausur 2 (Exponentialfunktionen): 31/40 BE, 78 %, Note 2; stark: Wachstum modellieren; Lücke: Logarithmus anwenden | Quelle: pruefung-korrigieren, Klausur 2 | bestätigt`
   Stärke und Lücke je höchstens ein Stichwort, abgeleitet aus den Teilaufgaben mit voller bzw. ohne Punktzahl. Keine Prüfhinweise, keine Alternativwertungen.
