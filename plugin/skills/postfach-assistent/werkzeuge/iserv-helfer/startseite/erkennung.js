@@ -325,6 +325,20 @@ function nxAusgeblendet(t){const w=nxWeg()[nxKey(t)];if(!w)return false;if(w==="
 function nxSetzen(key,wert){const w=nxWeg();
   const heute=isoTag(new Date());for(const k in w)if(w[k]!=="erledigt"&&w[k]<=heute||k.slice(0,10)<plusT(heute,-120))delete w[k];  // aufräumen
   w[key]=wert;store.set("nx-weg",w)}
+/* LEB-online-Bearbeitungsstand (ab 0.46): der Helfer merkt beim Öffnen der Zeugnis-Listen bzw. beim Sammeln, welche Fächer
+   und Klassenbewertungen noch offen sind (ohne Namen, chrome.storage.local saLebStatus). */
+let lebStatus=null;
+try{chrome.storage.local.get("saLebStatus").then(v=>{lebStatus=v.saLebStatus||null;nxBald()}).catch(()=>{});
+  chrome.storage.onChanged.addListener((c,a)=>{if(a==="local"&&c.saLebStatus){lebStatus=c.saLebStatus.newValue||null;nxBald()}})}catch{}
+function lebKarte(){
+  const s=lebStatus;if(!s||!s.zeit||Date.now()-s.zeit>14*864e5)return null;
+  const hj=s.halbjahr||String(((s.kb&&Object.keys(s.kb).filter(k=>/^[12]$/.test(k)))||[]).slice(-1)[0]||"");
+  const f=(s.faecher||[]).filter(x=>x.status!=="fertig");const kb=(s.kb&&s.kb[hj])||{};const kOffen=(kb.offen||0)+(kb.angefangen||0)+(kb["?"]||0);
+  const ku=(s.kurse||[]).filter(x=>(x.status||[])[(+hj||1)-1]&&x.status[(+hj||1)-1]!=="fertig");
+  if(!f.length&&!kOffen&&!ku.length)return null;
+  const iso=isoTag(new Date(s.zeit));
+  return {_leb:true,iso,tage:Math.round((new Date(iso+"T12:00")-new Date(isoTag(new Date())+"T12:00"))/864e5),titel:`LEB-online ${s.klasse||""} ${hj?hj+". Hj":""}`.replace(/\s+/g," ").trim(),art:{id:"leb",name:"LEB-online"},f,kOffen,kGesamt:(s.kb&&s.kb.gesamt)||0,ku};
+}
 function nxKarten(){
   // Rückblick folgt der Auswahl „Zeitraum“ der Terminliste (höchstens 2 Wochen), voraus höchstens 3 Wochen
   const [zv,zn]=String(store.get("erk-zeitraum","2-8")).split("-").map(Number);
@@ -343,6 +357,7 @@ function nxKarten(){
     if(t._mm){const k=t.iso;if(!mm[k]){mm[k]={...t,gruppen:[]};karten.push(mm[k])}mm[k].gruppen.push(t);continue}
     karten.push(t)}
   karten.sort((a,b)=>{const ua=a.tage<0?0:1,ub=b.tage<0?0:1;return ua-ub||(ua===0?a.tage-b.tage:a.tage-b.tage)});
+  const lk=lebKarte();if(lk&&!nxAusgeblendet(lk))karten.unshift(lk);
   return karten;
 }
 function nxTag(t){return t.tage===0?"heute":t.tage===1?"morgen":t.tage>0?`in ${t.tage} Tagen`:t.tage===-1?"gestern":`vor ${-t.tage} Tagen`}
@@ -364,7 +379,13 @@ function naechstes(){
     const datum=`${wt} ${datumDE(t.iso).slice(0,6)}${t.zeit?`, ${t.zeit}`:""}`;
     const mein=!t._mm&&/^(klassenarbeit|test)$/.test(t.art.id)&&t.gruppe&&(t.gruppe.mehrdeutig||(t.gruppe.id&&!t.gruppe.nurKlasse));
     let titel,text,knoepfe="";
-    if(t._mm){
+    if(t._leb){
+      titel=esc(t.titel);
+      const teile=[];if(t.f.length)teile.push(`${t.f.length} ${t.f.length===1?"Zeugnisfach":"Zeugnisfächer"} nicht fertig`);
+      if(t.kOffen)teile.push(`Klassenbewertung: ${t.kOffen}${t.kGesamt?" von "+t.kGesamt:""} Kinder offen`);if(t.ku.length)teile.push(`${t.ku.length} eigene Kurse offen`);
+      text=esc(teile.join(" · "))+` <span class="note">(Stand beim letzten Öffnen in LEB-online)</span>`;
+      knoepfe=`<div class="nx-gruppen">${[...t.f.map(x=>`<span class="nx-gr offen" title="${x.status==="angefangen"?"angefangen":"offen"}">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...t.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`;
+    }else if(t._mm){
       titel=esc(t.titel.replace(/^Mitarbeitsnote\s*/,"").replace(/^(\d\. Quartal)\s*/,"$1, "));
       const offen=t.gruppen.filter(g=>g._mm.wenig).length;
       text=offen?`${offen} von ${t.gruppen.length} Lerngruppen mit Lücken (weniger als 2 Einträge)`:"Alle Lerngruppen haben genug Einträge";
