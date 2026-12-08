@@ -142,6 +142,19 @@
     return null;
   }
 
+  // Zahl der Leistungsüberprüfungen in der versteckten Tabelle: Datenzeilen ohne Kopf („Bezeichnung“), ohne Durchschnitt-Zeile,
+  // ohne Zeilen, die selbst Tabellen enthalten, mit mindestens zwei gefüllten Zellen und einer Note (Ziffer 1–6, auch „2 - gut“ oder „2,0“)
+  function lksZahl(lt) {
+    let n = 0;
+    for (const r of lt.querySelectorAll("tr")) {
+      if (r.querySelector("table") || r.querySelector("th")) continue;
+      const c = [...r.cells].map(x => klein(x.textContent)); const t = c.join(" ");
+      if (/durchschnitt|bezeichnung|leistungsart/i.test(t)) continue;
+      if (c.filter(Boolean).length >= 2 && c.some(x => /^[1-6]([,.]0+)?(\s*[-–].*)?$/.test(x) || /^n\.?\s?[bt]\.?$/i.test(x))) n++;
+    }
+    return n;
+  }
+
   /* ======================================================================
      1 Zeugnis-Noteneingabe vorausfüllen
      ====================================================================== */
@@ -156,7 +169,7 @@
       if (ergebnis == null && el(`lsk_hidden[${n}]`)) ergebnis = zahl(el(`lsk_hidden[${n}]`).value);
       const letzte = el(`letzte_note[${n}]`) ? zahl(el(`letzte_note[${n}]`).value) : null;
       let anzahl = null; const lt = document.getElementById(`lks_tr[${n}]`);
-      if (lt) { anzahl = 0; for (const r of lt.querySelectorAll("tr")) { const c = [...r.cells].map(x => klein(x.textContent)); if (c.length && !/durchschnitt/i.test(c.join(" ")) && c.some(x => /^[1-6]$/.test(x))) anzahl++; } }
+      if (lt) anzahl = lksZahl(lt);
       return { n, sel, name, ergebnis, letzte, anzahl, av: el(`schuljahre_arbeitsverhalten_id[${n}]`), sv: el(`schuljahre_sozialverhalten_id[${n}]`),
         kursNae: el(`kursstufen_halbjahr_id[${n}]`), begr: el(`begruendung[${n}]`), k: "" };
     });
@@ -310,8 +323,8 @@
       let schnitt = durchschnittVon(lt); if (schnitt == null && g("lsk_hidden")) schnitt = zahl(g("lsk_hidden").value);
       // Leistungsüberprüfungen des Kindes: Zahl mit Note und jüngstes Datum (zum Abgleich mit dem PDF: welche Quelle ist aktueller/vollständiger?)
       let anzahl = null, letztes = "";
-      if (lt) { anzahl = 0; for (const tr of lt.querySelectorAll("tr")) { const c = [...tr.cells].map(x => klein(x.textContent)); if (!c.length || /durchschnitt/i.test(c.join(" "))) continue;
-        if (c.some(x => /^[1-6]$/.test(x))) anzahl++; for (const m of c.join(" ").matchAll(/(\d{2})\.(\d{2})\.(\d{4})/g)) { const iso = `${m[3]}-${m[2]}-${m[1]}`; if (iso > letztes) letztes = iso; } } }
+      if (lt) { anzahl = lksZahl(lt); for (const tr of lt.querySelectorAll("tr")) { const c = [...tr.cells].map(x => klein(x.textContent)); if (!c.length || /durchschnitt/i.test(c.join(" "))) continue;
+        for (const m of c.join(" ").matchAll(/(\d{2})\.(\d{2})\.(\d{4})/g)) { const iso = `${m[3]}-${m[2]}-${m[1]}`; if (iso > letztes) letztes = iso; } } }
       const st = x => { const s = g(x); const oo = s && s.querySelector("option[selected]"); return oo ? ((klein(oo.textContent).match(/^([a-e])\b/i) || [])[1] || "").toLowerCase() : ""; };
       aus[id] = { note: d ? +d : null, sonder, schnitt, anzahl, letztes, av: st("schuljahre_arbeitsverhalten_id"), sv: st("schuljahre_sozialverhalten_id") };
     }

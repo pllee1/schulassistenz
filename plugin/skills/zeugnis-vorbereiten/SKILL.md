@@ -43,7 +43,12 @@ Kurz fragen, nur was fehlt:
 ## 3. Arbeits- und Sozialverhalten
 
 1. Je Kind aus der Akte lesen: Bereich „Arbeits- und Sozialverhalten“, dazu über `lerngruppen/kuerzel-verknuepfung.md` die Akten aller verknüpften Kürzel. AV und SV dürfen fachübergreifend zusammengeführt werden; jede Quelle mit Kürzel und Lerngruppe nennen.
-2. **Stufenvorschlag** je Bereich nach der Skala des Profils, mit Begründung: Anzahl der Beobachtungen, Verteilung der Symbole, Entwicklung, typische Situationen. Weniger als 3 Beobachtungen je Bereich: „Datenlage dünn“, Stufe offen lassen oder ausdrücklich als Vermutung kennzeichnen. Liegen keine Hinweise auf Abweichungen vor, die mittlere Stufe der Schule („entspricht den Erwartungen“) nur vorschlagen, nicht unterstellen.
+2. **Stufenvorschlag** je Bereich nach der Skala des Profils, mit Begründung: Anzahl der Beobachtungen, Verteilung der Symbole, Entwicklung, typische Situationen. So gewichten:
+   - **Ausgangspunkt ist die mittlere Stufe (c, „entspricht den Erwartungen“)**, solange die Akte nichts anderes zeigt.
+   - **Positive Vermerke** (z. B. `AV+`, `SV+`, „hilft anderen“, „arbeitet selbstständig“) und **gute Mitarbeitsnoten** (mündliche Teilnote, Mitarbeitsnoten aus beobachtung-dokumentieren, Quartalsnoten) sprechen für eine bessere Stufe (b, bei durchgehend sehr guten Einträgen a).
+   - **Negative Vermerke** (`AV-`, `SV-`, fehlende Hausaufgaben, Störungen) und **schlechte Mitarbeitsnoten** sprechen entsprechend für eine schlechtere Stufe (d, bei durchgehend schwachen Einträgen e). Mitarbeitsnoten zählen vor allem fürs Arbeitsverhalten, für das Sozialverhalten nur, wenn die Einträge das Miteinander betreffen.
+   - Grob: Mitarbeit im Schnitt 1–1,9 → a/b, 2–2,9 → b, 3–3,4 → c, 3,5–4,4 → d, ab 4,5 → e; Vermerke verschieben um höchstens eine Stufe. Jeden Vorschlag mit den Einträgen begründen, die ihn tragen.
+   - Weniger als 3 Beobachtungen und keine Mitarbeitsnote: c vorschlagen und „Datenlage dünn“ dazuschreiben.
 3. **Bemerkungen (Freitext)**, wenn Formular oder Lehrkraft das vorsehen:
    - Stärkenorientiert, konkret, beobachtbar, Längenvorgabe der Vorlage einhalten. Platzhalter `«Vorname»`, Pronomen neutral oder nach Vorgabe der Lehrkraft.
    - Klar und ohne verdeckte Zeugnissprache: Was gemeint ist, steht da („arbeitet im Unterricht meist konzentriert mit; Hausaufgaben fehlten mehrfach“). Keine Etiketten, Diagnosen, Vermutungen über Gründe, Familie oder Gesundheit.
