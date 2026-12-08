@@ -2119,6 +2119,30 @@ function lebWerte(q,daten,ed){const w={};const ganz=v=>Math.min(6,Math.max(1,Mat
     if(q.typ==="mm"){const m=mittel(es.map(e=>e.v));w[d.k]={note:ganz(m),info:`Ø ${komma(m,2)} aus ${es.length} ${es.length===1?"Note":"Noten"}`}}
     else{const e=es[es.length-1];w[d.k]={note:ganz(e.v),info:e.was}}});
   return w}
+/* Zeugnis nach LEB-online ohne Umweg über Claude (ab 0.49): Note aus dem Zeugnisvorschlag, AV/SV nach Pauls Regel aus der Akte.
+   Note: x,5 zugunsten des Kindes. AV: Ausgangspunkt c, Mitarbeit (Schnitt im Zeitraum) 1–1,4 a, 1,5–2,9 b, 3–3,4 c, 3,5–4,4 d, ab 4,5 e.
+   SV: Ausgangspunkt c. Vermerke AV+/AV−/SV+/SV− verschieben um eine Stufe nur bei mindestens 3 gleichgerichteten Einträgen
+   aus mindestens 2 Wochen und ohne gegenläufige Einträge (dann gekennzeichnet). Ergebnis nur mit Kürzeln in chrome.storage.local
+   saLebZeugnis; der LEB-Kasten (leb-zusatz.js) ordnet über die Kürzelliste zu. Pädagogische Entscheidung und Speichern bleiben bei der Lehrkraft. */
+const STUFEN="abcde";
+function zgVorschlag(akteText,d,imZr){
+  const gilt=x=>x.filter(e=>!e.alt);
+  const z=d.z;const note=z==null?null:Math.min(6,Math.max(1,Math.ceil(z-0.5-1e-9)));
+  const hinweise=[];if(z!=null&&Math.abs(z-Math.floor(z)-0.5)<=0.15)hinweise.push(`Grenzfall ${komma(z,2)}`);
+  const mm=gilt(d.mm||[]).map(e=>e.v);const ms=mm.length?mittel(mm):null;
+  let av=2;if(ms!=null)av=ms<1.5?0:ms<3?1:ms<3.5?2:ms<4.5?3:4;
+  let sv=2;const verm={AV:[],SV:[]};
+  for(const zl of String(akteText||"").split("\n")){const t=zl.match(/^\s*-\s*(\d{4}-\d{2}-\d{2})\s*\|[^|]*\|\s*(AV|SV)([+\-−])/);if(!t||!imZr(t[1]))continue;if(/\|\s*(offen|verworfen|gestrichen)/i.test(zl))continue;verm[t[2]].push({d:t[1],r:t[3]==="+"?1:-1})}
+  const woche=d0=>{const x=new Date(d0+"T12:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
+  const schieben=l=>{const p=l.filter(x=>x.r>0),n=l.filter(x=>x.r<0);const g=p.length&&!n.length?p:n.length&&!p.length?n:null;
+    if(!g||g.length<3||new Set(g.map(x=>woche(x.d))).size<2)return 0;return g[0].r>0?-1:1};
+  const sa=schieben(verm.AV),ss=schieben(verm.SV);
+  if(sa){av=Math.min(4,Math.max(0,av+sa));hinweise.push(`AV verschoben wegen ${verm.AV.length} Vermerken, bitte prüfen`)}
+  if(ss){sv=Math.min(4,Math.max(0,sv+ss));hinweise.push(`SV verschoben wegen ${verm.SV.length} Vermerken, bitte prüfen`)}
+  if(ms==null&&!verm.AV.length)hinweise.push("AV: keine Mitarbeitsnote, Ausgangswert c");
+  const info=`${z!=null?"Ø "+komma(z,2):"keine Noten"}${ms!=null?` · Mitarbeit Ø ${komma(ms,1)} (${mm.length})`:""}${verm.AV.length||verm.SV.length?` · Vermerke AV ${verm.AV.map(x=>x.r>0?"+":"−").join("")||"–"}, SV ${verm.SV.map(x=>x.r>0?"+":"−").join("")||"–"}`:""}`;
+  return {note,av:STUFEN[av],sv:STUFEN[sv],info,hinweise};
+}
 /* Für andere Teile der Startseite (z. B. „Was steht an?“): Notenübersicht mit vorgewähltem LEB-Panel öffnen */
 window.saLebOeffnen=(gid,quelleId,o)=>{if(quelleId)store.set("leb-quelle-"+gid,quelleId);return zeigeNoten(gid,{leb:quelleId||store.get("leb-quelle-"+gid,null),sofort:!!(o&&o.sofort)})};
 function lebMmBez(sj,von,bis){if(bis&&von===`${sj}-08-01`&&!(lebQuartal(sj,null,1)[1]===bis))return `mündlich bis ${datumDE(bis)}`;const n=[1,2,3,4].find(i=>lebQuartal(sj,null,i)[0]===von);return n?`mündlich ${n}. Quartal`:"mündlich"}
@@ -2203,6 +2227,13 @@ async function zeigeNoten(gidStart,opt){
     const bzN=t=>String(t||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/klausur|klassenarbeit|\bka\b/g,"ka").replace(/\b(nr|nummer)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
     const inLeb=q=>{if(!lebStand)return null;const b=q.id==="mm"?null:bzN(q.titel);return b?lebStand.liste.find(e=>bzN(e.bez)===b)||null:null};
     const lebStandHTML=lebStand&&lebStand.liste.length?`<div class="note n-lebstand"><strong>In LEB-online eingetragen</strong> (Stand ${esc(new Date(lebStand.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}): ${lebStand.liste.map(e=>`${esc(e.bez||"ohne Bezeichnung")}${e.datum?" ("+esc(e.datum)+")":""}${e.von!=null?` · ${e.noten}/${e.von} Noten`:""}`).join(" · ")}<br><span class="sub">Aktualisiert sich, sobald du in LEB-online die Leistungsüberprüfungen dieser Lerngruppe öffnest.</span></div>`:"";
+    if(ed&&ed.typ==="zg"){
+      const vs={};daten.forEach(d=>{const a=g.akten.find(x=>x.kuerzel===d.k);vs[d.k]=zgVorschlag(a?a.text:"",d,imZr)});ed.vs=vs;
+      edHTML=`<div class="n-edit"><div><strong>Zeugnis nach LEB-online</strong> · ${esc(gid)} · Zeitraum: ${zr==="sj"?"Schuljahr":zr==="hj1"?"1. Halbjahr":"2. Halbjahr"}</div>
+        <p class="note">Ohne Claude: Note aus dem Zeugnisvorschlag (x,5 zugunsten des Kindes), AV aus den Mitarbeitsnoten (Ausgangspunkt c), SV Ausgangspunkt c; Vermerke AV+/AV−/SV+/SV− verschieben nur bei mindestens 3 gleichgerichteten aus mehreren Wochen. Grenzfälle und Verschiebungen sind markiert. Für Bemerkungen und Begründungen bei Notensprüngen bleibt die Kachel „Zeugnisnoten für LEB-online“.</p>
+        <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Note</th><th>AV</th><th>SV</th><th>aus</th><th>bitte ansehen</th></tr></thead><tbody>${reihe.map(k=>{const v=vs[k];return `<tr><td class="m">${esc(k)}</td>${zeigN?`<td>${esc(nameVon(k))}</td>`:""}<td class="m">${v.note??"–"}</td><td class="m">${v.av}</td><td class="m">${v.sv}</td><td class="note">${esc(v.info)}</td><td>${v.hinweise.map(h=>`<span class="hinweis-warn" style="display:inline;padding:0 4px">${esc(h)}</span>`).join(" ")}</td></tr>`}).join("")}</tbody></table></div>
+        <div class="actions"><button class="btn primary small" id="zg-ok">Für LEB-online bereitlegen</button><button class="btn ghost small" id="ne-zu">Abbrechen</button><span class="toast" id="zg-toast" role="status"></span></div>
+        <p class="note">Danach in LEB-online Zeugnisse › Bewerten › Noteneingabe des Fachs öffnen: Der Kasten unten rechts zeigt die Vorschläge, „Ins Formular füllen“ trägt sie ein. Speichern klickst du selbst. Gespeichert wird im Helfer nur mit Kürzeln.</p></div>`}
     if(ed&&ed.typ==="leb"){const q=lebQ.find(x=>x.id===ed.q)||lebQ.find(x=>x.id==="mm")||lebQ[0];ed.q=q?q.id:null;
       if(q){if(ed.art==null)ed.art=q.art;if(q.id==="mm"&&!ed.von){const v=lebQuartal(sj,heuteISO());ed.von=v[0];ed.bis=v[1]}if(ed.bez==null)ed.bez=q.id==="mm"?lebMmBez(sj,ed.von):q.titel}
       const werte=q?lebWerte(q,daten,ed):{};
@@ -2232,6 +2263,7 @@ async function zeigeNoten(gidStart,opt){
         <button class="btn ghost small" id="n-namen" aria-pressed="${zeigN}">${zeigN?"Namen ausblenden":"Namen einblenden"}</button>
         <button class="btn ${bearb?"primary":"ghost"} small" id="n-bearb" aria-pressed="${bearb}" title="Noten eintragen, korrigieren oder streichen">${bearb?"Bearbeiten beenden":"Noten bearbeiten"}</button>
         ${bearb?`<button class="btn ghost small" id="n-alle">Für alle eintragen</button>`:""}
+        ${np?"":`<button class="btn ${ed&&ed.typ==="zg"?"primary":"ghost"} small" id="n-zg" title="Zeugnisnote, AV und SV aus den Akten für die LEB-Noteneingabe bereitlegen">Zeugnis nach LEB</button>`}
         ${np?"":`<button class="btn ${ed&&ed.typ==="leb"?"primary":"ghost"} small" id="n-leb" title="Noten für LEB-online bereitlegen; der Helfer trägt sie dort ein">Nach LEB-online</button>`}
         <button class="btn ghost small" id="n-druck">Drucken</button>
       </div>
@@ -2252,6 +2284,12 @@ async function zeigeNoten(gidStart,opt){
     $("#n-sort").addEventListener("change",e=>{store.set("noten-sort",e.target.value);zeichnen()});
     $("#n-namen").addEventListener("click",()=>{store.set("akten-namen",!store.get("akten-namen",false));zeichnen()});
     $("#n-bearb").addEventListener("click",()=>{bearb=!bearb;store.set("noten-bearbeiten",bearb);ed=null;zeichnen()});
+    if($("#n-zg"))$("#n-zg").addEventListener("click",()=>{ed=ed&&ed.typ==="zg"?null:{typ:"zg"};zeichnen()});
+    if($("#zg-ok"))$("#zg-ok").addEventListener("click",async()=>{
+      try{const alt=((await chrome.storage.local.get("saLebZeugnis")).saLebZeugnis||{}).eintraege||{};const neu={...alt};
+        for(const [k,v] of Object.entries(ed.vs||{})){const e={quelle:"Startseite",av:v.av,sv:v.sv};if(v.note!=null)e.note=String(v.note);if(v.hinweise.length)e.hinweis=v.hinweise.join("; ");neu[k]=e}
+        await chrome.storage.local.set({saLebZeugnis:{stand:Date.now(),eintraege:neu}});
+        $("#zg-toast").textContent=`${Object.keys(ed.vs||{}).length} Kinder bereitgelegt`}catch(e){$("#zg-toast").textContent="Bereitlegen ging nicht: "+(e.message||e)}});
     if($("#n-leb"))$("#n-leb").addEventListener("click",()=>{ed=ed&&ed.typ==="leb"?null:{typ:"leb",q:store.get("leb-quelle-"+gid,null)};zeichnen()});
     if($("#lb-q"))$("#lb-q").addEventListener("change",e=>{ed={typ:"leb",q:e.target.value};store.set("leb-quelle-"+gid,e.target.value);zeichnen()});
     if($("#lb-art"))$("#lb-art").addEventListener("change",e=>{ed.art=+e.target.value});
