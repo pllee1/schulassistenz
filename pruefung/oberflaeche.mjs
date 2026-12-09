@@ -24,7 +24,8 @@ if (!ziel) { console.error("Aufruf: node pruefung/oberflaeche.mjs <Datei oder UR
 let server = null, adresse = ziel;
 if (!/^[a-z]+:\/\//.test(ziel)) {
   const http = await import("node:http");
-  const wurzel = process.cwd();
+  const voll = path.resolve(ziel), wurzel = voll.startsWith(process.cwd() + path.sep) ? process.cwd() : path.dirname(voll);
+  if (!fs.existsSync(voll)) { console.error("Datei nicht gefunden: " + ziel); process.exit(2); }
   const TYP = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ttf": "font/ttf" };
   server = http.createServer((q, a) => {
     const d = path.join(wurzel, decodeURIComponent(q.url.split("?")[0]));
@@ -92,9 +93,33 @@ function pruefen() {
       if (e.matches("button,[role=button]") && !text(e) && !e.title) befunde.push({ art: "Knopf ohne Beschriftung", wo: pfad(e) });
     }
   }
+  // Ragt aus dem Fenster (auch in festen Fenstern/Dialogen, die die Seitenbreite nicht vergrößern)
+  const raus = new Set();
+  for (const e of alle) {
+    const r = e.getBoundingClientRect();
+    if (r.right <= innerWidth + 2 && r.left >= -2) continue;
+    let geclippt = false;
+    for (let x = e.parentElement; x && x !== document.documentElement; x = x.parentElement) {
+      const cs = getComputedStyle(x);
+      if (/(auto|scroll|hidden|clip)/.test(cs.overflowX)) { const xr = x.getBoundingClientRect(); if (cs.position === "fixed" && xr.width >= innerWidth * 0.95) continue; /* Seiten-Overlay zählt nicht als Rahmen */ if (xr.right <= innerWidth + 2 && xr.left >= -2) { geclippt = true; break; } }
+    }
+    if (geclippt || (e.parentElement && raus.has(e.parentElement))) { raus.add(e); continue; }
+    raus.add(e);
+    befunde.push({ art: `Ragt aus dem Fenster (${Math.round(r.left)}–${Math.round(r.right)}px bei ${innerWidth}px)`, wo: pfad(e), text: text(e) });
+  }
+  // Sehr hohe Tabellenzeilen (meist eine schmale Spalte mit viel Text, die die ganze Zeile aufbläht)
+  for (const tr of document.querySelectorAll("tr")) {
+    if (!sichtbar(tr)) continue;
+    const h = tr.getBoundingClientRect().height;
+    if (h > 140) befunde.push({ art: `Tabellenzeile ${Math.round(h)}px hoch`, wo: pfad(tr), text: text(tr) });
+  }
   // Überlappender Text: Blätter, die sich deutlich überschneiden und nicht ineinander liegen
+  // Nur, was im sichtbaren Ausschnitt seines Scroll-Rahmens liegt (weggescrollte Tabellenzellen überlappen nicht wirklich)
+  const imAusschnitt = e => { const r = e.getBoundingClientRect(); for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) { const xr = x.getBoundingClientRect(); if (r.right <= xr.left || r.left >= xr.right || r.bottom <= xr.top || r.top >= xr.bottom) return false; } } return true; };
+  const blockig = e => getComputedStyle(e).display !== "inline";
   const schwebt = e => { for (let x = e; x; x = x.parentElement) if (/fixed|sticky/.test(getComputedStyle(x).position)) return true; return false; };
-  const R = blaetter.filter(e => !schwebt(e)).slice(0, 600).map(e => [e, e.getBoundingClientRect()]);
+  const sichtRect = e => { let { left, top, right, bottom } = e.getBoundingClientRect(); for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) { const xr = x.getBoundingClientRect(); left = Math.max(left, xr.left); top = Math.max(top, xr.top); right = Math.min(right, xr.right); bottom = Math.min(bottom, xr.bottom); } } return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }; };
+  const R = blaetter.filter(e => !schwebt(e) && blockig(e) && imAusschnitt(e)).slice(0, 600).map(e => [e, sichtRect(e)]);
   for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
     const [e1, a] = R[i], [e2, b] = R[j];
     if (e1.contains(e2) || e2.contains(e1)) continue;
@@ -113,7 +138,8 @@ for (const g of GROESSEN) {
   const p = await ctx.newPage();
   const fehler = [];
   p.on("pageerror", e => fehler.push(String(e.message).slice(0, 150)));
-  await p.goto(adresse, { waitUntil: "load" });
+  const antwort = await p.goto(adresse, { waitUntil: "load" });
+  if (!antwort || !antwort.ok()) { console.error(`Seite nicht geladen (${antwort ? antwort.status() : "keine Antwort"}): ${adresse}`); process.exit(2); }
   await p.waitForTimeout(800);
   if (vorher) { await p.evaluate(vorher); await p.waitForTimeout(500); }
   await p.evaluate(() => scrollTo(0, 0));
@@ -121,10 +147,11 @@ for (const g of GROESSEN) {
   await p.screenshot({ path: bild, fullPage: true });
   const b = await p.evaluate(pruefen);
   // gleiche Befunde zusammenfassen
-  const zaehl = new Map(); for (const x of b) { const k = x.art.replace(/[\d.]+(px|:1|×\d+)/g, "…$1") + " · " + x.wo; zaehl.set(k, (zaehl.get(k) || 0) + 1); }
   console.log(`\n== ${g.n} (${g.w}×${g.h}) → ${bild}: ${b.length} Befunde`);
-  for (const x of b.slice(0, 40)) console.log(`  - ${x.art}: ${x.wo}${x.text ? `  „${x.text}“` : ""}`);
-  if (b.length > 40) console.log(`  … und ${b.length - 40} weitere`);
+  const gruppen = new Map();
+  for (const x of b) { const k = x.art.replace(/\d+(?:[.,]\d+)?/g, "#") + " · " + x.wo.replace(/#[\w-]+/g, ""); if (!gruppen.has(k)) gruppen.set(k, { x, n: 0 }); gruppen.get(k).n++; }
+  for (const { x, n } of [...gruppen.values()].slice(0, 40)) console.log(`  - ${x.art}: ${x.wo}${x.text ? `  „${x.text}“` : ""}${n > 1 ? `  (${n}×)` : ""}`);
+  if (gruppen.size > 40) console.log(`  … und ${gruppen.size - 40} weitere Arten`);
   for (const f of fehler) console.log(`  ! Skriptfehler: ${f}`);
   gesamt += b.length;
   if (g.n === "laptop") { await p.emulateMedia({ media: "print", colorScheme: "light" }); await p.screenshot({ path: path.join(aus, `${kurz}-druck.png`), fullPage: true }); }

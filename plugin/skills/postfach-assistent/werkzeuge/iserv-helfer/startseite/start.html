@@ -548,6 +548,9 @@ button.is-auf:hover .wu-neben{color:var(--ink)}button.is-auf:focus-visible{outli
 html{scroll-padding-top:90px}
 @media (max-height:520px){.kopf{position:static}.lg-leiste{top:0}}
 .hw.neu{background:var(--surface);color:var(--ink);border:1px solid var(--accent)}.hw.neu summary{color:var(--ink)}
+/* Inhalte breiter als das Fenster: Raster-Spalte darf schrumpfen, breite Tabellen scrollen in ihrem Rahmen (Checkliste 2/3) */
+.panel{grid-template-columns:minmax(0,1fr)}
+.dialog-box:has(.kf-wrap){width:min(1500px,100%)}
 </style>
 </head>
 <body>

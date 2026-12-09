@@ -49,7 +49,9 @@ Jede Änderung an einer Oberfläche wird vor der Abgabe mit **Testdaten (nur Kun
 node pruefung/oberflaeche.mjs <html-Datei> --aus <ordner> [--name ansicht] [--speicher testdaten.json] [--vorher ansicht-oeffnen.js]
 ```
 
-Das Skript macht Bilder bei 1366×768, 1024×640, 1920×1080, 200 % Zoom und in der Druckansicht und meldet abgeschnittenen und überlappenden Text, waagerechtes Überlaufen, Schrift unter 12 px, Klickflächen unter 24 px, Knöpfe ohne Beschriftung und zu schwachen Kontrast. `--speicher` füllt `chrome.storage.local`, `--vorher` öffnet z. B. eine Ansicht. Befunde beheben oder im PR begründen.
+Das Skript macht Bilder bei 1366×768, 1024×640, 1920×1080, 200 % Zoom und in der Druckansicht und meldet abgeschnittenen und überlappenden Text, waagerechtes Überlaufen, Teile, die aus dem Fenster ragen (auch in Dialogen), sehr hohe Tabellenzeilen, Schrift unter 12 px, Klickflächen unter 24 px, Knöpfe ohne Beschriftung und zu schwachen Kontrast. `--speicher` füllt `chrome.storage.local`, `--vorher` öffnet z. B. eine Ansicht. Befunde beheben oder im PR begründen.
+
+Das Skript prüft nur, was auf dem Bild zu sehen ist. Deshalb **immer mit Daten in echter Größe** prüfen (eine Klasse mit 21 Kindern, alle Fächer, lange Namen, viele Hinweise), nie nur die leere Seite, und **in jeder Ansicht, in der das Teil erscheint** (z. B. als Fenster über „Heute“ und im Reiter der Lerngruppe). Vorbild: `pruefung/beispiele/konferenz-21-kinder.js`. Für jede neue Ansicht ein solches Beispiel anlegen.
 
 Zusätzlich je geänderter Ansicht ansehen:
 
