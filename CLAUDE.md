@@ -35,7 +35,7 @@ Weitere feste Regeln stehen im README („Gestaltung der Werkzeuge“, „Neue F
 ### C · Helfer als Chrome-Erweiterung
 
 21. **Eingeblendete Kästen stören nicht.** Zuklappbar, verdecken keine Knöpfe der Seite, merken ihren Zustand, erscheinen nur auf passenden Seiten, Stil im Shadow DOM.
-22. **„Was ist neu“.** Jede neue Helfer-Fassung trägt ein bis drei Sätze in Alltagssprache oben in `startseite/neu.js` ein. Sie erscheinen einmal auf der Startseite.
+22. **„Was ist neu“.** Jede neue Helfer-Fassung trägt ein bis drei Sätze in Alltagssprache oben in `startseite/neu.js` ein. Sie erscheinen einmal auf der Startseite. Ein Update startet den Helfer nie mitten in der Arbeit neu: Solange eine Helfer-Seite offen ist, zeigt die Startseite „Neue Fassung ist da · Jetzt neu starten“ (`saUpdateBereit` in `background.js`).
 23. **Sichere Standards.** Neues, das schreibt oder Namen zeigt, startet ausgeschaltet. Jeder Schalter sagt in einem Satz, was er tut.
 24. **Ausfälle abfangen.** Fällt IServ, WebUntis oder LEB aus, läuft der Rest weiter; der Kasten sagt, wie alt seine Daten sind.
 25. **Zwei Tabs, zwei Rechner.** Doppelt offene Ansichten überschreiben sich nicht ohne Hinweis.
