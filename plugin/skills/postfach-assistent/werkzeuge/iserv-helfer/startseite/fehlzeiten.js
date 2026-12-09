@@ -597,7 +597,7 @@ function monatsUebersicht(zeilen,namen){
   const sum=(l)=>{const o={ent:0,unent:0,offen:0,versp:0,vmin:0};for(const z of l){if(z.verspaetung){o.versp++;o.vmin+=z.min||0}else if(z.status==="entschuldigt")o.ent+=z.std;else if(z.status==="unentschuldigt")o.unent+=z.std;else o.offen+=z.std}return o};
   const zelle=o=>{const std=o.ent+o.unent+o.offen;if(!std&&!o.versp)return `<td class="z" style="color:var(--muted)">–</td>`;
     const tip=`${fmt(std)} Fehlstunden: ${fmt(o.ent)} entschuldigt, ${fmt(o.unent)} unentschuldigt, ${fmt(o.offen)} offen${o.versp?` · ${o.versp}× zu spät (${o.vmin} Min.)`:""}`;
-    return `<td class="z" title="${esc(tip)}">${std?`${fmt(std)}${o.unent?` <span style="color:var(--err)">(${fmt(o.unent)}u)</span>`:""}`:""}${o.versp?`<div style="font-size:11.5px;color:var(--warn)">${o.versp}× ⏱ ${o.vmin}′</div>`:""}</td>`};
+    return `<td class="z" title="${esc(tip)}">${std?`${fmt(std)}${o.unent?` <span style="color:var(--err)">(${fmt(o.unent)}u)</span>`:""}`:""}${o.versp?`<div style="font-size:12px;color:var(--warn)">${o.versp}× ⏱ ${o.vmin}′</div>`:""}</td>`};
   const kopf=monate.map(m=>`<th style="text-align:center">${MON[+m.slice(5)-1]}</th>`).join("");
   const rows=kinder.map(k=>{const l=zeilen.filter(z=>z.k===k);const nm=namen&&namen[k]?` <span class="nm">${esc([namen[k].vor,namen[k].nach].filter(Boolean).join(" "))}</span>`:"";
     return `<tr><td><span class="k">${esc(k)}</span>${nm}</td>${monate.map(m=>zelle(sum(l.filter(z=>z.iso.startsWith(m))))).join("")}${zelle(sum(l))}</tr>`}).join("");

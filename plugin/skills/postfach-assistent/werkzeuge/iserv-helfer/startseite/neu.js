@@ -1,0 +1,26 @@
+/* Schulassistenz-Startseite · „Was ist neu“ (ab Helfer 0.53, Checkliste Punkt 22)
+   Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
+   Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
+window.SA_WAS_IST_NEU = [
+  { v: "0.53.0", punkte: [
+    "Löschen und Leeren fragt jetzt nach: erst ein zweiter Klick löscht wirklich. Die Kürzelliste lässt sich danach noch 20 Sekunden zurückholen.",
+    "Kleine Schrift ist größer geworden (mindestens 12 Pixel).",
+    "Wer in Windows die „Animationseffekte“ ausgeschaltet hat, bekommt kein weiches Scrollen mehr.",
+  ] },
+];
+(async () => {
+  const hin = document.getElementById("hinweise"); if (!hin || !window.chrome || !chrome.storage) return;
+  const jetzt = chrome.runtime.getManifest().version;
+  const vgl = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const { saNeuGesehen } = await chrome.storage.local.get("saNeuGesehen");
+  if (!saNeuGesehen) { await chrome.storage.local.set({ saNeuGesehen: jetzt }); return; }
+  const neu = window.SA_WAS_IST_NEU.filter(n => vgl(n.v, saNeuGesehen) > 0 && vgl(n.v, jetzt) <= 0).slice(0, 3);
+  if (!neu.length) { if (vgl(jetzt, saNeuGesehen) > 0) chrome.storage.local.set({ saNeuGesehen: jetzt }); return; }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const h = document.createElement("div"); h.id = "neu-hw"; h.className = "hw neu"; h.setAttribute("role", "status");
+  h.innerHTML = `<details style="flex:1;min-width:0"><summary style="cursor:pointer">Neu im Helfer ${esc(jetzt)}: ${neu.reduce((a, n) => a + n.punkte.length, 0)} Neuerungen. Zum Lesen hier klicken.</summary>`
+    + `<ul style="margin:6px 0 0 18px;padding:0">${neu.flatMap(n => n.punkte.map(p => `<li>${esc(p)} <span style="color:var(--muted)">(${esc(n.v)})</span></li>`)).join("")}</ul></details>`
+    + `<button class="btn primary small" type="button">Verstanden</button>`;
+  h.querySelector("button").addEventListener("click", async () => { await chrome.storage.local.set({ saNeuGesehen: jetzt }); h.remove(); });
+  hin.appendChild(h);
+})();

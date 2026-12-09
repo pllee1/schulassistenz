@@ -10,6 +10,8 @@
    Er klickt nichts, ruft keine Adresse auf, ändert kein Feld und liest keine eingetragenen Werte. Überschriften werden unkenntlich
    gemacht (nur die Form bleibt), der Bericht läuft zusätzlich durch die Kürzelliste und verlässt den Browser nur, wenn du ihn kopierst. */
 (() => {
+  // Löschen erst nach zweitem Klick (innerhalb von 5 s), damit nichts aus Versehen weg ist
+  const zweimal = (b, fn, frage = "Wirklich löschen? Nochmal klicken") => { let t = null; const alt = b.textContent; b.addEventListener("click", ev => { if (!t) { b.textContent = frage; b.classList.add("frage"); t = setTimeout(() => { t = null; b.textContent = alt; b.classList.remove("frage"); }, 5000); return; } clearTimeout(t); t = null; b.textContent = alt; b.classList.remove("frage"); fn(ev); }); };
   if (window.__saLebKb) return; window.__saLebKb = true;
   if (window.top !== window && !document.querySelector("form")) return;
   const form = [...document.forms].find(f => f.querySelector('[name*="verhalten"],[name*="textbaustein"],[name*="bemerkung"]'));
@@ -78,7 +80,7 @@
     .ok{color:#8fcf9f}.warn{color:#e8b86a}
     textarea.kl{height:110px}select.w{background:#22201d;color:#efe8da;border:1px solid #38342f;border-radius:6px;padding:4px 6px;font:inherit}
     dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:8px 0}dt{color:#aaa196}dd{margin:0;white-space:pre-wrap}
-    button.g{padding:6px 10px;border-radius:8px;border:1px solid #38342f;background:#22201d;color:#efe8da;cursor:pointer;font-size:12.5px}
+    button.g{padding:6px 10px;border-radius:8px;border:1px solid #38342f;background:#22201d;color:#efe8da;cursor:pointer;font-size:12.5px}button.frage{border-color:#f28b7d;color:#f28b7d}
     details{margin-top:10px;border-top:1px solid #38342f;padding-top:6px}summary{cursor:pointer;color:#aaa196;font-size:12.5px}
     label.c{display:flex;gap:6px;align-items:center;color:#e8b86a;font-size:12.5px;margin:6px 0}
   </style><div class="bar"><h2><span>Schulassistenz: Arbeits- und Sozialverhalten</span><button class="x" title="Schließen">×</button></h2>
@@ -187,7 +189,7 @@
     info.className = "ok"; info.textContent = n + " übernommen" + (r.fehler.length ? ", nicht erkannt: " + r.fehler.slice(0, 5).join(", ") : "") + ".";
     root.querySelector("#vs-text").value = ""; wahl = wahl || erkennen(); zeichnen();
   });
-  root.querySelector("#vs-weg").addEventListener("click", async () => { daten = {}; wahl = ""; try { await chrome.storage.local.remove("saLebKb"); } catch (e) {} root.querySelector("#vs-info").textContent = "gelöscht"; zeichnen(); });
+  zweimal(root.querySelector("#vs-weg"), async () => { daten = {}; wahl = ""; try { await chrome.storage.local.remove("saLebKb"); } catch (e) {} root.querySelector("#vs-info").textContent = "gelöscht"; zeichnen(); });
   vsLaden();
   (document.body || document.documentElement).appendChild(host);
 })();

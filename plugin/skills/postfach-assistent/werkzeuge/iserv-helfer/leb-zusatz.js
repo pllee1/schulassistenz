@@ -14,6 +14,8 @@
    Abgerufen werden nur Seiten zum Lesen (Formulare und Berichte), mit Pause dazwischen. Namen bleiben in diesem Browser
    (chrome.storage.local); an Claude geht nur, was die Lehrkraft selbst kopiert, und das nur mit Kürzeln. */
 (() => {
+  // Löschen erst nach zweitem Klick (innerhalb von 5 s), damit nichts aus Versehen weg ist
+  const zweimal = (b, fn, frage = "Wirklich löschen? Nochmal klicken") => { let t = null; const alt = b.textContent; b.addEventListener("click", ev => { if (!t) { b.textContent = frage; b.classList.add("frage"); t = setTimeout(() => { t = null; b.textContent = alt; b.classList.remove("frage"); }, 5000); return; } clearTimeout(t); t = null; b.textContent = alt; b.classList.remove("frage"); fn(ev); }); };
   if (window.__saLebZusatz) return; window.__saLebZusatz = true;
   const P = location.pathname, Q = new URL(location.href).searchParams;
   const VERBOTEN = /del=|loesch|lösch|delete|logout|abmelden|holedaten|\/form\.php/i;
@@ -110,7 +112,7 @@
     .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px}
     p{margin:6px 0;color:#aaa196;font-size:12.5px}
     button.b{padding:7px 12px;border-radius:8px;border:1px solid #8fb3e8;background:#8fb3e8;color:#101a2b;font-weight:700;cursor:pointer;font-size:13px}
-    button.g{padding:6px 10px;border-radius:8px;border:1px solid #38342f;background:#22201d;color:#efe8da;cursor:pointer;font-size:12.5px}
+    button.g{padding:6px 10px;border-radius:8px;border:1px solid #38342f;background:#22201d;color:#efe8da;cursor:pointer;font-size:12.5px}button.frage{border-color:#f28b7d;color:#f28b7d}
     button:disabled{opacity:.5;cursor:default}
     textarea{width:100%;box-sizing:border-box;height:110px;background:#22201d;color:#efe8da;border:1px solid #38342f;border-radius:8px;font:12px Consolas,monospace;margin-top:6px}
     input.n,select.w{background:#22201d;color:#efe8da;border:1px solid #38342f;border-radius:6px;padding:3px 5px;font:inherit}input.n{width:54px}
@@ -295,7 +297,7 @@
         try { await chrome.storage.local.set({ saLebZeugnis: { stand: Date.now(), eintraege: daten } }); } catch (e) {}
         meldung = n + " Vorschläge übernommen" + (r.fehler.length ? ", nicht erkannt: " + r.fehler.slice(0, 5).join(", ") : "") + "."; art = "ok"; zeichnen();
       });
-      $("#weg").addEventListener("click", async () => { daten = {}; try { await chrome.storage.local.remove("saLebZeugnis"); } catch (e) {} meldung = "Vorschläge gelöscht."; zeichnen(); });
+      zweimal($("#weg"), async () => { daten = {}; try { await chrome.storage.local.remove("saLebZeugnis"); } catch (e) {} meldung = "Vorschläge gelöscht."; zeichnen(); });
     }
     (async () => {
       await listeLaden();
@@ -610,7 +612,7 @@
       $("#ok").addEventListener("click", async () => { const r = zeilenLesen($("#text").value); if (!Object.keys(r.aus).length) { zeichnen("Keine Zeile erkannt.", "warn"); return; }
         daten = Object.assign({}, daten, r.aus); try { await chrome.storage.local.set({ saLebTutor: { stand: Date.now(), eintraege: daten } }); } catch (e) {}
         wahl = wahl || kindDerSeite(Object.keys(daten)); zeichnen(Object.keys(r.aus).length + " übernommen.", "ok"); });
-      $("#weg").addEventListener("click", async () => { daten = {}; wahl = ""; try { await chrome.storage.local.remove("saLebTutor"); } catch (e) {} zeichnen("Gelöscht.", "ok"); });
+      zweimal($("#weg"), async () => { daten = {}; wahl = ""; try { await chrome.storage.local.remove("saLebTutor"); } catch (e) {} zeichnen("Gelöscht.", "ok"); });
     }
     (async () => { await listeLaden(); try { const v = await chrome.storage.local.get("saLebTutor"); daten = (v.saLebTutor && v.saLebTutor.eintraege) || {}; } catch (e) {} wahl = kindDerSeite(Object.keys(daten)); zeichnen(); })();
   }

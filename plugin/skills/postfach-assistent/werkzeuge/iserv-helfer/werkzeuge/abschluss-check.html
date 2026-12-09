@@ -84,7 +84,7 @@ td.def{color:var(--bad);font-weight:700;text-align:center}
 .lvl-title{margin:.9rem 0 .2rem;font-weight:700}
 .missing{color:var(--warn)}
 #mbar{display:none}
-@media (max-width:900px){#mbar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:5;gap:.6rem;align-items:center;justify-content:space-between;padding:.65rem .9rem;border-radius:12px;color:#fff;background:var(--pri);box-shadow:0 6px 20px rgba(0,0,0,.2);border:0;font:inherit;text-align:left}
+@media (max-width:900px){#mbar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:5;gap:.6rem;align-items:center;justify-content:space-between;padding:.65rem .9rem;border-radius:12px;color:var(--on-pri);background:var(--pri);box-shadow:0 6px 20px rgba(0,0,0,.2);border:0;font:inherit;text-align:left}
 #mbar.ok{background:var(--ok)}#mbar.warn{background:var(--warn)}#mbar.bad{background:var(--bad)}body{padding-bottom:70px}}
 /* Graphit & Heft: Überschreibungen der hellen Grundfarben */
 body{background:repeating-linear-gradient(0deg,transparent 0 31px,rgba(143,179,232,.05) 31px 32px),var(--bg);background-attachment:fixed}
@@ -103,6 +103,8 @@ header p{color:var(--muted);opacity:1}
 .badge{background:var(--bg)}
 .ico{color:#151412}.ico.bad{background:#4a453e;color:var(--ink)}
 summary{color:var(--pri)}
+.frage{border-color:#f28b7d!important;color:#f28b7d!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -455,7 +457,9 @@ document.addEventListener('click', (e) => {
   update();
 });
 $('#muendlich').addEventListener('change', (e) => { state.muendlich = e.target.value; update(); });
-$('#reset').addEventListener('click', () => { Object.assign(state, { jg: 10, stand: 'prognose', wpk: 'other', muendlich: '', grades: {}, levels: {} }); muendlichOptions(); update(); });
+// Löschen erst nach zweitem Klick (innerhalb von 5 s), damit nichts aus Versehen weg ist
+const zweimal = (b, fn, frage = "Wirklich löschen? Nochmal klicken") => { let t = null; const alt = b.textContent; b.addEventListener("click", ev => { if (!t) { b.textContent = frage; b.classList.add("frage"); t = setTimeout(() => { t = null; b.textContent = alt; b.classList.remove("frage"); }, 5000); return; } clearTimeout(t); t = null; b.textContent = alt; b.classList.remove("frage"); fn(ev); }); };
+zweimal($('#reset'), () => { Object.assign(state, { jg: 10, stand: 'prognose', wpk: 'other', muendlich: '', grades: {}, levels: {} }); muendlichOptions(); update(); }, 'Wirklich alles zurücksetzen? Nochmal klicken');
 $('#example').addEventListener('click', () => {
   Object.assign(state, { jg: 10, stand: 'prognose', wpk: 'frz', muendlich: 'GL',
     levels: { D: 'E', M: 'G', E: 'E', NW: 'E' },
@@ -569,7 +573,7 @@ function render(r) {
 }
 
 function setBar(cls, title) { const m = $('#mbar'); m.className = cls; m.innerHTML = `<span><small style="opacity:.85">Voraussichtlich</small><br><b>${esc(title)}</b></span><span>Details ↓</span>`; }
-$('#mbar').addEventListener('click', () => $('#result').scrollIntoView({ behavior: 'smooth' }));
+$('#mbar').addEventListener('click', () => $('#result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 function update() {
   syncButtons();
   const input = { jg: state.jg, stand: state.stand, wpkFrz: state.wpk === 'frz', muendlich: state.muendlich, grades: { ...state.grades }, levels: { ...state.levels } };
