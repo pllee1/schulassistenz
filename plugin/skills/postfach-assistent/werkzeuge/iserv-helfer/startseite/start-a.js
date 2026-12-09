@@ -30,6 +30,10 @@ let sdHandle=null,sdZustand="aus";
 const sdExtern=()=>!!(E.schuelerdaten&&String(E.schuelerdaten).trim());
 const sdRoot=()=>sdExtern()?sdHandle:ordnerHandle;
 const SD_ORDNER=["lerngruppen","kuerzellisten","ausgaben"];
+/* Ordner kuerzellisten/ (Kürzel ↔ Name). Ab Helfer 0.54 über den Kürzelschutz (kuerzelschutz.js): verschlüsselte Listen (*.sakl)
+   erscheinen hier unter ihrem alten Namen, werden beim Lesen entschlüsselt und beim Schreiben verschlüsselt. Sicherungen lesen den Ordner direkt. */
+async function klOrdner(root,o){const d=await root.getDirectoryHandle("kuerzellisten",o);return window.saKuerzelschutz?saKuerzelschutz.ordner(d):d}
+const klVerschluesselt=()=>!!(window.saKuerzelschutz&&saKuerzelschutz.an());
 const sdPfad=rel=>sdDav()?"IServ › Eigene › "+decodeURIComponent(String(E.schuelerdaten).replace(/^https:\/\/[^/]+\/webdav\/Files\/?/i,"")).replace(/\/+$/,"").split("/").concat(rel.replace(/\/$/,"").split("/")).filter(Boolean).join(" › "):sdExtern()?String(E.schuelerdaten).replace(/[\\/]+$/,"")+"\\"+rel.replace(/\//g,"\\").replace(/\\$/,""):pfad(rel);
 /* IServ „Eigene“ über den Schulassistenz-Helfer (WebDAV), wenn schuelerdaten eine Adresse https://…/webdav/Files/… ist.
    Chrome öffnet Netzlaufwerke nicht; die Ordner-Objekte unten verhalten sich wie Ordner des Browsers. */
@@ -222,7 +226,7 @@ function zeigeLokal(k){
   const slot=$("#panel-slot");merke(k);setTimeout(render,50);
   let body;
   if(k.ziel==="kuerzelliste"){
-    body=`<p>Die Kürzelliste öffnest du in Excel. ${sdExtern()?"Sie liegt im Schülerdaten-Ordner und geht nie an Claude.":"Sie bleibt auf diesem Rechner und wird nie hochgeladen."}</p>`
+    body=klVerschluesselt()?`<p>Deine Kürzellisten liegen verschlüsselt in <span class="path" id="p-pfad">${esc(sdPfad("kuerzellisten/"))}</span>. Namen änderst du unter Lerngruppen › Akten › „Kürzelliste bearbeiten“; dort kannst du eine Liste auch vorübergehend für Excel lesbar ablegen.</p>`:`<p>Die Kürzelliste öffnest du in Excel. ${sdExtern()?"Sie liegt im Schülerdaten-Ordner und geht nie an Claude.":"Sie bleibt auf diesem Rechner und wird nie hochgeladen."}</p>`
       +(E.kuerzelliste||sdExtern()?`<p>Deine Liste: <span class="path" id="p-pfad">${esc(sdExtern()?sdPfad("kuerzellisten/"):E.kuerzelliste)}</span></p>`:`<p class="note">Wo deine Liste liegt, kannst du in meine-einstellungen.js unter „kuerzelliste“ eintragen.</p>`)
       +`<p>Vorlage: <span class="path" id="${E.kuerzelliste||sdExtern()?"p-vorlage":"p-pfad"}">${esc(pfad("werkzeuge/pseudonymisierer/Kuerzelliste-Vorlage.xlsx"))}</span></p>`;
   }else{
@@ -280,6 +284,14 @@ const WERKZEUGE={pseudonymisierer:"werkzeuge/pseudonymisierer.html","abschluss-c
 function werkzeugOeffnen(name){
   const url=chrome.runtime.getURL(WERKZEUGE[name]||"");const w=window.open(url,"_blank");
   if(!w)return chrome.runtime.sendMessage({cmd:"tab",url}).catch(()=>{});
+  if(name==="pseudonymisierer"){   // ab 0.54: Kürzellisten (verschlüsselt) auf Knopfdruck im Pseudonymisierer an dieses Fenster geben
+    const listen=async e=>{
+      if(e.source!==w||!e.data||e.data.sa!=="kuerzellisten-bitte")return;
+      try{const dateien=window.saKuerzelschutz?await saKuerzelschutz.listenFuerWerkzeug():[];w.postMessage({sa:"kuerzellisten",dateien},"*")}
+      catch(x){w.postMessage({sa:"kuerzellisten",fehler:(x&&x.message)||"Die Kürzellisten ließen sich nicht lesen."},"*")}};
+    addEventListener("message",listen);
+    const zu=setInterval(()=>{if(w.closed){clearInterval(zu);removeEventListener("message",listen)}},5000);
+    return}
   if(name!=="abschluss-check")return;
   const antwort=async e=>{
     if(e.source!==w||!e.data||e.data.sa!=="logo-bitte")return;
@@ -569,7 +581,7 @@ function zeigeNeueGruppe(){
     <p class="note" id="ng-vorschau"></p>
     <div class="guard" id="ng-guard" hidden></div>
     <div class="actions"><button class="btn primary" id="ng-go">Anlegen</button><button class="btn ghost" id="p-close">Abbrechen</button><span class="toast" id="ng-toast" role="status"></span></div>
-    <p class="note">Die Seite legt im Datenordner den Ordner der Lerngruppe mit Gruppenakte und einer leeren Akte je Kürzel an, dazu unter kuerzellisten/ eine Kürzelliste (CSV, öffnet in Excel). Dort trägst du die Namen ein. Nichts davon geht an Claude.</p></div>`;
+    <p class="note">Die Seite legt im Datenordner den Ordner der Lerngruppe mit Gruppenakte und einer leeren Akte je Kürzel an, dazu unter kuerzellisten/ eine Kürzelliste${klVerschluesselt()?" (verschlüsselt). Die Namen trägst du danach hier auf der Startseite ein.":" (CSV, öffnet in Excel). Dort trägst du die Namen ein."} Nichts davon geht an Claude.</p></div>`;
   let preHand=false;
   const v=()=>({id:$("#ng-id").value.trim().toLowerCase().replace(/\s+/g,"-"),fach:$("#ng-fach").value.trim(),jg:$("#ng-jg").value.trim(),kurs:$("#ng-kurs").value.trim(),n:parseInt($("#ng-n").value,10),pre:$("#ng-pre").value.trim().toUpperCase(),sj:$("#ng-sj").value.trim()});
   const pruefe=()=>{
@@ -599,10 +611,13 @@ function zeigeNeueGruppe(){
       const ld=loeschDatum(x.sj);
       await schreibe(gd,"gruppe.md",`---\nlerngruppe: ${x.id}\nfach: ${x.fach}\njahrgang: ${x.jg}\nkurs: ${x.kurs}\nschuljahr: ${x.sj}\nanzahl: ${x.n}\nkuerzel: [${ks.join(", ")}]\nangelegt: ${heuteISO()}\nloeschen_ab: ${ld}\n---\n## Leistungen\n## Schwerpunkte\n## Unterricht\n## Termine\n`);
       for(const k of ks)await schreibe(gd,k+".md",kindAkte(k,x.id,x.sj,ld));
-      const kl=await sd.getDirectoryHandle("kuerzellisten",{create:true});
+      const kl=await klOrdner(sd,{create:true});
       const csv="\ufeffVorname;Nachname;Kürzel;Schüler-Code\r\n"+ks.map(k=>`;;${k};`).join("\r\n")+"\r\n";
       if(!(await existiert(kl,`Kuerzelliste-${x.id}.csv`)))await schreibe(kl,`Kuerzelliste-${x.id}.csv`,csv);
       await ordnerLesen(root);renderOrdner();
+      if(klVerschluesselt()){const g2=ordner.gruppen.find(y=>y.id===x.id);
+        slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt die Namen ein. Die Kürzelliste liegt verschlüsselt ${listenOrt()} und geht nie an Claude.</p><div class="actions"><button class="btn primary" id="p-namen">Namen eintragen</button><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
+        $("#p-namen").addEventListener("click",()=>{if(g2)kuerzellisteBearbeiten(g2)});$("#p-close").addEventListener("click",()=>slot.innerHTML="");$("#p-namen").focus();return}
       slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt in der Kürzelliste die Namen ein. Sie liegt ${listenOrt()} und geht nie an Claude.</p><p><span class="path" id="p-pfad">${esc(sdPfad("kuerzellisten/Kuerzelliste-"+x.id+".csv"))}</span></p><div class="actions"><button class="btn primary" id="p-kopie">Pfad kopieren</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="p-toast" role="status"></span></div></div>`;
       $("#p-kopie").addEventListener("click",()=>kopiere($("#p-pfad").textContent,$("#p-toast"),$("#p-pfad")));
       $("#p-close").addEventListener("click",()=>slot.innerHTML="");
@@ -631,7 +646,7 @@ async function kuerzelEntfernen(g,k){
       const nt=g.gruppeText.replace(re,(_,a1,l)=>a1+l.split(",").map(x=>x.trim()).filter(x=>x&&x!==k).join(", ")+"]").replace(/^anzahl:\s*(\d+)/m,(_,n)=>`anzahl: ${Math.max(0,+n-1)}`);
       await schreibe(gd,"gruppe.md",nt)}
     let hinweis="";
-    try{const kl=await sd.getDirectoryHandle("kuerzellisten");
+    try{const kl=await klOrdner(sd);
       try{const fh=await kl.getFileHandle(`Kuerzelliste-${g.id}.csv`);const alt=await (await fh.getFile()).text();
         const zeilen=alt.split(/\r?\n/);const neu=zeilen.filter(z=>!new RegExp("^[;,]*"+k+"[;,]*$").test(z.trim()));
         if(neu.length<zeilen.length){const w=await fh.createWritable();await w.write(neu.join("\r\n"));await w.close()}
@@ -657,7 +672,7 @@ async function kuerzelHinzufuegen(g){
     const ld=(g.gruppeText.match(/^loeschen_ab:\s*(.+)$/m)||[0,loeschDatum(sj)])[1].trim();
     await schreibe(gd,neu+".md",kindAkte(neu,g.id,sj,ld));
     if(g.gruppeText){const nt=g.gruppeText.replace(/^kuerzel:\s*\[(.*)\]/m,(_,l)=>`kuerzel: [${l?l+", ":""}${neu}]`).replace(/^anzahl:\s*(\d+)/m,(_,n)=>`anzahl: ${+n+1}`);await schreibe(gd,"gruppe.md",nt)}
-    try{const kl=await sd.getDirectoryHandle("kuerzellisten");const fh=await kl.getFileHandle(`Kuerzelliste-${g.id}.csv`);const alt=await (await fh.getFile()).text();
+    try{const kl=await klOrdner(sd);const fh=await kl.getFileHandle(`Kuerzelliste-${g.id}.csv`);const alt=await (await fh.getFile()).text();
       const w=await fh.createWritable();await w.write(alt.replace(/\r?\n?$/,"\r\n")+`;;${neu}\r\n`);await w.close()}catch{}
     await ordnerLesen(root);renderOrdner();
     const g2=ordner.gruppen.find(x=>x.id===g.id);if(g2)zeigeGruppe(g2);
@@ -676,7 +691,7 @@ function kuerzelSpalten(zeilen){
   return {kopf,iV,iN,iK,iC,titel:(zeilen[kopf]||[]).map(x=>String(x||"").trim())}}
 async function kuerzellisteLaden(gid){
   const sd=sdRoot();if(!sd)throw new Error("Bitte zuerst unter „Lerngruppen“ den Datenordner verbinden.");
-  let kl=null;try{kl=await sd.getDirectoryHandle("kuerzellisten")}catch{}
+  let kl=null;try{kl=await klOrdner(sd)}catch{}
   if(kl)for(const art of ["xlsx","csv"]){let fh;try{fh=await kl.getFileHandle(`Kuerzelliste-${gid}.${art}`)}catch{continue}
     const f=await fh.getFile();
     if(art==="xlsx"){const buf=await f.arrayBuffer();return {art,name:`Kuerzelliste-${gid}.xlsx`,buf,zeilen:await xlsxZeilen(buf)}}
@@ -729,15 +744,16 @@ async function kuerzellisteBearbeiten(g){
   if(sp.iK<0){meld(`In ${liste.name} fehlt die Spalte „Kürzel“. Bitte die Datei einmal in Excel prüfen.`);return}
   if(sp.iV<0||sp.iN<0){meld(`In ${liste.name} fehlen die Spalten „Vorname“ und „Nachname“. Bitte die Datei einmal in Excel prüfen.`);return}
   const tausch=store.get("namen-tausch",false);
+  const versch=window.saKuerzelschutz?await saKuerzelschutz.verschluesselt(liste.name).catch(()=>false):false;
   const ausDatei={};liste.zeilen.slice(sp.kopf+1).forEach(z=>{const k=String(z[sp.iK]||"").trim();if(k&&!ausDatei[k])ausDatei[k]={vor:String(z[sp.iV]??"").trim(),nach:String(z[sp.iN]??"").trim(),code:sp.iC>=0?String(z[sp.iC]??"").trim():""}});
   const ks=[...new Set([...g.akten.map(a=>a.kuerzel),...Object.keys(ausDatei)])].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
   const titelV=tausch?sp.titel[sp.iN]:sp.titel[sp.iV],titelN=tausch?sp.titel[sp.iV]:sp.titel[sp.iN];
   slot.innerHTML=`<div class="panel"><div class="p-kopf"><h4>Kürzelliste ${esc(g.id)}</h4><span class="sp"></span><button class="btn ghost small" id="kl-zurueck">Zurück zu den Akten</button></div>
-    <p class="note">Hier korrigierst du Namen oder trägst fehlende ein. Gespeichert wird direkt in <span class="path">${esc(sdPfad("kuerzellisten/"+liste.name))}</span>${liste.art==="neu"?" (die Datei wird neu angelegt)":""}. Die Namen bleiben ${listenOrt()} und gehen nie an Claude.</p>
+    <p class="note">Hier korrigierst du Namen oder trägst fehlende ein. Gespeichert wird direkt in <span class="path">${esc(sdPfad("kuerzellisten/"+liste.name))}</span>${liste.art==="neu"?" (die Datei wird neu angelegt)":""}${versch||(liste.art==="neu"&&klVerschluesselt())?", verschlüsselt":""}. Die Namen bleiben ${listenOrt()} und gehen nie an Claude.</p>
     <div class="r-tab-wrap"><table class="r-tab kl-tab" id="kl-tab"><thead><tr><th>Kürzel</th><th>${esc(titelV||"Vorname")}</th><th>${esc(titelN||"Nachname")}</th>${sp.iC>=0?`<th>${esc(sp.titel[sp.iC])}</th>`:""}<th></th></tr></thead><tbody>${ks.map(k=>{const n=ausDatei[k]||{vor:"",nach:"",code:""};const a=tausch?n.nach:n.vor,b=tausch?n.vor:n.nach;
       return `<tr data-k="${esc(k)}"><td class="m"><b>${esc(k)}</b></td><td><input data-f="a" value="${esc(a)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelV||"Vorname")} ${esc(k)}"></td><td><input data-f="b" value="${esc(b)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelN||"Nachname")} ${esc(k)}"></td>${sp.iC>=0?`<td><input data-f="c" class="mono" value="${esc(n.code)}" autocomplete="off" spellcheck="false" style="max-width:9em" aria-label="Code ${esc(k)}"></td>`:""}<td><small>${[g.akten.some(x=>x.kuerzel===k)?"":"keine Akte",ausDatei[k]?"":"fehlt bisher in der Liste"].filter(Boolean).join(", ")}</small></td></tr>`}).join("")}</tbody></table></div>
     <p class="note" id="kl-info"></p>
-    <div class="actions"><button class="btn primary" id="kl-speichern" disabled>Speichern</button><button class="btn ghost" id="kl-verwerfen" disabled>Änderungen verwerfen</button><span class="toast" id="kl-toast" role="status"></span></div></div>`;
+    <div class="actions"><button class="btn primary" id="kl-speichern" disabled>Speichern</button><button class="btn ghost" id="kl-verwerfen" disabled>Änderungen verwerfen</button>${versch?`<button class="btn ghost" id="kl-excel" title="Legt die Liste vorübergehend lesbar daneben, z. B. für weitere Tabellenblätter. Danach fragt die Startseite, ob sie die Änderungen übernimmt.">Für Excel lesbar ablegen</button>`:""}<span class="toast" id="kl-toast" role="status"></span></div></div>`;
   const zeilenWerte=()=>[...slot.querySelectorAll("#kl-tab tbody tr")].map(tr=>{const v=f=>{const i=tr.querySelector(`input[data-f="${f}"]`);return i?i.value.replace(/\s+/g," ").trim():""};
     const a=v("a"),b=v("b");return {k:tr.dataset.k,vor:tausch?b:a,nach:tausch?a:b,code:sp.iC>=0?v("c").toUpperCase():""}});
   const geaendert=()=>zeilenWerte().filter(w=>{const o=ausDatei[w.k];return o?(o.vor!==w.vor||o.nach!==w.nach||(sp.iC>=0&&o.code.toUpperCase()!==w.code)):(w.vor||w.nach||w.code)});
@@ -756,12 +772,16 @@ async function kuerzellisteBearbeiten(g){
       const a=tr.querySelector('input[data-f="a"]'),b=tr.querySelector('input[data-f="b"]');if(a)a.value=tausch?x.nach:x.vor;if(b)b.value=tausch?x.vor:x.nach})}}catch{}
   pruefe();
   if(lebVorgemerkt.length)$("#kl-toast").textContent=`${lebVorgemerkt.length} ${lebVorgemerkt.length===1?"Schreibweise":"Schreibweisen"} aus LEB-online eingesetzt (markiert). Prüfen und „Speichern“ klicken.`;
+  if($("#kl-excel"))$("#kl-excel").addEventListener("click",async()=>{const t=$("#kl-toast");
+    try{t.textContent="Lege die lesbare Fassung ab …";const p=await saKuerzelschutz.lesbarAnlegen(liste.name);
+      t.textContent=`Lesbar abgelegt: ${p}. Nach dem Bearbeiten in Excel speichern und schließen; oben auf der Startseite dann „Änderungen übernehmen“ oder „Lesbare Fassung verwerfen“.`}
+    catch(e){t.textContent=(e&&e.message)||"Das hat nicht geklappt. Deine verschlüsselte Liste ist unverändert."}});
   $("#kl-zurueck").addEventListener("click",()=>{if(geaendert().length&&!$("#kl-zurueck").dataset.sicher){$("#kl-zurueck").dataset.sicher="1";$("#kl-toast").textContent="Noch nicht gespeichert. Nochmal klicken verwirft die Änderungen.";return}zurueck()});
   $("#kl-verwerfen").addEventListener("click",async()=>{if(lebVorgemerkt.length)try{const {saLebNamen}=await chrome.storage.local.get("saLebNamen");await chrome.storage.local.set({saLebNamen:(saLebNamen||[]).filter(x=>x.gruppe!==g.id)})}catch{}kuerzellisteBearbeiten(g)});
   $("#kl-speichern").addEventListener("click",async()=>{const t=$("#kl-toast");const ae=geaendert();if(!ae.length)return;
     $("#kl-speichern").disabled=true;t.textContent="Speichere …";
     try{
-      const sd=await sdSchreib();const kl=await sd.getDirectoryHandle("kuerzellisten",{create:true});
+      const sd=await sdSchreib();const kl=await klOrdner(sd,{create:true});
       const frisch=await kuerzellisteLaden(g.id);   // kurz vor dem Schreiben neu lesen, falls die Datei inzwischen in Excel geändert wurde
       if(frisch.art!==liste.art)throw new Error("Die Kürzelliste wurde inzwischen ersetzt. Bitte „Änderungen verwerfen“ und neu eintragen.");
       const sp2=kuerzelSpalten(frisch.zeilen);const werte={};ae.forEach(w=>werte[w.k]={vor:w.vor,nach:w.nach,code:w.code});
@@ -1068,7 +1088,7 @@ async function zeigeKuerzel(){
   const slot=$("#panel-slot");
   if(ordner.zustand!=="an"||!sdRoot()){slot.innerHTML=`<div class="panel"><h4>Kürzel nachschlagen</h4><p>Dafür bitte unter „Lerngruppen“ zuerst den Datenordner${sdExtern()?" und den Schülerdaten-Ordner":""} verbinden.</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;$("#p-close").addEventListener("click",()=>slot.innerHTML="");return}
   const alle=[],dateien={};
-  let kl=null;try{kl=await sdRoot().getDirectoryHandle("kuerzellisten")}catch{}
+  let kl=null;try{kl=await klOrdner(sdRoot())}catch{}
   for(const g of ordner.gruppen){const m=await namenLesen(g.id);
     dateien[g.id]=kl?(await existiert(kl,`Kuerzelliste-${g.id}.xlsx`)?`Kuerzelliste-${g.id}.xlsx`:await existiert(kl,`Kuerzelliste-${g.id}.csv`)?`Kuerzelliste-${g.id}.csv`:""):"";
     const ks=[...new Set([...g.akten.map(a=>a.kuerzel),...Object.keys(m)])].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
@@ -1122,7 +1142,7 @@ async function zeigeVerknuepfen(){
   const anzahlNamen=mitNamen.length;
   slot.innerHTML=`<div class="panel"><h4>Kürzel verknüpfen</h4>
     <p class="note">Ein Kind in mehreren deiner Lerngruppen hat je Gruppe ein eigenes Kürzel. Hier legst du fest, welche Kürzel zum selben Kind gehören. Die Seite vergleicht dafür die Namen in deinen Kürzellisten. Die Namen siehst nur du. In die Datei lerngruppen/kuerzel-verknuepfung.md kommen nur Kürzel, und Claude führt darüber die Akten eines Kindes zusammen.</p>
-    ${anzahlNamen?"":`<div class="guard">In deinen Kürzellisten stehen noch keine Namen. Trag sie in kuerzellisten/ ein, dann findet die Seite Kinder in mehreren Gruppen von selbst. Von Hand verknüpfen geht unten auch so.</div>`}
+    ${anzahlNamen?"":`<div class="guard">In deinen Kürzellisten stehen noch keine Namen. Trag sie ${klVerschluesselt()?"bei der Lerngruppe über „Kürzelliste bearbeiten“":"in kuerzellisten/"} ein, dann findet die Seite Kinder in mehreren Gruppen von selbst. Von Hand verknüpfen geht unten auch so.</div>`}
     ${vorschlaege.length?`<h5 class="mini">Gefunden: gleiche Namen in mehreren Lerngruppen</h5><div class="r-tab-wrap"><table class="r-tab"><thead><tr><th></th><th>Name (nur hier)</th><th>Kürzel</th><th></th></tr></thead><tbody>${vorschlaege.map(zeile).join("")}</tbody></table></div>`:anzahlNamen?`<p class="note">Keine neuen Kinder in mehreren Gruppen gefunden.</p>`:""}
     <h5 class="mini">Von Hand verknüpfen</h5>
     <div class="fields"><label>Kürzel<select id="vk-a">${opts}</select></label><label>gehört zum selben Kind wie<select id="vk-b">${opts}</select></label></div>
@@ -1467,7 +1487,7 @@ function einrPunkte(){
     {id:"profil",pflicht:true,ok:!!(ordner.profil&&ordner.profil.schule),titel:"Schulprofil",
       hilfe:ordner.profil&&ordner.profil.schule?`${ordner.profil.schule}`:ordner.zustand==="an"?"In profil/profil.md fehlt die Schule. Sag Claude „Schulprofil einrichten“.":"Wird geprüft, sobald der Datenordner verbunden ist."},
     {id:"listen",pflicht:true,ok:ordner.zustand==="an"&&gr.length>0&&!ohne.length,titel:"Kürzellisten mit Namen",
-      hilfe:ordner.zustand!=="an"?"Wird geprüft, sobald der Datenordner verbunden ist.":!gr.length?"Noch keine Lerngruppen. Rechts „Neue Lerngruppe“ anlegen.":ohne.length?`Ohne Namen: ${ohne.join(", ")}. Trag sie in kuerzellisten/ ein. Die Listen bleiben auf deinen Rechnern und gehen nie an Claude.`:`Alle ${gr.length} Lerngruppen haben Namen. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken (gilt nur für diesen Browser).`},
+      hilfe:ordner.zustand!=="an"?"Wird geprüft, sobald der Datenordner verbunden ist.":!gr.length?"Noch keine Lerngruppen. Rechts „Neue Lerngruppe“ anlegen.":ohne.length?`Ohne Namen: ${ohne.join(", ")}. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein (die Listen liegen verschlüsselt).":"Trag sie in kuerzellisten/ ein."} Die Listen gehen nie an Claude.`:`Alle ${gr.length} Lerngruppen haben Namen. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken (gilt nur für diesen Browser).`},
     {id:"helfer",pflicht:false,ok:helferDa(),titel:"Schulassistenz-Helfer (Browser-Erweiterung)",
       hilfe:helferDa()?"Erkannt. Er holt Stundenplan, IServ-Kalender und Fehlzeiten aus WebUntis oder dem IServ-Klassenbuch und hilft im Postfach.":`Nicht erkannt. Am einfachsten: im Datenordner „Neuer-PC-einrichten.cmd“ doppelklicken. Sonst: 1. ${ext} öffnen, „Entwicklermodus“ einschalten. 2. „Entpackte Erweiterung laden“ und den Ordner werkzeuge\\iserv-helfer im Datenordner wählen. 3. Beim Helfer „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`},
     {id:"plan",pflicht:false,ok:plan.events.length>0,titel:"Stundenplan aus WebUntis",
@@ -1734,7 +1754,7 @@ function csvZeilen(t){t=t.replace(/^﻿/,"");const sep=(t.split(/\r?\n/)[0].matc
 async function namenLesen(gid,root=sdRoot()){
   if(!root)return {};
   try{
-    const kl=await root.getDirectoryHandle("kuerzellisten");let zeilen=null;
+    const kl=await klOrdner(root);let zeilen=null;
     for(const [ext,fn] of [["xlsx",xlsxZeilen],["csv",null]]){
       try{const fh=await kl.getFileHandle(`Kuerzelliste-${gid}.${ext}`);const f=await fh.getFile();zeilen=fn?await fn(await f.arrayBuffer()):csvZeilen(await f.text());break}catch{}
     }
@@ -1847,7 +1867,7 @@ function rasterZeichnen(){
       <button class="btn ghost small" id="r-ansicht" title="Zwischen Liste und Sitzplan-Raster wechseln">${R.ansicht==="liste"?"Als Raster":"Als Liste"}</button>
       <button class="btn ghost small" id="r-ordnen">${R.anordnen?"Anordnen fertig":"Sitzplan anordnen"}</button>
       <button class="btn primary small" id="r-ende">Stunde beenden</button></div>
-    ${hatNamen?"":`<p class="note">Keine Namen gefunden. Trag sie in kuerzellisten/Kuerzelliste-${esc(R.gid)} ein (Spalten Vorname, Nachname, Kürzel), dann erscheinen sie hier. Sie gehen nie an Claude.</p>`}
+    ${hatNamen?"":`<p class="note">Keine Namen gefunden. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein":`Trag sie in kuerzellisten/Kuerzelliste-${esc(R.gid)} ein (Spalten Vorname, Nachname, Kürzel)`}, dann erscheinen sie hier. Sie gehen nie an Claude.</p>`}
     <div class="r-leiste" id="r-leiste">
       ${liste?`<span class="wer">Notizen direkt in der Zeile des Kindes</span><span class="sp" style="flex:1"></span>`:`<span class="wer" id="r-wer">Kind antippen</span>
       ${knoepfeGruppen(leisteSym(),"",`<button class="sym no r-note-b" id="r-note-l" aria-pressed="${!!R.wahl&&R.noteOffen===R.wahl}" title="Note für das gewählte Kind eintragen (Test, Abfrage, Referat …)">Note</button>`)}${R.eingabe!=="knoepfe"?reglerHTML(""):""}

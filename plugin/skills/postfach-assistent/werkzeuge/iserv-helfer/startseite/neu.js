@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.54.0", punkte: [
+    "Kürzellisten lassen sich jetzt verschlüsseln. Eine kopierte Liste ist dann für andere wertlos; die Startseite zeigt die Namen weiter wie gewohnt.",
+    "Der Pseudonymisierer holt deine Kürzellisten auf Knopfdruck von der Startseite, auch verschlüsselte.",
+  ] },
   { v: "0.53.2", punkte: [
     "Nach einem Update schließt sich die Startseite nicht mehr von selbst. Oben erscheint „Neue Fassung ist da“, und du startest neu, wenn es dir passt.",
   ] },

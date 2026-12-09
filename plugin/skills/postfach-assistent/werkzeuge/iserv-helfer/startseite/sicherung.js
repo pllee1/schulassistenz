@@ -86,7 +86,7 @@ function fristTeilen(dateien){const heute=heuteISO(),td=new TextDecoder(),weg=ne
   for(const d of dateien){if(!/\.md$/i.test(d.rel))continue;const f=(td.decode(d.bytes).match(/^loeschen_ab:\s*(\d{4}-\d{2}-\d{2})/m)||[])[1];
     if(f&&f<=heute){weg.add(d.rel);const g=d.rel.match(/^(?:archiv\/[^/]+\/|)lerngruppen\/([^/]+)\/gruppe\.md$/)||d.rel.match(/^archiv\/[^/]+\/([^/]+)\/gruppe\.md$/);if(g)gruppen.add(g[1])}}
   const ok=[],frist=[];
-  for(const d of dateien){const gid=(d.rel.match(/^kuerzellisten\/Kuerzelliste-(.+)\.(xlsx|csv)$/i)||[])[1]||(d.rel.match(/^lerngruppen\/([^/]+)\//)||[])[1]||(d.rel.match(/^archiv\/[^/]+\/([^/]+)\//)||[])[1];
+  for(const d of dateien){const gid=(d.rel.match(/^kuerzellisten\/Kuerzelliste-(.+)\.(xlsx|csv)(\.sakl)?$/i)||[])[1]||(d.rel.match(/^lerngruppen\/([^/]+)\//)||[])[1]||(d.rel.match(/^archiv\/[^/]+\/([^/]+)\//)||[])[1];
     (weg.has(d.rel)||(gid&&gruppen.has(gid))?frist:ok).push(d)}
   return {ok,frist}}
 async function einsammeln(root=sdRoot()){const out=[];

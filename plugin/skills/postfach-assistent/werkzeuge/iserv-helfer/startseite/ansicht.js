@@ -216,7 +216,7 @@ document.querySelectorAll("#nav a").forEach(a=>a.addEventListener("click",e=>{if
    Namen stehen nur in der Kürzelliste. Akten, Noten und alles für Claude enthalten nur Kürzel.
    Darum genügt es, die eine Zeile der Kürzelliste zu ändern; danach zeigt jede Ansicht den neuen Namen. */
 async function nameSpeichern(gid,k,vor,nach){
-  const sd=await sdSchreib();const kl=await sd.getDirectoryHandle("kuerzellisten",{create:true});
+  const sd=await sdSchreib();const kl=await klOrdner(sd,{create:true});
   const liste=await kuerzellisteLaden(gid);const sp=kuerzelSpalten(liste.zeilen);
   if(sp.iK<0||sp.iV<0||sp.iN<0)throw new Error(`In ${liste.name} fehlen die Spalten Kürzel, Vorname oder Nachname.`);
   const alt=liste.zeilen.slice(sp.kopf+1).find(z=>String(z[sp.iK]||"").trim()===k);

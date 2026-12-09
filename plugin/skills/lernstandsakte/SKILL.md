@@ -116,7 +116,7 @@ Vor dem Schreiben die geplanten Einträge zeigen, nach dem Schreiben kurz bestä
 
 Die KI kennt nur Kürzel. Namen kommen am Ende auf dem Gerät der Lehrkraft ins Dokument.
 
-Für einzelne Texte (Gesprächsnotiz, Bemerkung) geht es ohne Serienbrief: Die Lehrkraft zieht die Datei mit Kürzeln in den Reiter „Rückweg“ des lokalen **Pseudonymisierers** (`schulassistenz/werkzeuge/pseudonymisierer/`), der die Namen aus ihrer Kürzelliste einsetzt. Darauf hinweisen, wenn ein Ergebnis mit Kürzeln ausgegeben wird.
+Für einzelne Texte (Gesprächsnotiz, Bemerkung) geht es ohne Serienbrief: Die Lehrkraft zieht die Datei mit Kürzeln in den Reiter „Rückweg“ des lokalen **Pseudonymisierers** (über die Startseite: Werkzeuge › Pseudonymisierer, „Meine Kürzellisten von der Startseite übernehmen“; so geht es auch mit verschlüsselten Kürzellisten), der die Namen aus ihrer Kürzelliste einsetzt. Darauf hinweisen, wenn ein Ergebnis mit Kürzeln ausgegeben wird.
 
 Braucht ein Ergebnis Namen (Elternbriefe, Gesprächsnotizen, Zeugnisbemerkungen, Notenlisten), liefert der Skill zusätzlich zum Entwurf eine **Serienbrief-Tabelle** nach `ausgaben/`:
 

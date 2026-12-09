@@ -30,7 +30,7 @@ Ist die Art unklar, nachfragen. Mehrere Dokumente in einer Datei getrennt behand
 
 ## 2. Pseudonymisieren
 
-**Am besten kommt nichts mit Klarnamen an.** Empfiehl vor dem Hochladen das lokale Werkzeug **Pseudonymisierer** (`schulassistenz/werkzeuge/pseudonymisierer/Pseudonymisierer.html` im Datenordner, läuft offline im Browser): Word- und Textdateien werden über die Kürzelliste der Lehrkraft ersetzt, Scans, Fotos und Handschriftliches dort geschwärzt (Kopfbereich oder von Hand markiert). Lädt die Lehrkraft dennoch ein Dokument mit Klarnamen hoch, einmal kurz auf das Werkzeug hinweisen (nicht bei jedem Dokument wiederholen) und dann wie folgt verfahren.
+**Am besten kommt nichts mit Klarnamen an.** Empfiehl vor dem Hochladen das lokale Werkzeug **Pseudonymisierer** (am besten über die Startseite: Werkzeuge › Pseudonymisierer, dort „Meine Kürzellisten von der Startseite übernehmen“; als Datei `schulassistenz/werkzeuge/pseudonymisierer/Pseudonymisierer.html` im Datenordner kann er verschlüsselte Kürzellisten nicht lesen; läuft offline im Browser): Word- und Textdateien werden über die Kürzelliste der Lehrkraft ersetzt, Scans, Fotos und Handschriftliches dort geschwärzt (Kopfbereich oder von Hand markiert). Lädt die Lehrkraft dennoch ein Dokument mit Klarnamen hoch, einmal kurz auf das Werkzeug hinweisen (nicht bei jedem Dokument wiederholen) und dann wie folgt verfahren.
 
 Bevor irgendetwas gespeichert oder an einen anderen Skill weitergegeben wird:
 

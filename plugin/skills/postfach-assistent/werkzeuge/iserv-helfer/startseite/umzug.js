@@ -21,6 +21,7 @@
   const hatChrome = () => !!(window.chrome && chrome.storage && chrome.storage.local);
 
   async function ordnerPfad(root, teile, anlegen) {
+    if (teile[0] === "kuerzellisten" && teile.length === 2) return klOrdner(root, anlegen ? { create: true } : undefined);   // Namen darin: verschlüsselt (ab 0.54)
     let d = root; for (const t of teile.slice(0, -1)) d = await d.getDirectoryHandle(t, anlegen ? { create: true } : undefined); return d;
   }
   async function jsonLesen(root, teile) {
@@ -155,7 +156,7 @@
   async function helferListe() {
     if (!hatChrome()) return;
     const sd = sdRoot(); if (!sd) return;
-    let kl; try { kl = await sd.getDirectoryHandle("kuerzellisten"); } catch { return; }
+    let kl; try { kl = await klOrdner(sd); } catch { return; }
     const dateien = [];
     try { for await (const [n, fh] of kl.entries()) if (fh.kind === "file" && /\.(xlsx|csv)$/i.test(n) && !/^~\$/.test(n) && !/vorlage/i.test(n)) dateien.push([n, fh]); } catch { return; }
     dateien.sort((a, b) => a[0].localeCompare(b[0], "de", { numeric: true }));

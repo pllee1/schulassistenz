@@ -3,7 +3,7 @@
       Stundenplan-Link, Entwürfe. Die Brücke hat sie beim letzten Öffnen der alten Seite in den Speicher des Helfers kopiert.
    2. Liest meine-einstellungen.js aus dem Datenordner als Text und wertet sie aus (Erweiterungsseiten dürfen sie nicht ausführen).
       Ohne Ordnerzugriff gilt die zuletzt gelesene Fassung (nur auf diesem Gerät gespeichert, keine Schülerdaten).
-   3. Lädt danach die eigentliche Startseite (start-a.js, sicherung.js, spiegel.js, fehlzeiten.js, erkennung.js, start-b.js). */
+   3. Lädt danach die eigentliche Startseite (start-a.js, sicherung.js, spiegel.js, kuerzelschutz.js, fehlzeiten.js, erkennung.js, start-b.js). */
 // Systemeinstellung „Bewegung reduzieren“: weiches Scrollen überall abschalten (Checkliste Punkt 20)
 if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const ohne = o => (o && typeof o === "object" && o.behavior === "smooth") ? { ...o, behavior: "auto" } : o;
@@ -82,7 +82,7 @@ if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)
   const los = async () => {
     await umzugUebernehmen();
     await einstellungen();
-    for (const s of ["start-a.js", "sicherung.js", "spiegel.js", "fehlzeiten.js", "erkennung.js", "umzug.js", "start-b.js", "ansicht.js", "neu.js", "untis.js", "iserv.js", "../werkzeuge/avo-regeln.js", "konferenz.js", "folie.js", "eingang.js"]) {
+    for (const s of ["start-a.js", "sicherung.js", "spiegel.js", "kuerzelschutz.js", "fehlzeiten.js", "erkennung.js", "umzug.js", "start-b.js", "ansicht.js", "neu.js", "untis.js", "iserv.js", "../werkzeuge/avo-regeln.js", "konferenz.js", "folie.js", "eingang.js"]) {
       try { await skript(s); } catch (e) { console.error("Nicht geladen:", e.message); }
     }
     window.postMessage({ sa: "helfer-da", version: chrome.runtime.getManifest().version }, "*");
