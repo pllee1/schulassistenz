@@ -29,21 +29,21 @@ css.textContent=`
 .fo-bar button.pr{background:#8fb3e8;color:#191816;border-color:#8fb3e8;font-weight:600}.fo-bar label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
 .fo-bar .sp{flex:1}.fo-opt{position:relative}.fo-opt summary{cursor:pointer;list-style:none;background:#2a2724;border:1px solid #38342f;border-radius:8px;padding:4px 10px}.fo-opt summary::-webkit-details-marker{display:none}
 .fo-opt .pop{position:absolute;top:calc(100% + 6px);left:0;z-index:5;background:#22201d;border:1px solid #38342f;border-radius:10px;padding:10px 14px;display:grid;gap:7px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.5)}.fo-bar .nr{color:#aaa196;font-variant-numeric:tabular-nums}
-.fo-buehne{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
-.fo-buehne .fo-skal{transform-origin:center center}
+.fo-buehne{flex:1;display:flex;overflow:auto;position:relative;min-height:0}
+.fo-buehne .fo-skal{margin:auto;flex:none}
 .fo-over:fullscreen .fo-bar{opacity:0}.fo-over:fullscreen .fo-bar:hover{opacity:1}.fo-over:fullscreen .fo-bar{position:absolute;top:0;left:0;right:0;z-index:2}
 .fo-druck{display:none}
 @media print{
   body>*:not(.fo-druck){display:none!important}
   .fo-druck{display:block!important}
-  .fo-druck .fo-folie{zoom:.7014;height:1131px;break-after:page;page-break-after:always;box-shadow:none}
+  .fo-druck .fo-folie{zoom:.7014;height:auto;min-height:1131px;break-after:page;page-break-after:always;box-shadow:none}
   .fo-druck .fo-folie:last-child{break-after:auto;page-break-after:auto}
   @page{size:A4 landscape;margin:0}
   .fo-druck .reihe{flex-basis:68px}
   html,body{background:#fff!important}
 }
 .fo-folie{--bg:#191816;--surface:#22201d;--surface2:#2a2724;--ink:#efe8da;--muted:#aaa196;--line:#38342f;--trenn:#6a6258;--accent:#8fb3e8;--ok:#8fcf9f;--ok-soft:#1f3326;--warn:#e9b65f;--warn-soft:#362b1a;--err:#f28b7d;--err-soft:#3a1d1a;--rand:rgba(233,120,106,.45);--heft:rgba(143,179,232,.05);
-  -webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--ink);font-family:var(--f-body);width:1600px;height:900px;background:var(--bg);background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--heft) 35px 36px);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--ink);font-family:var(--f-body);width:1600px;min-height:900px;background:var(--bg);background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--heft) 35px 36px);
   position:relative;padding:34px 48px 38px 88px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:22px 36px;box-sizing:border-box;text-align:left;line-height:1.3}
 .fo-folie *{box-sizing:border-box;margin:0}
 .fo-folie.hell{--bg:#fbf9f4;--surface:#fff;--surface2:#f3efe6;--ink:#24211d;--muted:#6f675c;--line:#ddd6c9;--trenn:#a89f90;--accent:#3d6db5;--ok:#2f8a4a;--ok-soft:#e3f2e7;--warn:#b07a12;--warn-soft:#fbf0d9;--err:#c0453a;--err-soft:#fbe4e1;--rand:rgba(192,69,58,.35);--heft:rgba(61,109,181,.06)}
@@ -55,7 +55,7 @@ css.textContent=`
 .fo-folie .kurs b{display:block;font-size:24px;font-family:var(--f-display)}.fo-folie .kurs.E b{color:var(--accent)}.fo-folie .kurs i.wechsel{display:block;font-style:normal;font-size:12.5px;color:var(--warn);margin-top:2px;white-space:nowrap}
 .fo-folie .karte{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 22px;min-height:0}
 .fo-folie h2{font-family:var(--f-display);font-size:22px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}.fo-folie h2 small{margin-left:auto;font-family:var(--f-body);font-size:14px;color:var(--muted);font-weight:400;text-align:right}
-.fo-folie .links{display:flex;flex-direction:column}.fo-folie .rechts{display:flex;flex-direction:column;gap:16px;min-height:0}
+.fo-folie .links{display:flex;flex-direction:column}.fo-folie .rechts{display:flex;flex-direction:column;gap:16px;min-height:0}.fo-folie .rechts>.karte{flex-shrink:0}.fo-folie .karte{overflow-wrap:anywhere}
 .fo-folie .reihen{flex:0 1 auto;display:flex;flex-direction:column;min-height:0}.fo-folie .links .leg{margin-top:auto;padding-top:8px}
 .fo-folie .reihe{display:grid;grid-template-columns:180px 1fr 120px;align-items:center;flex:0 1 64px;min-height:44px;border-bottom:1.5px solid var(--trenn)}.fo-folie .reihe:last-child{border-bottom:0}
 .fo-folie .fach{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fo-folie .fach i{font-style:normal;font-size:13px;color:var(--muted);margin-left:6px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
@@ -87,7 +87,7 @@ css.textContent=`
 .fo-folie .asv{display:grid;grid-template-columns:40px 1fr;row-gap:12px;align-items:center;font-size:16px}
 .fo-folie .stufen{display:flex;gap:5px}.fo-folie .st{flex:1;text-align:center;border-radius:8px;padding:5px 0;border:1px solid var(--line);color:var(--muted);font-family:var(--f-display);font-size:18px;position:relative}
 .fo-folie .st.p{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}.fo-folie .st sup{position:absolute;top:-9px;right:4px;font-family:var(--f-body);font-size:11px;line-height:1;color:var(--muted);background:var(--surface);padding:1px 4px;border-radius:4px;border:1px solid var(--line)}
-.fo-folie .notiz{grid-column:2;max-height:200px;overflow:hidden;padding:12px 18px;border-left:5px solid var(--accent)}.fo-folie.mitnotiz .links{grid-row:2/span 2}.fo-folie .notiz h2{font-size:19px;margin-bottom:4px}
+.fo-folie .notiz{grid-column:2;padding:12px 18px;border-left:5px solid var(--accent)}.fo-folie.mitnotiz .links{grid-row:2/span 2}.fo-folie .notiz h2{font-size:19px;margin-bottom:4px}
 .fo-folie .notiz .txt{font-size:15px;line-height:1.35;white-space:pre-wrap;}
 .fo-folie.mitnotiz{gap:16px 36px}.fo-folie.mitnotiz .karte:not(.notiz){padding:14px 20px}.fo-folie.mitnotiz h2{margin-bottom:6px}.fo-folie.mitnotiz .gruende{font-size:15px;line-height:1.35}.fo-folie.mitnotiz .leiter{margin:2px 0 8px}.fo-folie.mitnotiz .rechts{gap:12px}.fo-folie.mitnotiz .zahl{font-size:44px}.fo-folie.mitnotiz .asv{row-gap:8px}
 .fo-notizfeld{display:none;padding:8px 14px;background:#1d1b19;border-bottom:1px solid #38342f;color:#efe8da;font:13px var(--f-body)}.fo-notizfeld.auf{display:block}
@@ -97,7 +97,8 @@ css.textContent=`
 .fo-folie .mx th b{display:block;color:var(--ink);font-size:14.5px}.fo-folie .mx th.ok b{color:var(--ok)}.fo-folie .mx th.ausgl b{color:var(--warn)}.fo-folie .mx th.nein b{color:var(--err)}
 .fo-folie .mx td{padding:5px 6px;border-bottom:1px dashed var(--line);text-align:center}.fo-folie .mx td:first-child{text-align:left;white-space:nowrap}.fo-folie .mx td.n{font-family:var(--f-display);font-weight:700;font-size:20px}
 .fo-folie .mx td.c{font-variant-numeric:tabular-nums;color:var(--muted)}.fo-folie .mx td.c.erf::after{content:" ✓";color:var(--ok)}.fo-folie .mx td.c.unter{color:var(--err);font-weight:700}.fo-folie .mx td.c.unter.aus{color:var(--warn)}.fo-folie .mx td.c.ign{text-decoration:line-through}
-.fo-folie .mx td.st{color:var(--muted);font-size:13px;font-style:italic;white-space:normal;border:0;border-left:1px dashed var(--line);padding:0 12px}.fo-folie .mx{table-layout:fixed}
+.fo-folie .mx td.st{color:var(--muted)}.fo-folie .mx{table-layout:fixed}.fo-folie .mx td:first-child{white-space:normal}.fo-folie .stn{margin-top:10px;padding:8px 12px;border-left:4px solid var(--err);background:var(--err-soft);border-radius:6px;font-size:15px;line-height:1.35}
+.fo-folie.detail{padding-bottom:64px}.fo-folie .zurueck{font:15px var(--f-body);color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 16px;cursor:pointer;white-space:nowrap}.fo-folie .zurueck:hover{border-color:var(--accent)}.fo-druck .zurueck{display:none}
 .fo-folie .erk{font-size:15.5px;line-height:1.42}.fo-folie .erk h3{font-family:var(--f-display);font-size:17px;margin:10px 0 3px}.fo-folie .erk h3:first-child{margin-top:0}.fo-folie .erk p,.fo-folie .erk li{color:var(--ink)}.fo-folie .erk ul{padding-left:18px}.fo-folie .erk .m{color:var(--muted)}
 .fo-folie .leer{color:var(--muted);font-size:15px}
 .fo-folie footer{position:absolute;bottom:13px;left:92px;right:56px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}`;
@@ -222,7 +223,7 @@ function folieHTML(D,x,o,hell){
 function detailHTML(D,x,o,hell){
   const n=D.namen[x.k]||{};const titel=o.namen&&(n.vor||n.nach)?[n.vor,n.nach].filter(Boolean).join(" "):x.k;const klasse=String(D.gid).split("-")[0];
   const p=x.p,r=p&&p.r;
-  const kopf=`<header><div><h1>${e(titel)}</h1><div class="sub">Abschluss im Detail · Klasse ${e(klasse)}${D.stand?" · Stand "+e(datumDE(D.stand)):""}</div></div></header>`;
+  const kopf=`<header><div><h1>${e(titel)}</h1><div class="sub">Abschluss im Detail · Klasse ${e(klasse)}${D.stand?" · Stand "+e(datumDE(D.stand)):""}</div></div><button class="zurueck" title="Zurück zur Notenübersicht (Esc, Rücktaste oder D)">← Zurück zur Notenübersicht</button></header>`;
   const fuss=`<footer><span>Nach AVO-Sek I (IGS Niedersachsen), Regeln wie im Abschluss-Check · Prognose aus den aktuellen Fachschnitten, ohne mündliches Prüfungsfach</span><span>Schulassistenz · vertraulich</span></footer>`;
   if(!r||r.incomplete||!r.levels){
     const g=p?p.text.gruende:["Für dieses Kind gibt es keine Prognose (nur Jahrgang 9 und 10)."];
@@ -232,11 +233,11 @@ function detailHTML(D,x,o,hell){
   const kurz={H16a:"Hauptschul&shy;abschluss",H16b:"Haupt&shy;schul&shy;abschluss",S13:"Sek I – HS",S14:"Real&shy;schul&shy;abschluss",S15:"Erweiterter Sek I"};
   const kopfZ=`<tr><th></th><th>Note</th>${L.map(l=>{const [c,t]=status(l);return `<th class="${c}"><b>${kurz[l.id]}</b>${t}</th>`}).join("")}</tr>`;
   const zeilen=r.subs.map((s,i)=>`<tr><td>${e(s.fld?`${s.n} (${s.level})`:s.n)}</td><td class="n">${s.grade}</td>${L.map(l=>{
-      if(l.structural)return i===0?`<td class="st" rowspan="${r.subs.length}">${e(l.structural)}</td>`:"";
+      if(l.structural)return `<td class="st">–</td>`;
       const row=(l.rows||[]).find(y=>y.k===s.k);if(!row)return "<td></td>";
       const aus=r.konferenz.includes(l)||(l.comp&&l.comp.rank>=1);
       return `<td class="c${row.ignored?" ign":row.def>0?" unter"+(aus?" aus":""):" erf"}" title="${e(row.why)}">≤ ${row.soll}</td>`}).join("")}</tr>`).join("");
-  const mx=`<div class="karte links"><h2>Nötige Noten je Abschluss <small>✓ erfüllt · rot = darunter · gelb = mit Ausgleich</small></h2><table class="mx"><colgroup><col style="width:${L.length>1?235:320}px"><col style="width:60px">${L.map(()=>"<col>").join("")}</colgroup>${kopfZ}${zeilen}</table>
+  const mx=`<div class="karte links"><h2>Nötige Noten je Abschluss <small>✓ erfüllt · rot = darunter · gelb = mit Ausgleich</small></h2><table class="mx"><colgroup><col style="width:${L.length>1?235:320}px"><col style="width:60px">${L.map(()=>"<col>").join("")}</colgroup>${kopfZ}${zeilen}</table>${L.filter(l=>l.structural).map(l=>`<div class="stn"><b>${kurz[l.id].replace(/&shy;/g,"")}:</b> ${e(l.structural)}</div>`).join("")}
     <p class="leg" style="margin-top:10px">Zeiger auf eine Zelle zeigt den Grund (z. B. „einer der 3 E-Kurse“). * = eine Note eine Stufe unter Soll, unschädlich (§ 23 Abs. 3).</p></div>`;
   // Erklärung
   const t=r.target,er=[];
@@ -255,18 +256,18 @@ function detailHTML(D,x,o,hell){
   const sch=r.schranke;
   er.push(`<h3>Prüfungsfächer (§ 1 Abs. 3)</h3><p>${sch.subs.map(s=>`${e(s.n)} ${s.grade}`).join(", ")}: ${sch.ok?"höchstens eines schlechter als 4 ✓":"mehr als eines schlechter als 4 – zurzeit kein Abschluss"}</p>`);
   if(r.missing&&r.missing.length)er.push(`<p class="m">Ohne Note: ${e(r.missing.join(", "))}</p>`);
-  return `<div class="fo-folie detail${hell?" hell":""}">${kopf}${mx}<div class="rechts"><div class="karte erk" style="flex:1;overflow:hidden"><h2>Erklärung</h2>${er.join("")}</div></div>${fuss}</div>`;
+  return `<div class="fo-folie detail${hell?" hell":""}">${kopf}${mx}<div class="rechts"><div class="karte erk" style="flex:1 0 auto"><h2>Erklärung</h2>${er.join("")}</div></div>${fuss}</div>`;
 }
 
 /* ---------- Ansicht ---------- */
 let D=null,idx=0,over=null,detail=false;
 function skalieren(){if(!over)return;const b=over.querySelector(".fo-buehne"),s=over.querySelector(".fo-skal");if(!b||!s)return;
-  const f=Math.min(b.clientWidth/1600,b.clientHeight/900)*0.98;s.style.transform=`scale(${f})`}
+  const f=Math.min(b.clientWidth/1600,b.clientHeight/900)*0.98;s.style.zoom=f}
 const seite=(x,o,hell)=>detail?detailHTML(D,x,o,hell):folieHTML(D,x,o,hell);
 function folieNeu(){const o=opt();over.querySelector(".fo-skal").innerHTML=seite(D.out[idx],o,o.hell);skalieren()}
 function zeichnen(){
   const o=opt();const x=D.out[idx];const nt=over.querySelector("#fo-nt");if(nt&&D.notiz)nt.value=D.notiz(x.k);
-  over.querySelector(".fo-skal").innerHTML=seite(x,o,o.hell);const db=over.querySelector("#fo-det");if(db)db.textContent=detail?"Zur Folie":"Detail";
+  over.querySelector(".fo-skal").innerHTML=seite(x,o,o.hell);over.querySelector(".fo-buehne").scrollTop=0;const db=over.querySelector("#fo-det");if(db)db.textContent=detail?"← Zur Notenübersicht":"Detail";
   over.querySelector(".fo-nr").textContent=`${idx+1} / ${D.out.length}`;
   const sel=over.querySelector("#fo-kind");sel.value=x.k;
   for(const k of Object.keys(OPT_STD)){const c=over.querySelector(`[data-opt="${k}"]`);if(c)c.checked=!!o[k]}
@@ -274,7 +275,7 @@ function zeichnen(){
 }
 function blaettern(d){idx=(idx+d+D.out.length)%D.out.length;zeichnen()}
 function taste(ev){if(!over)return;if(ev.key==="ArrowRight"||ev.key==="PageDown"||ev.key===" "){ev.preventDefault();blaettern(1)}else if(ev.key==="ArrowLeft"||ev.key==="PageUp"){ev.preventDefault();blaettern(-1)}
-  else if(ev.key==="Escape"&&!document.fullscreenElement){if(detail){detail=false;zeichnen()}else schliessen()}else if(ev.key==="d"||ev.key==="D"){detail=!detail;zeichnen()}else if(ev.key==="f"||ev.key==="F")vollbild()}
+  else if(ev.key==="Escape"&&!document.fullscreenElement){if(detail){detail=false;zeichnen()}else schliessen()}else if(ev.key==="Backspace"&&detail&&!/INPUT|TEXTAREA|SELECT/.test((ev.target&&ev.target.tagName)||"")){ev.preventDefault();detail=false;zeichnen()}else if(ev.key==="d"||ev.key==="D"){detail=!detail;zeichnen()}else if(ev.key==="f"||ev.key==="F")vollbild()}
 function vollbild(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else over.requestFullscreen().catch(()=>{})}
 function schliessen(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(over)over.remove();over=null;document.removeEventListener("keydown",taste);window.removeEventListener("resize",skalieren)}
 function drucken(alle){
@@ -304,7 +305,7 @@ async function zeigen(daten,startK){
   nt.addEventListener("input",()=>{const k=D.out[idx].k,t=nt.value;clearTimeout(nzTimer);nzTimer=setTimeout(async()=>{try{await D.notizSetzen(k,t);over.querySelector("#fo-nhw").textContent="Gespeichert."}catch(err){over.querySelector("#fo-nhw").textContent="Speichern ging nicht: "+(err.message||err)}folieNeu()},500)});
   nt.addEventListener("keydown",ev=>ev.stopPropagation());over.querySelector("#fo-zu").onclick=schliessen;
   over.querySelector("#fo-druck").onclick=()=>drucken(false);over.querySelector("#fo-alle").onclick=()=>drucken(true);
-  over.querySelector(".fo-buehne").addEventListener("click",ev=>{if(!detail&&ev.target.closest(".abschluss")){detail=true;zeichnen();return}if(ev.target.closest(".fo-folie")){const r=ev.currentTarget.getBoundingClientRect();blaettern(ev.clientX>r.left+r.width/2?1:-1)}});
+  over.querySelector(".fo-buehne").addEventListener("click",ev=>{if(ev.target.closest(".zurueck")){detail=false;zeichnen();return}if(detail)return;if(ev.target.closest(".abschluss")){detail=true;zeichnen();return}if(ev.target.closest(".fo-folie")){const r=ev.currentTarget.getBoundingClientRect();blaettern(ev.clientX>r.left+r.width/2?1:-1)}});
   document.addEventListener("keydown",taste);window.addEventListener("resize",skalieren);document.addEventListener("fullscreenchange",skalieren);
   zeichnen();
 }
