@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.53.1", punkte: [
+    "Konferenz-Mappe: Die Tabelle passt jetzt ins Fenster und lässt sich seitlich scrollen, die Hinweise laufen nicht mehr aus dem Bild.",
+    "Die Begründung der Abschlussprognose ist zugeklappt, damit die Zeilen kurz bleiben. Ein Klick auf die Prognose oder „Alle Begründungen aufklappen“ zeigt sie.",
+  ] },
   { v: "0.53.0", punkte: [
     "Löschen und Leeren fragt jetzt nach: erst ein zweiter Klick löscht wirklich. Die Kürzelliste lässt sich danach noch 20 Sekunden zurückholen.",
     "Kleine Schrift ist größer geworden (mindestens 12 Pixel).",
