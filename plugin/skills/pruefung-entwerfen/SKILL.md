@@ -48,7 +48,7 @@ Erst nach Zustimmung ausformulieren.
 
 - Klare, kurze Aufgabenstellungen; Operator am Satzanfang und fett.
 - Sprache dem Jahrgang angemessen; Fachbegriffe nur, wenn sie geübt wurden. Bei sprachlich schwächeren Gruppen Satzanfänge oder Wortspeicher als Hilfe anbieten (nicht bei Aufgaben, die genau das prüfen).
-- Material (Texte, Abbildungen, Tabellen, Versuchsbeschreibungen) vollständig und mit Quelle. Bei Versuchen eine beschriftete Versuchsskizze vorsehen.
+- Material (Texte, Abbildungen, Tabellen, Versuchsbeschreibungen) vollständig und mit Quelle. Bei Versuchen eine beschriftete Versuchsskizze vorsehen. Praktische Prüfungsteile und beschriebene Versuche, die durchgeführt werden, vorher mit **gefahrstoff-pruefen** prüfen; der Kasten „Gefahrstoffprüfung“ gehört in den Erwartungshorizont bzw. die Lehrerunterlage.
 - Zahlenwerte so wählen, dass die Rechnung aufgeht und typische Fehler unterscheidbar werden.
 - Keine Aufgabe, deren Lösung von einer anderen abhängt, ohne Ersatzwert („Falls du a) nicht lösen konntest, rechne mit …“).
 - Bei Mehrfachauswahl: eindeutige Lösung, plausible Distraktoren, keine Negativ-Formulierungen ohne Hervorhebung.

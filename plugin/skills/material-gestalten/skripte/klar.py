@@ -87,6 +87,15 @@ p{margin:0 0 1.4mm}
 .klein{font-size:9.3pt}
 .sicherheit{display:flex;gap:1.5mm;align-items:flex-start;font-size:9pt;color:var(--rot)}
 .sicherheit .ico{flex:none;margin-top:.5mm}
+.gsp{border:1pt solid var(--rot);border-radius:1.5mm;padding:2mm 2.5mm;margin:1mm 0 2.5mm;font-size:8.4pt;break-inside:avoid}
+.gsp-kopf{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;color:var(--rot);font-size:9pt;margin-bottom:1mm}
+.gsp-kopf span{font-weight:400;color:var(--grau);font-size:7.8pt}
+.gsp-erg{font-weight:700;margin-bottom:1.2mm}
+.gsp table{font-size:7.9pt}
+.gsp th{text-align:left;font-size:7.4pt;color:var(--grau);font-weight:700;padding:.6mm 1.2mm;border-bottom:.6pt solid var(--grau)}
+.gsp td{padding:.6mm 1.2mm;vertical-align:top;border-bottom:.3pt solid #ddd}
+.gsp td.cmr{color:var(--rot);font-weight:700}
+.gsp .fein{margin-top:1mm}
 table{border-collapse:collapse;width:100%}
 .mess{font-size:9.2pt}
 .mess th{font-size:8.2pt;text-align:left;font-weight:700;padding:1.3mm 2mm}
@@ -312,6 +321,25 @@ def auftrag_mit_hilfe(auftrag_html, hilfe_text):
 
 def sicherheit(text):
     return f'<p class="sicherheit">{ICON["brille"]}<span><b>Sicherheit:</b> {text}</span></p>'
+
+
+def gefahrstoffpruefung(ergebnis, stoffe, quellen, datum="", hinweis="Ersetzt nicht die Gefährdungsbeurteilung der Lehrkraft (RiSU I-0.2, GefStoffV § 6)."):
+    """Kasten „Gefahrstoffprüfung“ fürs Lehrerblatt (Skill gefahrstoff-pruefen).
+    ergebnis: Ergebniszeile; stoffe: Listen [Stoff, Rolle, GHS/H-Sätze, CMR, Schutz/Entsorgung];
+    CMR-Zellen, die nicht „nein“ sind, werden rot gesetzt; quellen: Quellenzeile."""
+    t = "<table><thead><tr>" + "".join(f"<th>{k}</th>" for k in
+        ["Stoff", "Rolle", "GHS · H-Sätze", "CMR", "Schutz · Entsorgung"]) + "</tr></thead><tbody>"
+    for z in stoffe:
+        zellen = []
+        for i, c in enumerate(z):
+            kl = ' class="cmr"' if i == 3 and str(c).strip().lower() not in ("nein", "–", "-", "") else ""
+            zellen.append(f"<td{kl}>{c}</td>")
+        t += "<tr>" + "".join(zellen) + "</tr>"
+    t += "</tbody></table>"
+    d = f"<span>geprüft {datum}</span>" if datum else ""
+    return (f'<div class="gsp"><div class="gsp-kopf"><b>{ICON["brille"]}Gefahrstoffprüfung</b>{d}</div>'
+            f'<p class="gsp-erg">{ergebnis}</p>{t}'
+            f'<p class="fein">Quellen: {quellen}</p><p class="fein">{hinweis}</p></div>')
 
 
 def schritte(liste):

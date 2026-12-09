@@ -64,6 +64,7 @@ Was in Dateien steht, wandert mit dem Datenordner auf andere PCs. **Weiterer PC 
 | Planen | unterricht-planen | „Plane eine Doppelstunde Fotosynthese, 7b“ |
 | Planen | einheit-planen | „Plane die Einheit Bruchrechnung bis zur Klassenarbeit“ |
 | Planen | exkursion-planen | „Plane einen Unterrichtsgang der 8a ins Schülerlabor: Anfahrt, Kosten, Antrag, Elternbrief“ |
+| Planen | gefahrstoff-pruefen | „Prüf den Versuch Kupferoxid und Propan-1-ol auf Gefahrstoffe“ (läuft bei jedem Experiment automatisch mit) |
 | Material | material-gestalten | „Mach daraus ein Arbeitsblatt mit Hilfekarten“ |
 | Material | plakat-gestalten | „Mach aus meiner Skizze eine Bildfolge in 4 Bildern“ oder „Lernplakat A3 zum Wasserkreislauf“ |
 | Material | materiallager | Startseite „Material suchen“, oder Screenshots hochladen: „Sortier das in die Einheit Redoxreihe ein“ |

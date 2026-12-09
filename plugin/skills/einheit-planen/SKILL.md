@@ -56,7 +56,7 @@ Nach Zustimmung der Lehrkraft (Bestätigung vor dem Schreiben):
 ## 3. Jede Stunde
 
 - Immer mit **unterricht-planen** planen, im Format A, außer die Lehrkraft will mehr.
-- Nur ein Thema pro Stunde, nicht überladen. Demonstrationen schlank, Experimente schnell und einfach.
+- Nur ein Thema pro Stunde, nicht überladen. Demonstrationen schlank, Experimente schnell und einfach. Jedes Experiment im Plan vorher mit **gefahrstoff-pruefen** prüfen (alle Edukte und Produkte, kein CMR-Stoff im Schülerversuch).
 - Methodenvielfalt (nicht nur Buch und Arbeitsblatt), Simulationen und Videos, immer Alltagsbezug.
 - Ausrichten an den drei Basisdimensionen: kognitive Aktivierung, konstruktive Unterstützung, strukturierte Klassenführung.
 - Lieferumfang je Stunde: Verlaufsplan, Arbeitsblatt mit Hilfekarten und Lösungen, Tafelbild, Exit-Ticket; gesetzt mit **material-gestalten**.

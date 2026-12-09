@@ -129,7 +129,7 @@ Recherche liefert **Rohmaterial, keine fertige Stunde**. Die Stunde wird weiterh
 **Stufe 1 – immer (kurz, in der Alltagsplanung still)**
 - **Lehrplan-Wortlaut** prüfen (siehe Pflichtprinzip 1).
 - **Faktencheck des Kontexts**: Zahlen, Daten, reale Fälle und Bedingungen auf Plausibilität prüfen (z. B. Druckwerte, Grenzwerte, Jahreszahlen, typische Folgen). Gerade bei Situationsrätseln, Mysterys und Fallanalysen entscheidet das über die Glaubwürdigkeit.
-- **Sicherheitsdaten** bei Experimenten: Gefahrstoffeinstufung, GHS-Piktogramme, H-/P-Sätze (z. B. GESTIS-Stoffdatenbank, Richtlinie zur Sicherheit im Unterricht [RiSU]); Hinweise in den Verlaufsplan übernehmen.
+- **Gefahrstoffprüfung bei Experimenten (Pflicht, vor jedem Vorschlag):** mit **gefahrstoff-pruefen** alle Edukte, Zwischen-, Haupt- und Nebenprodukte sowie Weiterreaktionen prüfen (H-Sätze, CMR, Tätigkeitsbeschränkungen nach RiSU und DGUV-Stoffliste). Kein Stoff mit H340/341/350/351/360/361 im Schülerversuch, sonst Ersatzversuch. Das gilt auch für Ideenskizzen (Format E) und für Versuche, die die Lehrkraft selbst nennt. Ergebnis als Kasten „Gefahrstoffprüfung“ ins Lehrerblatt; Hinweise in den Verlaufsplan übernehmen.
 
 **Stufe 2 – bei neuen oder ungewohnten Themen, Unterrichtsbesuchen, Prüfungsstunden oder auf Wunsch**
 Kurze Ideenrecherche (2–4 gezielte Suchen) nach erprobten Unterrichtsideen, Methoden, Kontexten und Experimenten in seriösen Quellen:
@@ -233,6 +233,7 @@ Ehrlich prüfen und Schwächen – wenn möglich – direkt im Plan verbessern. 
 | Werden Vorwissen und mindestens eine Fehlvorstellung aufgegriffen? | | |
 | Ist der Alltagsbezug echt und kehrt er am Ende zurück? | | |
 | Sind Fakten des Kontexts und Sicherheitsdaten geprüft, Recherchefunde angepasst und Quellen angegeben? | | |
+| Bei Experimenten: Ist die Gefahrstoffprüfung (gefahrstoff-pruefen) für **alle** Stoffe inkl. Produkte gelaufen, ohne CMR-Stoff im Schülerversuch? | | |
 | Kommen fachtypische Denk- und Arbeitsweisen vor? | | |
 | Passt die Planung zur Altersstufe (Phasenlänge, Abstraktion, Selbstständigkeit)? | | |
 | Gibt es Einzel-Denkzeit vor dem Austausch? | | |
@@ -381,10 +382,10 @@ Tiefenstruktur-Begriffe werden in den Begründungen explizit verwendet. Seminars
 Standard: kompakte Übersicht (Stunde | Leitfrage/Kontext | Kernaufgabe/Format | Schwerpunkt-Methode | Kompetenz laut Lehrplan), die Methodenvielfalt, Progression und den Wechsel von Erarbeiten, Üben, Anwenden sichtbar macht. Einzelstunden danach nur auf Wunsch – dann im Format A (oder B/C, wenn verlangt).
 
 ### E) Ideenskizze
-Wenn nur Ideen gesucht werden: 2–3 Vorschläge mit je Kontext/Leitfrage, Kernaufgabe in einem Satz und einem Drei-Zeilen-Ablauf – bewusst verschiedenartig und gern auch mit Methoden außerhalb des Pools. Danach fragen, welche Idee ausgearbeitet werden soll.
+Wenn nur Ideen gesucht werden: 2–3 Vorschläge mit je Kontext/Leitfrage, Kernaufgabe in einem Satz und einem Drei-Zeilen-Ablauf (bei Experimenten erst nach der Gefahrstoffprüfung, mit einer Ergebniszeile je Versuch) – bewusst verschiedenartig und gern auch mit Methoden außerhalb des Pools. Danach fragen, welche Idee ausgearbeitet werden soll.
 
 ### F) Analyse vorhandener Materialien
-Standard kompakt: die 2–3 wichtigsten **Stärken** und die 3–5 wichtigsten **Änderungen**, jeweils mit konkretem Gegenvorschlag (umformulierter Text, neue Aufgabe); auf Wunsch zusätzlich verbesserter Ablauf als Tabelle, Lehrplan-Einordnung und vollständiger Qualitätscheck. Fakten und Sicherheitsangaben im Material per Faktencheck (Schritt 0b, Stufe 1) prüfen.
+Standard kompakt: die 2–3 wichtigsten **Stärken** und die 3–5 wichtigsten **Änderungen**, jeweils mit konkretem Gegenvorschlag (umformulierter Text, neue Aufgabe); auf Wunsch zusätzlich verbesserter Ablauf als Tabelle, Lehrplan-Einordnung und vollständiger Qualitätscheck. Fakten und Sicherheitsangaben im Material per Faktencheck (Schritt 0b, Stufe 1) prüfen; enthaltene Experimente mit **gefahrstoff-pruefen** prüfen.
 
 ## Ausgabe als HTML-Planungsübersicht
 
@@ -400,7 +401,7 @@ Jede Planung im Format A bis D wird als **HTML-Seite** ausgegeben, nicht als Wor
 3. **Verlaufsplan**: optional ein schmales Zeitband über der Tabelle (Phasen als Balken proportional zu den Minuten). Dann Tabelle Zeit | Phase | Was passiert | Sozialform | Material. Aufräumen und Reserve farblich abgesetzt.
 4. **Kernaufgabe** als Kasten im Wortlaut (bei Mystery oder Situationsrätsel Einstiegstext, Lösung und Tipps in Kurzform).
 5. **Zwei Spalten**: Hilfen/Differenzierung | Hinweise (Sicherheit, „[prüfen]“-Fakten, bewusste Kompromisse, „Bewusst weggelassen“).
-6. **Vorbereitung** bei Experimenten: Material pro Gruppe und für die Klasse, Gefahrstofftabelle Stoff | Gefahr | Schutz | Entsorgung.
+6. **Vorbereitung** bei Experimenten: Material pro Gruppe und für die Klasse, Kasten „Gefahrstoffprüfung“ aus **gefahrstoff-pruefen** (Ergebniszeile, Tabelle Stoff | Rolle | GHS · H-Sätze | CMR | Schutz · Entsorgung, Quellen mit Datum).
 7. **Sicherung**: Tafelbild-Skizze bzw. Merksatz. Exit-Ticket nur, wenn es zur Planung gehört.
 8. **Lösungen bzw. Erwartungshorizont** einklappbar (`<details>`).
 9. **Material und Medien** als Links (AB-PDFs, Videos, Simulationen), Hausaufgabe. Fußzeile mit Grundlage und Stand-Datum.
