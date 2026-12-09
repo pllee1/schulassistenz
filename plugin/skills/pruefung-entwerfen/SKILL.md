@@ -11,7 +11,7 @@ Arbeitet ohne Schülerdaten. Läuft deshalb auch, solange die Schulleitung die V
 
 ## 0. Vorher
 
-Profil über **schulprofil** lesen: Bundesland, Schulform, Lehrplan, Notenskala und Notenschlüssel der Stufe, Rundungsregel, Operatorenliste, Schüler-Code, Layout, Ablage. Fehlt der Notenschlüssel, einmal fragen und anbieten, ihn ins Profil zu übernehmen. Nie einen Notenschlüssel erfinden.
+Profil über **schulprofil** lesen: Bundesland, Schulform, Lehrplan, Notenskala und Notenschlüssel der Stufe, Rundungsregel, Operatorenliste, Schüler-Code, Layout, Ablage. **Konferenzbeschlüsse zuerst:** Passt ein Eintrag unter `bewertung.beschluesse` zu Fach und Jahrgang der Lerngruppe (Regeln in schulprofil, Abschnitt 3), gelten dessen Skala, Notenschlüssel, Dauer, Anzahl der Arbeiten, AFB-Schwerpunkt, Operatorenliste und Aufgabenvorgaben (z. B. materialgebunden) vor den allgemeinen Werten; Details in der Datei unter `datei`. Im Bauplan in einer Zeile nennen, welcher Beschluss gilt. Fehlt der Notenschlüssel, einmal fragen und anbieten, ihn ins Profil zu übernehmen. Nie einen Notenschlüssel erfinden.
 
 ## 1. Rahmen klären
 
@@ -21,7 +21,7 @@ Kurz und gebündelt fragen, nur was fehlt:
 - **Lerngruppe:** Fach, Jahrgang, Niveau (z. B. G/E, gA/eA, Förderschwerpunkt, Bildungsgang), Größe.
 - **Inhalte:** Thema, Kompetenzen, was ausdrücklich nicht drankommt. Am besten den Klausurblock aus dem Stoffverteilungsplan von **einheit-planen** übernehmen (im Ordner der Einheit bzw. in gruppe.md unter Unterricht und Termine).
 - **Dauer und Hilfsmittel:** Minuten, Taschenrechner, Formelsammlung, Wörterbuch, Material.
-- **Vorgaben der Fachgruppe:** Muster einer alten Klausur, verbindliche Aufgabenformate, Gewichtung der AFB.
+- **Vorgaben der Fachgruppe:** zuerst aus `bewertung.beschluesse` übernehmen (Dauer, AFB, Operatoren, Aufgabenformat); nur fragen, was dort fehlt: Muster einer alten Klausur, verbindliche Aufgabenformate, gemeinsame Jahrgangsarbeit (z. B. E- und G-Fassung im Team).
 - **Nachteilsausgleich:** ob eine angepasste Fassung nötig ist (nur die Maßnahme, z. B. mehr Zeit, vergrößerte Schrift, Vorlesen). Keine Namen, keine Gründe.
 
 Liegt eine alte Klausur als Muster vor, Aufbau, Umfang, Punkteverteilung und Formulierungen daraus übernehmen und das bestätigen lassen.
@@ -35,8 +35,9 @@ Eine Tabelle, damit die Lehrkraft in einer Minute zustimmen oder umsteuern kann:
 
 Regeln für den Bauplan:
 
-- **AFB-Verteilung:** Schwerpunkt AFB II, AFB I stärker als AFB III (Richtwert etwa 30 / 50 / 20 %), sofern Profil oder Fachgruppe nichts anderes vorgeben. Grundschule und Förderschwerpunkte: AFB nur intern, auf dem Schülerblatt nicht ausweisen.
-- **Operatoren** nur aus der Operatorenliste des Profils bzw. des Bundeslands. Ein Operator je Teilaufgabe.
+- **AFB-Verteilung:** Schwerpunkt AFB II, AFB I stärker als AFB III (Richtwert etwa 30 / 50 / 20 %), sofern Profil oder Konferenzbeschluss nichts anderes vorgeben (z. B. Sek I „Schwerpunkt I und II“: dann etwa 40 / 45 / 15 %). Grundschule und Förderschwerpunkte: AFB nur intern, auf dem Schülerblatt nicht ausweisen.
+- **Operatoren** nur aus der Operatorenliste des Beschlusses (Datei unter `datei`), sonst des Profils bzw. des Bundeslands. Ein Operator je Teilaufgabe.
+- **Dauer** höchstens wie im Beschluss (`dauer_max_min`, Oberstufe `dauer_min`).
 - **Zeit realistisch:** Summe der geschätzten Bearbeitungszeiten höchstens 85 % der Prüfungszeit.
 - **Abdeckung:** jede angekündigte Kompetenz mindestens einmal, nichts aus „nicht in der Klausur“.
 - **Alltagsbezug:** wo das Fach es erlaubt, ein Kontext aus der Lebenswelt, der für alle verständlich ist.
@@ -64,7 +65,7 @@ Für jede Teilaufgabe:
 - **Typische Fehler**, die erwartet werden, und wie sie bewertet werden.
 - Operator, AFB und Kompetenzbezug.
 
-Dazu die Gesamtpunktzahl und der **Notenschlüssel** aus dem Profil, umgerechnet in Punkte (BE nach Profilregel aufrunden). Punkte im Erwartungshorizont, auf dem Aufgabenblatt und im Notenschlüssel müssen übereinstimmen; per Code nachrechnen, nicht im Kopf.
+Dazu die Gesamtpunktzahl und der **Notenschlüssel** aus dem passenden Konferenzbeschluss, sonst aus dem Profil (bei `np_zur_orientierung` zusätzlich die Punkte-Spalte nach `notenschluessel_sek2`), umgerechnet in Punkte (BE nach Profilregel aufrunden). Punkte im Erwartungshorizont, auf dem Aufgabenblatt und im Notenschlüssel müssen übereinstimmen; per Code nachrechnen, nicht im Kopf.
 
 Der Erwartungshorizont ist so aufgebaut, dass **pruefung-korrigieren** ihn direkt verwenden kann (Aufgabenübersicht, Kriterien, Maximalpunkte, Teilpunkt-Regeln, Notenschlüssel an einer Stelle).
 

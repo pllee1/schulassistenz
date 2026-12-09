@@ -9,7 +9,7 @@ Gegenstück zu **pruefung-entwerfen**: Was dort entworfen wurde, wird hier korri
 
 ## 0. Vorher
 
-- Profil über **schulprofil** lesen: Freigabe der Schulleitung, Notenskala und Notenschlüssel der Stufe, Rundungsregel, Unterschreitungsregel (`regeln.klassenarbeit_unterschreitung`, Abschnitt 10.3a), Schüler-Code (für welche Jahrgänge, Format), Layout, Ablage.
+- Profil über **schulprofil** lesen: Freigabe der Schulleitung, Konferenzbeschlüsse (`bewertung.beschluesse`, passend zu Fach und Jahrgang), Notenskala und Notenschlüssel der Stufe, Rundungsregel, Unterschreitungsregel (`regeln.klassenarbeit_unterschreitung`, Abschnitt 10.3a), Schüler-Code (für welche Jahrgänge, Format), Layout, Ablage.
 - **Lerngruppe** aus `lerngruppen/<gruppe>/gruppe.md`: Fach, Jahrgang, Niveau, Anzahl und Kürzel. Daraus ergibt sich, wie viele Klausuren erwartet werden.
 - **Unterlagen aus pruefung-entwerfen** zuerst im Ablageordner der Einheit suchen (Blanko-Klausur, Erwartungshorizont mit Notenschlüssel). Nur was fehlt, hochladen lassen.
 - Ist die Freigabe für Schülerdaten „offen“ oder „nicht erteilt“: korrigieren geht (Scans geschwärzt, nur Codes), aber nichts in die Akte schreiben und das kurz sagen.
@@ -54,7 +54,7 @@ Erstelle eine Aufgabenübersicht: Nummer/Teilaufgabe, Aufgabenstellung, Operator
 Erfasse je Aufgabe Musterlösung, Kriterien, Maximalpunkte, Teilpunkt-Regeln, Alternativlösungen, Toleranzen. Prüfe, ob sich die Punkte zur Gesamtpunktzahl addieren und mit der Klausur übereinstimmen.
 
 ### A3 Notenschlüssel
-- Ausgangspunkt ist der Notenschlüssel der Stufe aus dem Profil. Eine abweichende Fachgruppenvorgabe hat Vorrang, wenn die Lehrkraft sie nennt.
+- Ausgangspunkt ist der Notenschlüssel des passenden Konferenzbeschlusses (`bewertung.beschluesse`: Fach + Jahrgang, Regeln in schulprofil Abschnitt 3), sonst der Notenschlüssel der Stufe aus dem Profil. Eine abweichende Vorgabe, die die Lehrkraft nennt, hat Vorrang. Skala ebenso: sagt der Beschluss `skala: note` für eine Oberstufen-Gruppe (z. B. Einführungsphase), gibt es Noten 1–6; steht `np_zur_orientierung: ja`, die Punkte nur zusätzlich nennen.
 - **Vergleiche alle Notenschlüssel, die vorkommen** – insbesondere den im Erwartungshorizont mit dem auf dem Deckblatt der Klausur und dem im Profil. Weichen sie ab, frage, welcher gilt; wende keinen an, bevor das geklärt ist.
 - Prüfe Lücken zwischen Bereichen (z. B. 62 % / 63 % – wohin gehören 62,5 %?), Überschneidungen und Rundungsregeln.
 - **Standard bei Lücken und Grenzwerten: zugunsten der Schülerin / des Schülers aufrunden.** Ein Erfüllungsgrad, der zwischen zwei Bereichen liegt, bekommt die bessere Note (62,5 % bei „63–75 % = 3“ und „62–50 % = 4“ → Note 3). Gibt die Lehrkraft oder die Schule eine andere Rundungsregel vor, gilt diese.
@@ -161,7 +161,7 @@ Erst wenn die Lehrkraft die Noten festgelegt hat (nach ihren Änderungen in der 
 - **Kind-Akte** `<kuerzel>.md`, Bereich Leistungen, je Klausur eine Zeile:
   `2026-11-20 | Beleg | Klausur 2 (Exponentialfunktionen): 31/40 BE, 78 %, Note 2; stark: Wachstum modellieren; Lücke: Logarithmus anwenden | Quelle: pruefung-korrigieren, Klausur 2 | bestätigt`
   Stärke und Lücke je höchstens ein Stichwort, abgeleitet aus den Teilaufgaben mit voller bzw. ohne Punktzahl. Keine Prüfhinweise, keine Alternativwertungen.
-  **Pflichtformat, damit die Noteneinsicht der Startseite die Note als schriftlich erkennt:** Das Inhaltsfeld beginnt immer mit `Klausur <Nr>` (Sek I auch `Klassenarbeit <Nr>`), auch bei Vorabitur, Nachschreib- oder Ersatzklausur; die Art steht in Klammern dahinter („Klausur 1 (Vorabitur, Elektrochemie): …“). Die Nummer ist die nächste freie Klausurnummer der Lerngruppe im Schuljahr (vorher die Akten lesen; im Zweifel fragen). Die Note steht als `Note 2` (Sek I) bzw. `10 NP` (Sek II); halbe BE mit Komma. Nach dem Schreiben die Lehrkraft bitten, die Noteneinsicht neu zu laden und die Spalte der Klausur zu prüfen.
+  **Pflichtformat, damit die Noteneinsicht der Startseite die Note als schriftlich erkennt:** Das Inhaltsfeld beginnt immer mit `Klausur <Nr>` (Sek I auch `Klassenarbeit <Nr>`), auch bei Vorabitur, Nachschreib- oder Ersatzklausur; die Art steht in Klammern dahinter („Klausur 1 (Vorabitur, Elektrochemie): …“). Die Nummer ist die nächste freie Klausurnummer der Lerngruppe im Schuljahr (vorher die Akten lesen; im Zweifel fragen). Die Note steht als `Note 2` (Sek I) bzw. `10 NP` (Sek II), maßgeblich ist die Skala aus dem Beschluss; Punkte nur zur Orientierung als `Note 2 (Orientierung: 11 Punkte)`, nie als „NP“, sonst liest die Startseite Punkte statt der Note; halbe BE mit Komma. Nach dem Schreiben die Lehrkraft bitten, die Noteneinsicht neu zu laden und die Spalte der Klausur zu prüfen.
 - **Gruppen-Akte** `gruppe.md`: unter Leistungen Notenspiegel, Durchschnitt, Durchschnitt je Aufgabe in Prozent; unter Schwerpunkte die zwei bis drei Aufgabenbereiche mit dem niedrigsten Erfüllungsgrad („Klausur 2: Logarithmus anwenden 38 %, Sachaufgaben Zinseszins 45 %“). Keine einzelnen Kinder in gruppe.md.
 - Nachschreiber und fehlende Kürzel als `Termine`-Eintrag in gruppe.md („Nachschreiben Klausur 2: M04, M17“), nach Bestätigung auch als Aufgabe in `planung/aufgaben.md` für den **wochenplaner**.
 
