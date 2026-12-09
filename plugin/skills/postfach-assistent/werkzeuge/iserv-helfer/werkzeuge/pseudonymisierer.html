@@ -60,6 +60,8 @@ table.csv tr.kopf td{font-weight:600;background:var(--card2);position:sticky;top
 .legende span{padding:0 6px;border-radius:4px}
 .vorschau-titel{margin:14px 0 2px;font-size:15px}
 details summary{cursor:pointer;font-weight:600}
+.frage{border-color:#f28b7d!important;color:#f28b7d!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -371,7 +373,11 @@ $("#btnErzeugen").onclick=()=>{
   liste=liste.concat(rows);renderListe();$("#namenEingabe").value="";
 };
 $("#btnZeile").onclick=()=>{liste.push({orig:"",kurz:""});renderListe();};
-$("#btnLeeren").onclick=()=>{liste=[];geladeneListen=[];alias=new Map();$("#listeStatus").innerHTML="";renderListe();};
+// Löschen erst nach zweitem Klick (innerhalb von 5 s), damit nichts aus Versehen weg ist
+const zweimal = (b, fn, frage = "Wirklich löschen? Nochmal klicken") => { let t = null; const alt = b.textContent; b.addEventListener("click", ev => { if (!t) { b.textContent = frage; b.classList.add("frage"); t = setTimeout(() => { t = null; b.textContent = alt; b.classList.remove("frage"); }, 5000); return; } clearTimeout(t); t = null; b.textContent = alt; b.classList.remove("frage"); fn(ev); }); };
+zweimal($("#btnLeeren"),()=>{const alt={liste,geladeneListen,alias,st:$("#listeStatus").innerHTML};liste=[];geladeneListen=[];alias=new Map();renderListe();
+  const r=document.createElement("button");r.className="b2";r.textContent="Rückgängig";$("#listeStatus").innerHTML="Liste geleert. ";$("#listeStatus").append(r);
+  r.onclick=()=>{({liste,geladeneListen,alias}=alt);$("#listeStatus").innerHTML=alt.st;renderListe();};setTimeout(()=>r.remove(),20000);},"Wirklich leeren? Nochmal klicken");
 $("#btnCsv").onclick=()=>{
   const csv="﻿Original;Kürzel\r\n"+liste.filter(r=>r.orig&&r.kurz).map(r=>`${r.orig.replace(/;/g,",")};${r.kurz}`).join("\r\n");
   download(csv,"kuerzelliste.csv","text/csv;charset=utf-8");

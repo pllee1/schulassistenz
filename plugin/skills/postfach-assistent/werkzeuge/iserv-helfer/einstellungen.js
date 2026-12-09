@@ -1,4 +1,6 @@
 const $ = s => document.querySelector(s), P = window.SAPseudo;
+// Löschen erst nach zweitem Klick (innerhalb von 5 s), damit nichts aus Versehen weg ist
+const zweimal = (b, fn, frage = "Wirklich löschen? Nochmal klicken") => { let t = null; const alt = b.textContent; b.addEventListener("click", ev => { if (!t) { b.textContent = frage; b.classList.add("frage"); t = setTimeout(() => { t = null; b.textContent = alt; b.classList.remove("frage"); }, 5000); return; } clearTimeout(t); t = null; b.textContent = alt; b.classList.remove("frage"); fn(ev); }); };
 function zeigen(liste, name) {
   const k = new Set(liste.map(r => r.kurz)).size;
   $("#status").innerHTML = liste.length ? `<span class="ok">${liste.length} Einträge, ${k} Kürzel geladen${name ? " aus „" + name + "“" : ""}.</span>` : "Noch keine Liste geladen.";
@@ -45,7 +47,12 @@ $("#datei").onchange = e => e.target.files[0] && einlesen(e.target.files[0]);
 d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
 d.ondragleave = () => d.classList.remove("over");
 d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); e.dataTransfer.files[0] && einlesen(e.dataTransfer.files[0]); };
-$("#leeren").onclick = () => chrome.storage.local.set({ liste: [], listeExtra: [], listeAutoTeil: [] }, () => zeigen([]));
+zweimal($("#leeren"), () => chrome.storage.local.get({ liste: [], listeExtra: [], listeAutoTeil: [] }, alt => chrome.storage.local.set({ liste: [], listeExtra: [], listeAutoTeil: [] }, () => {
+  zeigen([]);
+  const r = document.createElement("button"); r.className = "b2"; r.textContent = "Rückgängig"; r.style.marginLeft = "8px";
+  r.onclick = () => chrome.storage.local.set(alt, () => zeigen(alt.liste));
+  $("#status").append(" Liste gelöscht. ", r); setTimeout(() => r.remove(), 20000);
+})), "Wirklich die Kürzelliste löschen? Nochmal klicken");
 $("#ichSpeichern").onclick = () => chrome.storage.local.set({ ichName: $("#ich").value.trim() }, () => { $("#ichOk").textContent = "gespeichert"; setTimeout(() => $("#ichOk").textContent = "", 2000); });
 document.querySelectorAll("input[name=ziel]").forEach(r => r.onchange = () => chrome.storage.local.set({ ziel: r.value }));
 $("#knopf").onchange = () => chrome.storage.local.set({ knopf: $("#knopf").checked });
@@ -67,4 +74,9 @@ function autoZeigen() {
 }
 autoZeigen();
 chrome.storage.onChanged.addListener(autoZeigen);
-$("#autoLeeren").onclick = () => chrome.storage.local.set({ personenAuto: {} }, autoZeigen);
+zweimal($("#autoLeeren"), () => chrome.storage.local.get({ personenAuto: {} }, alt => chrome.storage.local.set({ personenAuto: {} }, () => {
+  autoZeigen();
+  const r = document.createElement("button"); r.className = "b2"; r.textContent = "Rückgängig"; r.style.marginLeft = "8px";
+  r.onclick = () => chrome.storage.local.set(alt, () => { r.remove(); autoZeigen(); });
+  $("#autoLeeren").after(r); setTimeout(() => r.remove(), 20000);
+})));

@@ -22,6 +22,10 @@ Ausführliche Einrichtung: [plugin/README.md](plugin/README.md)
 
 Alle lokalen Werkzeuge (Startseite und ihre Module, Pseudonymisierer, Helfer-Fenster, neue Tools) haben ein **dunkles Design**, unabhängig von der Einstellung des Systems. Farben wie auf der Startseite: Hintergrund `#11161e`, Flächen `#19212c`, Text `#e6ebf2`, gedämpft `#9aa5b5`, Linien `#2a3544`, Akzent `#7fb0f0`, ok `#6fcf97`, Warnung `#f2b45a`, Fehler `#ff8a80`, dazu `color-scheme: dark`. Neue Module der Startseite nutzen die CSS-Variablen der Startseite (`--bg`, `--surface`, `--ink`, `--muted`, `--line`, `--accent`, `--ok`, `--warn`, `--err` …) statt eigener Farben. Ausdrucke (PDF, Briefe, Arbeitsblätter) bleiben hell.
 
+## Bedienkomfort
+
+Jede Änderung an einer Oberfläche folgt der Bedienkomfort-Checkliste in [`CLAUDE.md`](CLAUDE.md) (Zurück-Knöpfe, Umbrüche, Zoom, Löschen mit Nachfrage, Fehler in Alltagssprache …) und wird vor der Abgabe mit `node pruefung/oberflaeche.mjs` in mehreren Fenstergrößen abgebildet.
+
 ## Neue Fassung veröffentlichen
 
 1. Änderungen in `plugin/` vornehmen.

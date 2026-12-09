@@ -68,7 +68,7 @@ css.textContent=`
 .fo-folie{--schr:#c9a3ec;--mdl:#efe8da}.fo-folie.hell{--schr:#7a48a8;--mdl:#24211d}
 .fo-folie .ein{position:absolute;top:-1px;width:21px;height:21px;margin-left:-10.5px;border-radius:50%;border:1.5px solid var(--mdl);background:var(--surface);color:var(--mdl);z-index:3;font:700 13.5px/18px var(--f-body);text-align:center}
 .fo-folie .ein.s{top:auto;bottom:-1px;border-radius:3px;border-color:var(--schr);background:var(--schr);color:var(--bg)}
-.fo-folie .skala .ein.klein{width:12px;height:12px;margin-left:-6px}.fo-folie .leg .ein{width:16px;height:16px;line-height:13px;font-size:10px}
+.fo-folie .skala .ein.klein{width:12px;height:12px;margin-left:-6px}.fo-folie .leg .ein{width:18px;height:18px;line-height:15px;font-size:12px}
 .fo-folie .mm{color:var(--mdl)}.fo-folie .ss{color:var(--schr)}.fo-folie .note small{white-space:nowrap}
 .fo-folie .note{font-family:var(--f-display);font-weight:700;font-size:30px;text-align:right;line-height:1}.fo-folie .note small{font-family:var(--f-body);font-weight:400;font-size:15px;color:var(--muted);display:block;margin-top:2px}
 .fo-folie .note .schn{font:600 14px var(--f-body);color:var(--accent);margin-right:8px;vertical-align:middle}
@@ -86,7 +86,7 @@ css.textContent=`
 .fo-folie .fzleg{font-size:15px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}.fo-folie .fzleg b{color:var(--ink)}.fo-folie .q{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .fo-folie .asv{display:grid;grid-template-columns:40px 1fr;row-gap:12px;align-items:center;font-size:16px}
 .fo-folie .stufen{display:flex;gap:5px}.fo-folie .st{flex:1;text-align:center;border-radius:8px;padding:5px 0;border:1px solid var(--line);color:var(--muted);font-family:var(--f-display);font-size:18px;position:relative}
-.fo-folie .st.p{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}.fo-folie .st sup{position:absolute;top:-9px;right:4px;font-family:var(--f-body);font-size:11px;line-height:1;color:var(--muted);background:var(--surface);padding:1px 4px;border-radius:4px;border:1px solid var(--line)}
+.fo-folie .st.p{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}.fo-folie .st sup{position:absolute;top:-9px;right:4px;font-family:var(--f-body);font-size:12px;line-height:1;color:var(--muted);background:var(--surface);padding:1px 4px;border-radius:4px;border:1px solid var(--line)}
 .fo-folie .notiz{grid-column:2;padding:12px 18px;border-left:5px solid var(--accent)}.fo-folie.mitnotiz .links{grid-row:2/span 2}.fo-folie .notiz h2{font-size:19px;margin-bottom:4px}
 .fo-folie .notiz .txt{font-size:15px;line-height:1.35;white-space:pre-wrap;}
 .fo-folie.mitnotiz{gap:16px 36px}.fo-folie.mitnotiz .karte:not(.notiz){padding:14px 20px}.fo-folie.mitnotiz h2{margin-bottom:6px}.fo-folie.mitnotiz .gruende{font-size:15px;line-height:1.35}.fo-folie.mitnotiz .leiter{margin:2px 0 8px}.fo-folie.mitnotiz .rechts{gap:12px}.fo-folie.mitnotiz .zahl{font-size:44px}.fo-folie.mitnotiz .asv{row-gap:8px}
@@ -286,7 +286,7 @@ function drucken(alle){
 }
 async function zeigen(daten,startK){
   D=daten;detail=false;if(D&&!D.fzZeilen&&window.saFehlzeiten&&saFehlzeiten.zeilen){try{D.fzZeilen=await saFehlzeiten.zeilen(D.gid)}catch{}}
-  if(!D||!D.out||!D.out.length){alert("Noch keine Kinder in der Konferenz-Mappe.");return}
+  if(!D||!D.out||!D.out.length){{const m="Noch keine Kinder in der Konferenz-Mappe. Erst die Konferenz-Mappe füllen, dann gibt es Folien.";typeof toast==="function"?toast(m,true):alert(m)}return}
   idx=Math.max(0,D.out.findIndex(x=>x.k===startK));
   if(over)over.remove();over=document.createElement("div");over.className="fo-over";
   const opts=[["einzel","Einzelnoten im Graphen"],["ziffern","Ziffern in den Einzelnoten"],["schnittGraph","Ø im Graphen"],["schnittRechts","Ø rechts bei der Note"],["teilSchnitte","Ø mündl./schriftl."],["kurswechsel","Kurswechsel"],["monate","Fehlzeiten in den Monaten"],["asv","AV/SV"],["asvZahlen","AV/SV-Zahlen der Lehrkräfte"],["notiz","Notizen"],["namen","Namen"],["hell","hell"],["detailDruck","Detailseite mitdrucken"]];
