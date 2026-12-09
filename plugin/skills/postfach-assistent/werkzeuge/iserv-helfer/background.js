@@ -196,14 +196,31 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
 });
 
 /* Selbst-Update: Das schulassistenz-Update (Windows) ersetzt die Dateien dieses Ordners.
-   Der Helfer merkt das und lädt sich selbst neu. Offene IServ-Tabs danach einmal neu laden (F5). */
+   Der Helfer merkt das und lädt sich neu. Ab 0.53.2 nie mitten in der Arbeit: Ist eine Seite des Helfers offen
+   (Startseite, Folie, Werkzeug, Einstellungen), wird nur „saUpdateBereit“ gesetzt; die Startseite zeigt dann
+   „Neue Fassung ist da · Jetzt neu starten“. Neu geladen wird erst auf Klick oder wenn keine Helfer-Seite mehr offen ist.
+   Nach dem Neustart auf Klick öffnet sich die Startseite wieder. Offene IServ-Tabs danach einmal neu laden (F5). */
+async function helferSeitenOffen() {
+  try { return chrome.runtime.getContexts ? (await chrome.runtime.getContexts({ contextTypes: ["TAB"] })).length : 0; } catch (e) { return 0; }
+}
 async function aufNeueFassungPruefen() {
   try {
     const r = await fetch(chrome.runtime.getURL("manifest.json") + "?t=" + Date.now(), { cache: "no-store" });
     const platte = (await r.json()).version;
-    if (platte && platte !== chrome.runtime.getManifest().version) chrome.runtime.reload();
+    if (!platte || platte === chrome.runtime.getManifest().version) { chrome.storage.local.remove("saUpdateBereit"); return; }
+    if (await helferSeitenOffen()) { chrome.storage.local.set({ saUpdateBereit: platte }); return; }
+    chrome.runtime.reload();
   } catch (e) {}
 }
+chrome.runtime.onMessage.addListener((m, sender, antwort) => {
+  if (m && m.cmd === "neustart") { chrome.storage.local.set({ saNeustartOeffnen: true }, () => chrome.runtime.reload()); antwort({ ok: true }); }
+});
+chrome.runtime.onInstalled.addListener(async d => {
+  if (d.reason !== "update") return;
+  const { saNeustartOeffnen } = await chrome.storage.local.get("saNeustartOeffnen");
+  chrome.storage.local.remove(["saNeustartOeffnen", "saUpdateBereit"]);
+  if (saNeustartOeffnen) startseiteOeffnen();
+});
 chrome.alarms.create("sa-neue-fassung", { periodInMinutes: 30 });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === "sa-neue-fassung") aufNeueFassungPruefen(); });
 chrome.runtime.onStartup.addListener(aufNeueFassungPruefen);

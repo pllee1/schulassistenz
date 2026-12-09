@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.53.2", punkte: [
+    "Nach einem Update schließt sich die Startseite nicht mehr von selbst. Oben erscheint „Neue Fassung ist da“, und du startest neu, wenn es dir passt.",
+  ] },
   { v: "0.53.1", punkte: [
     "Konferenz-Mappe: Die Tabelle passt jetzt ins Fenster und lässt sich seitlich scrollen, die Hinweise laufen nicht mehr aus dem Bild.",
     "Die Begründung der Abschlussprognose ist zugeklappt, damit die Zeilen kurz bleiben. Ein Klick auf die Prognose oder „Alle Begründungen aufklappen“ zeigt sie.",
@@ -27,4 +30,18 @@ window.SA_WAS_IST_NEU = [
     + `<button class="btn primary small" type="button">Verstanden</button>`;
   h.querySelector("button").addEventListener("click", async () => { await chrome.storage.local.set({ saNeuGesehen: jetzt }); h.remove(); });
   hin.appendChild(h);
+})();
+
+/* Neue Fassung liegt bereit (ab 0.53.2): Hinweis statt Neustart mitten in der Arbeit */
+(() => {
+  const hin = document.getElementById("hinweise"); if (!hin || !window.chrome || !chrome.storage) return;
+  const zeigen = v => {
+    let h = document.getElementById("update-hw");
+    if (!v) { if (h) h.remove(); return; }
+    if (!h) { h = document.createElement("div"); h.id = "update-hw"; h.className = "hw neu"; h.setAttribute("role", "status"); hin.prepend(h); }
+    h.innerHTML = `<span style="flex:1;min-width:0">Neue Fassung ${String(v).replace(/[^\d.]/g, "")} ist da. Speichere offene Eingaben, dann neu starten (die Startseite öffnet sich danach wieder).</span><button class="btn primary small" type="button">Jetzt neu starten</button>`;
+    h.querySelector("button").addEventListener("click", () => chrome.runtime.sendMessage({ cmd: "neustart" }).catch(() => {}));
+  };
+  chrome.storage.local.get("saUpdateBereit").then(v => zeigen(v.saUpdateBereit));
+  chrome.storage.onChanged.addListener((c, bereich) => { if (bereich === "local" && c.saUpdateBereit) zeigen(c.saUpdateBereit.newValue); });
 })();
