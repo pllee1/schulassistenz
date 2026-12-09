@@ -310,13 +310,15 @@ async function anzeigen(){
   else if(!SP.key){
     if(store.get("spiegel-spaeter","")>heuteISO()){box.hidden=true;return}
     if(andereDa===null){andereDa=(await spiegelListe().catch(()=>[])).length>0}
+    var klk=!andereDa&&window.saKuerzelschutz?await saKuerzelschutz.schluessel().catch(()=>null):null;   // ab 0.54: gleicher Schlüssel wie die Kürzellisten
     art="";
     html.push(andereDa
       ?`<p><b>Automatische Doppelsicherung auf diesem PC einschalten.</b> Auf einem anderen PC läuft sie schon. Gib hier einmal dein Notfall-Passwort ein; danach merkt sich Chrome den Schlüssel auf diesem PC.</p>
         <div class="zeile"><label>Notfall-Passwort<input type="password" id="sp-pw" autocomplete="off"></label><button class="btn primary small" id="sp-ein">Einschalten</button><button class="btn ghost small" id="sp-spaeter">Später</button></div>`
       :`<p><b>Automatische Doppelsicherung einschalten.</b> Jede Änderung an Akten und Kürzellisten landet dann zusätzlich verschlüsselt im Datenordner (<span class="path">${esc(pfad(ORDNER+"/"))}</span>). Fällt IServ aus, arbeitest du einfach weiter; danach gleicht die Startseite automatisch ab.</p>
-        <p class="note">Leg einmal ein Notfall-Passwort fest (mind. 10 Zeichen). Im Alltag tippst du es nie; Chrome merkt sich den Schlüssel unauslesbar auf diesem PC. Du brauchst es nur auf einem neuen PC oder nach dem Löschen der Browserdaten. Schreib es auf Papier und bewahre es sicher auf, nicht in einer Datei. Ohne das Passwort lässt sich die Sicherung auf einem anderen PC nicht öffnen.</p>
-        <div class="zeile"><label>Notfall-Passwort<input type="password" id="sp-pw" autocomplete="new-password"></label><label>Wiederholen<input type="password" id="sp-pw2" autocomplete="new-password"></label><button class="btn primary small" id="sp-ein">Einschalten</button><button class="btn ghost small" id="sp-spaeter">Später</button></div>`);
+        ${klk?`<p class="note">Es gilt dasselbe Notfall-Passwort wie für deine verschlüsselten Kürzellisten. Du musst nichts Neues festlegen.</p>
+        <div class="zeile"><button class="btn primary small" id="sp-ein">Einschalten</button><button class="btn ghost small" id="sp-spaeter">Später</button></div>`:`<p class="note">Leg einmal ein Notfall-Passwort fest (mind. 10 Zeichen). Im Alltag tippst du es nie; Chrome merkt sich den Schlüssel unauslesbar auf diesem PC. Du brauchst es nur auf einem neuen PC oder nach dem Löschen der Browserdaten. Schreib es auf Papier und bewahre es sicher auf, nicht in einer Datei. Ohne das Passwort lässt sich die Sicherung auf einem anderen PC nicht öffnen.</p>
+        <div class="zeile"><label>Notfall-Passwort<input type="password" id="sp-pw" autocomplete="new-password"></label><label>Wiederholen<input type="password" id="sp-pw2" autocomplete="new-password"></label><button class="btn primary small" id="sp-ein">Einschalten</button><button class="btn ghost small" id="sp-spaeter">Später</button></div>`}`);
     html.push(`<span class="toast" id="sp-t" role="status"></span>`)}
   else if(SP.recht!=="granted"&&sdZustand==="an"){art="warn";
     html.push(`<p>Die Doppelsicherung braucht Schreibzugriff auf deinen Datenordner. Wähle im Chrome-Fenster am besten „Bei jedem Besuch zulassen“, dann fragt Chrome nicht mehr.</p><div class="zeile"><button class="btn primary small" id="sp-recht">Zugriff erlauben</button></div>`)}
@@ -332,11 +334,12 @@ async function anzeigen(){
   const an=(id,fn)=>{const b=box.querySelector("#"+id);if(b)b.addEventListener("click",fn)};
   const toast=m=>{const t=box.querySelector("#sp-t");if(t)t.textContent=m};
   an("sp-spaeter",()=>{const d=new Date(Date.now()+7*864e5);store.set("spiegel-spaeter",tagVon(d.toISOString()));box.hidden=true});
-  an("sp-ein",async()=>{const pw=box.querySelector("#sp-pw").value,pw2=box.querySelector("#sp-pw2");
+  an("sp-ein",async()=>{const pw=(box.querySelector("#sp-pw")||{}).value||"",pw2=box.querySelector("#sp-pw2");
     try{if(await recht(true)!=="granted")throw new Error("Ohne Schreibzugriff auf den Datenordner geht es nicht.");
       if(andereDa){toast("Prüfe das Passwort …");const l=await spiegelListe();let ok=false,letzter=null;
         for(const s of l){try{await schluesselAusHuelle(s.kopf.huelle,pw);await oeffnen(s.u);ok=true;break}catch(e){letzter=e;SP.key=null}}
         if(!ok)throw letzter||new Error("Keine Spiegel-Datei gefunden.")}
+      else if(klk){SP.key=klk.key;SP.huelle=klk.huelle;await IDB.set("spiegel-schluessel",{key:klk.key,huelle:klk.huelle})}
       else{if(pw.length<10)throw new Error("Das Notfall-Passwort braucht mindestens 10 Zeichen.");if(pw!==pw2.value)throw new Error("Die beiden Passwörter sind verschieden.");
         toast("Richte ein …");await schluesselNeu(pw)}
       SP.geladen=false;SP.letzteRoot=null;toast("Sichere …");

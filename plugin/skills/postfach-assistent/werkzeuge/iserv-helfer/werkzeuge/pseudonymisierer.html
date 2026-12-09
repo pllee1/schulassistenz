@@ -82,6 +82,7 @@ details summary{cursor:pointer;font-weight:600}
 <div class="card">
 <h2>Kürzelliste laden</h2>
 <p class="muted">Excel (.xlsx) oder CSV mit zwei Spalten: <b>Original</b> (was ersetzt wird) und <b>Kürzel</b> (wodurch). Alternativ drei Spalten <b>Vorname · Nachname · Kürzel</b>; dann ergänzt das Tool Vorname, Nachname und „Nachname, Vorname“ automatisch. Diese Datei bleibt auf deinem Rechner und wird nie hochgeladen.</p>
+<div class="row"><button class="b" id="btnStartseite">Meine Kürzellisten von der Startseite übernehmen</button><span class="muted">Holt alle Listen aus deinem Schülerdaten-Ordner, auch verschlüsselte. Sie bleiben nur in diesem Fenster.</span></div>
 <div class="drop" id="dropListe">Kürzelliste(n) hierher ziehen oder klicken – mehrere Listen (z. B. eine je Kurs) werden zusammengeführt</div>
 <input type="file" id="fileListe" accept=".xlsx,.xlsm,.xls,.csv,.txt" multiple class="hidden">
 <div id="listeStatus"></div>
@@ -310,6 +311,7 @@ function tabelleEinlesen(rows){
 }
 // mehrere Kürzellisten nacheinander oder gleichzeitig: Einträge werden ergänzt, nicht ersetzt
 async function listeAusDatei(f){
+  if(/\.sakl$/i.test(f.name)||new TextDecoder().decode(new Uint8Array(await f.slice(0,6).arrayBuffer()))==="SAKL1\n")throw new Error("Diese Kürzelliste ist verschlüsselt. Nimm oben den Knopf „Meine Kürzellisten von der Startseite übernehmen“.");
   if(/^xlsx?$|^xlsm$/.test(ext(f.name))){
     const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
     // alle Tabellenblätter einlesen (z. B. Blatt „Weitere Personen“)
@@ -333,7 +335,7 @@ function mehrdeutige(){
   for(const r of liste){const o=r.orig.trim(),k=r.kurz.trim();if(!o||!k)continue;if(!m.has(o))m.set(o,new Set());m.get(o).add(k);}
   return new Map([...m].filter(([,v])=>v.size>1));
 }
-dropzone($("#dropListe"),$("#fileListe"),async files=>{
+async function listenLaden(files){
   const meld=[];
   for(const f of files){
     try{
@@ -357,7 +359,26 @@ dropzone($("#dropListe"),$("#fileListe"),async files=>{
   const md=mehrdeutige();
   const md2=[...md].filter(([o])=>!/\s/.test(o)||true);
   $("#listeStatus").innerHTML=meld.join("")+(md.size?`<div class="status warn"><b>${md.size} ${md.size===1?"Vor- oder Nachname gehört":"Vor- oder Nachnamen gehören"} zu mehreren Kindern</b>, z. B. ${esc(md2.slice(0,6).map(([o,v])=>`${o} (${[...v].join(", ")})`).join("; "))}${md.size>6?" …":""}.<br>Volle Namen ersetzt das Tool immer eindeutig. Steht in einem Dokument aber nur „${esc(md2[0][0])}“, kann es nicht wissen, welches Kind gemeint ist. Es schreibt dann „[${esc([...md2[0][1]].join(" oder "))}]“ und fragt dich in der Prüfliste nach dem richtigen Kürzel. In Excel-Tabellen mit getrennten Spalten für Vor- und Nachname löst das Tool das selbst über die Zeile. <b>Du musst hier nichts tun.</b></div>`:"")+(geladeneListen.length?`<p class="muted">Geladen: ${esc(geladeneListen.join(", "))}. Weitere Listen kannst du dazuziehen. Tipp: Mit „Liste als CSV speichern“ bekommst du eine Gesamtliste, in der jedes Kind genau ein Kürzel hat.</p>`:"");
-});
+}
+dropzone($("#dropListe"),$("#fileListe"),listenLaden);
+// Ab Helfer 0.54 liegen die Kürzellisten verschlüsselt (.sakl). Die Startseite, die dieses Fenster geöffnet hat, gibt sie auf Knopfdruck entschlüsselt herüber.
+(function(){
+  const b=$("#btnStartseite");if(!b)return;let warte=null;
+  b.onclick=()=>{
+    if(!window.opener){$("#listeStatus").innerHTML=`<div class="status warn">Das geht nur, wenn du den Pseudonymisierer über die Startseite öffnest (Werkzeuge › Pseudonymisierer). Dort sind deine Kürzellisten schon bereit.</div>`;return;}
+    $("#listeStatus").innerHTML=`<div class="status">Hole deine Kürzellisten von der Startseite …</div>`;b.disabled=true;
+    clearTimeout(warte);warte=setTimeout(()=>{b.disabled=false;$("#listeStatus").innerHTML=`<div class="status err">Die Startseite antwortet nicht. Ist sie noch offen? Öffne den Pseudonymisierer dort neu und versuch es noch einmal.</div>`;},20000);
+    try{window.opener.postMessage({sa:"kuerzellisten-bitte"},"*");}catch(e){clearTimeout(warte);b.disabled=false;$("#listeStatus").innerHTML=`<div class="status err">Die Startseite ist nicht mehr erreichbar. Bitte den Pseudonymisierer dort neu öffnen.</div>`;}
+  };
+  addEventListener("message",async e=>{
+    if(!window.opener||e.source!==window.opener||!e.data||e.data.sa!=="kuerzellisten")return;
+    clearTimeout(warte);b.disabled=false;
+    if(e.data.fehler){$("#listeStatus").innerHTML=`<div class="status err">${esc(e.data.fehler)}</div>`;return;}
+    const d=Array.isArray(e.data.dateien)?e.data.dateien:[];
+    if(!d.length){$("#listeStatus").innerHTML=`<div class="status warn">Auf der Startseite liegen noch keine Kürzellisten mit Namen. Trag sie dort bei der Lerngruppe über „Kürzelliste bearbeiten“ ein.</div>`;return;}
+    await listenLaden(d.map(x=>new File([x.bytes],x.name)));
+  });
+})();
 $("#btnErzeugen").onclick=()=>{
   const p=$("#praefix").value.trim()||"S";let n=parseInt($("#startNr").value)||1;
   const lines=$("#namenEingabe").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
