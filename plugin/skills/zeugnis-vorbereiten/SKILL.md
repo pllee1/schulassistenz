@@ -9,7 +9,7 @@ Nimmt der Lehrkraft vor Zeugnissen und Konferenzen das Zusammensuchen ab: Was li
 
 ## 0. Vorher
 
-- Profil über **schulprofil** lesen: Freigabe der Schulleitung, Bundesland, Schulform, Notenskala, Notenschlüssel, Gewichtung schriftlich/mündlich (Fachgruppenbeschlüsse), Zeugnisformular, ASV-Katalog, Berichts- oder Konferenzvorlage, Layout.
+- Profil über **schulprofil** lesen: Freigabe der Schulleitung, Bundesland, Schulform, Notenskala, Notenschlüssel, Gewichtung schriftlich/mündlich, Konferenzbeschlüsse (`bewertung.beschluesse`: passenden Eintrag nach Fach + Jahrgang wählen, Regeln in schulprofil Abschnitt 3; sie gehen den allgemeinen Werten vor), Zeugnisformular, ASV-Katalog, Berichts- oder Konferenzvorlage, Layout.
 - Ist die Freigabe für Schülerdaten „offen“ oder „nicht erteilt“: nur mit ausgedachten Testkürzeln arbeiten, nichts speichern und das kurz sagen.
 - Nur Kürzel. Kommt ein Name vor, nicht übernehmen und nach dem Kürzel fragen.
 - **Fehlt eine Vorgabe**, einmal gesammelt fragen und nach Bestätigung im Profil ergänzen:
@@ -29,7 +29,14 @@ Kurz fragen, nur was fehlt:
 ## 2. Notenvorschläge je Lerngruppe (Fachlehrkraft)
 
 1. Aus der **lernstandsakte** der Lerngruppe je Kürzel lesen: Leistungen (Klausuren, Tests, mündliche Mitarbeit, sonstige Leistungen), Zeitraum seit dem letzten Zeugnis. Mündliche Teilnote aus **beobachtung-dokumentieren** übernehmen, wenn dort schon ein Vorschlag oder eine Note steht; sonst dort auswerten lassen.
-2. Je Kind eine Zeile: Einzelleistungen mit Datum, Teilnoten, rechnerischer Wert nach der Gewichtung im Profil, **Notenvorschlag**, Begründung in einem Satz.
+2. Je Kind eine Zeile: Einzelleistungen mit Datum, Teilnoten, rechnerischer Wert nach der Gewichtung des Beschlusses bzw. des Profils, **Notenvorschlag**, Begründung in einem Satz. Nach Beschluss rechnen, wenn vorhanden:
+   - Was zählt wohin: Tests, kurze schriftliche Überprüfungen, Protokolle, Referate und andere fachspezifische Leistungen zählen zum mündlich/fachspezifischen Teil, wenn der Beschluss sie dort aufführt; schriftlich sind dann nur Klassenarbeiten bzw. Klausuren.
+   - Innerhalb eines Teils gleich gewichten, wenn der Beschluss das sagt.
+   - `ganzjahr: halbjahre_50_50`: Jahresnote = Mittel der beiden Halbjahreswerte, jeweils als Kommazahl mit zwei Nachkommastellen, erst am Ende auf die Zeugnisnote runden.
+   - Mindestanzahl je Halbjahr (`muendlich_min_je_hj`, `klassenarbeiten_je_hj` bzw. `klausuren_je_hj`) prüfen; zu wenige als **Datenlage dünn** markieren und sagen, welche Leistung fehlt.
+   - `kurswechsel` bei E-/G-Kursen: Halbjahreswert an der Grenze (z. B. E-Kurs ab 4,4 muss wechseln, G-Kurs bis 2,3 darf wechseln) als **Folgen** markieren, mit dem genauen Wert; entscheiden tut die Konferenz.
+   - Pflichtbemerkungen aus dem Beschluss (`leb_bemerkung`, z. B. Niveaustufe im LEB) in die Bemerkungen übernehmen.
+   - Ohne Beschluss gilt die allgemeine Gewichtung des Profils; Abweichungen zwischen beiden nie still auflösen, sondern nennen.
 3. Markieren statt entscheiden:
    - **Rundung:** rechnerisch genau x,5 wird zugunsten des Kindes gerundet (2,5 → 2), sofern die Lehrkraft nichts anderes festlegt. Werte von x,35 bis x,65 immer als Grenzfall markieren, damit die Lehrkraft sie bei der Durchsicht ansieht (Helfer und Konferenz-Mappe zeigen sie mit ◐, TSV-Spalte `Grenzfaelle`). Die Spalte `Pruefen` enthält die Plausibilitätsprüfung der Mappe (doppelte Einträge, Datum in der Zukunft, Noten fehlen, nur eine Note, keine schriftliche Note, Zeugnisnote weit weg vom LEB-Ergebnis, veraltete Quelle, Fehltage-Widerspruch): in der Tischvorlage als „prüfen“ aufführen, nie selbst korrigieren.
    - **Grenzfall:** rechnerischer Wert nahe der Notengrenze (Standard ± 0,3). Entwicklung im Halbjahr dazuschreiben (steigend/fallend), damit die Lehrkraft pädagogisch entscheiden kann.

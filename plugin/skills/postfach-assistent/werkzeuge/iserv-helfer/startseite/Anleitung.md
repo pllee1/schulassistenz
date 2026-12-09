@@ -151,6 +151,8 @@ Im Akten-Fenster einer Lerngruppe (Klick auf die Lerngruppe) öffnet **Kürzelli
 
 ## Notenübersicht: Noten eintragen und korrigieren
 
+**Beschlüsse der Fachkonferenz (ab Helfer 0.45):** Stehen im Profil unter `bewertung.beschluesse` Beschlüsse zur Leistungsbewertung (Claude trägt sie ein, wenn du sie hochlädst), nimmt die Notenübersicht für passende Lerngruppen (Fach und Jahrgang) deren Gewichtung und Skala. Über der Tabelle steht, welcher Beschluss gilt, wie viele Klassenarbeiten und mündliche Noten im Halbjahr schon da sind, und bei E- und G-Kursen, wer nach jetzigem Stand an der Wechselgrenze liegt. Verlangt der Beschluss es, ist die Jahresnote das Mittel der beiden Halbjahreswerte. Die Live-Beobachtung nimmt die Skala des Beschlusses, solange du dort keine andere gewählt hast.
+
 „Noten bearbeiten“ schaltet die Übersicht zum Eintragen um.
 
 - **Korrigieren oder streichen:** eine Note antippen, richtige Note und optional einen Grund eingeben. Die alte Zeile bleibt in der Akte stehen und bekommt den Status `ersetzt <Datum>` (bzw. `gestrichen <Datum>`), sie erscheint durchgestrichen und zählt nicht mehr. Die korrigierte Note steht direkt darunter, mit dem Datum der alten Note und dem Vermerk „Korrektur …, ersetzt Eintrag vom …“.
