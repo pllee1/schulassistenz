@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.55.0", punkte: [
+    "Die Live-Beobachtung lässt sich jetzt unterbrechen: „Unterbrechen“ (oder Esc) schließt sie, und alles bleibt erhalten, auch angefangene Notizen, verschobene Regler und Anwesenheiten.",
+    "Oben auf der Startseite steht dann „Weitermachen“. Das klappt auch, wenn du das Fenster schließt oder erst am nächsten Tag weitermachst.",
+  ] },
   { v: "0.54.1", punkte: [
     "Ist IServ gestört, obwohl du dich angemeldet hast (zum Beispiel „sudo_php failed“), schließt sich das Anmeldefenster jetzt selbst und du arbeitest automatisch mit der verschlüsselten Sicherung weiter.",
     "Fragt IServ nach der Anmeldung, kannst du mit „Mit der Sicherung weiterarbeiten“ sofort loslegen.",
