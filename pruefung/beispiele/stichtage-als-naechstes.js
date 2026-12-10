@@ -16,7 +16,8 @@ const v=fall==="danach"?-20:0;  // „danach“: alle Termine 20 Tage früher
 const ev=(n,titel)=>({titel,start:tag(n+v),ende:tag(n+v+1),ganz:true});
 kalDateien.push({id:"test-kal",name:"Schulkalender (Test)",events:[
   ev(5,"Fehltage-Stopp 1. Halbjahr (Zeugnis)"),ev(9,"Blaue Briefe: Mitteilung Versetzung gefährdet bis heute abgeben"),
-  ev(12,"Bewertungsstopp 1. Halbjahr – alle Noten in LEB-online"),ev(3,"KA 2 MA E"),ev(15,"Zeugniskonferenz Jg. 10")]});
+  ev(12,"Bewertungsstopp 1. Halbjahr – alle Noten in LEB-online"),ev(3,"KA 2 MA E"),ev(15,"Zeugniskonferenz Jg. 10"),
+  ev(7,"Notenstopp Jahrgang 9"),ev(14,"Notenstopp 12/13"),ev(4,"Ausgabe Abiturzeugnisse")]});  // Jg 9: keine Karte; 12/13: ohne LEB
 store.set("fz-klassenleitung",fall==="leer"?[]:["10d-inf"]);
 if(window.saFehlzeiten)saFehlzeiten.zeilen=async gid=>{if(fall==="fehler")throw new Error("Datei nicht lesbar");
   const z=[];for(let i=1;i<=21;i++)z.push({k:"I"+String(i).padStart(2,"0"),iso:"2026-12-0"+(1+i%8),std:2,min:0,status:i%5===0?"offen":"entschuldigt",verspaetung:false});

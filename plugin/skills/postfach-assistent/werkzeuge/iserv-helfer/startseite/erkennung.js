@@ -23,8 +23,8 @@ const ARTEN=[
   {id:"warnung",name:"Warnbriefe (Versetzung gefährdet)",farbe:"warn",
    muster:/blaue[rn]?\s*brief|warnbrief|versetzungswarnung|\bwarnungen\b|\bmahnungen\b|versetzung\s*gef(ä|ae)hrdet|gef(ä|ae)hrdete?\s*versetzung|versetzungsgef(ä|ae)hrdung|gef(ä|ae)hrdungs(mitteilung|anzeige|schreiben)|leistungsabfall|abschluss\s*gef(ä|ae)hrdet/i},
   {id:"notenschluss",name:"Bewertungsstopp",farbe:"warn",
-   muster:/notenschluss|bewertungs\s*[-–]?\s*(stopp?|schluss|ende)|noten\s*[-–]?\s*stopp?\b|noteneingabe|notenabgabe|zeugnisnoten|noten\s*(eintragen|abgeben)|leb[- ]?(schluss|abgabe|eingabe)/i},
-  {id:"zeugnisausgabe",name:"Zeugnisausgabe",farbe:"",muster:/zeugnisausgabe|zeugnisse\s*(ausgeben|ausgabe)|zeugnistag|^\s*zeugnisse\b/i},
+   muster:/notenschluss|bewertungs\s*[-–]?\s*(stopp?|schluss|ende)|noten\s*[-–]?\s*stopp?\b|noteneingabe|notenabgabe|zeugnisnoten|noten\s*(eintragen|abgeben)|eintragen\s+(mind(\.|estens)?\s+)?(einer|aller|der)\s+noten?\b|eintragungs\s*[-–]?\s*stopp?|leb[- ]?(schluss|abgabe|eingabe)/i},
+  {id:"zeugnisausgabe",name:"Zeugnisausgabe",farbe:"",muster:/zeugnisausgabe|ausgabe\s+(der\s+)?\S*zeugnisse|zeugnisse\s*(ausgeben|ausgabe)|zeugnistag|^\s*zeugnisse\b/i},
   {id:"pruefung",name:"Abschluss-/Abiturprüfung",farbe:"warn",
    muster:/abitur|abiprüfung|abschlussprüfung|mündliche\s*prüfung|präsentationsprüfung|prüfungstag|nachprüfung/i},
   {id:"klassenarbeit",name:"Klassenarbeit / Klausur",farbe:"warn",
@@ -111,6 +111,19 @@ function bezugText(titel,gr,leistung){
 }
 const nummer=t=>{const m=String(t).match(/(?:\bka|klassenarbeit|klausur|arbeit)\s*(?:nr\.?\s*)?(\d{1,2})\b(?![.:]\d)/i)||String(t).match(/\b(\d)\.\s*(?:ka|klassenarbeit|klausur|arbeit)\b/i);return m?+m[1]:null};
 
+/* ---------- Jahrgänge im Titel (für Stichtage, ab 0.57.1) ----------
+   „Jahrgang 9“, „9-11“, „12/13“, „9 + 10“, „Prüflinge 9/10“. Datum (9.10.) und Uhrzeit (10 Uhr) zählen nicht. */
+function titelJahrgaenge(titel){
+  const t=String(titel||"").replace(/\b\d{1,2}\.\d{1,2}\.(\d{2,4})?/g," ").replace(/\b\d{1,2}([:.]\d{2})?\s*uhr\b/gi," ").replace(/(?<![\d])(5|6|7|8|9|10|11|12|13)\s?[a-f](?![a-zäöüß])/gi," ");
+  const jg=new Set(typeof kfJahrgaenge==="function"?kfJahrgaenge(t):[]);const add=n=>{if(n>=5&&n<=13)jg.add(n)};
+  for(const m of t.matchAll(/(?<![\d.:,])\b(5|6|7|8|9|10|11|12|13)((?:\s*(?:[-–\/+,&]|und|bis)\s*(?:5|6|7|8|9|10|11|12|13)\b)+)(?![.:]\d)/gi)){
+    const nums=[+m[1],...m[2].match(/\d{1,2}/g).map(Number)];
+    if(nums.length===2&&/[-–]|bis/.test(m[2])&&nums[0]<nums[1])for(let n=nums[0];n<=nums[1];n++)add(n);else nums.forEach(add)}
+  return [...jg].sort((a,b)=>a-b);
+}
+function meineJahrgaenge(){return new Set((ordner.gruppen||[]).map(g=>gruppeInfo(g).jg).filter(Boolean))}
+const STICHTAG_ARTEN=new Set(["notenschluss","fehlstopp","warnung","konf-zeugnis","zeugnisausgabe"]);
+
 /* ---------- Nächster Schritt je Art und Zeitpunkt ---------- */
 function akteZaehlen(gid,nr){
   const g=(ordner.gruppen||[]).find(x=>x.id===gid);if(!g||!nr)return null;
@@ -138,7 +151,8 @@ function schritt(art,t,tage){
     case "test":return tage>0?S("Angesagt. Danach Noten eintragen",""):S("Noten eintragen (Live-Beobachtung oder Notenübersicht)","notenuebersicht");
     case "konf-zeugnis":return tage>21?S("Vormerken. Ab 3 Wochen vorher Zeugnisnoten vorbereiten",""):tage>=0?S("Zeugnisnoten und Tischvorlage vorbereiten","konferenz"):S("Beschlüsse in die Akten übernehmen","dokument");
     /* Stichtage: Aufgabe richtet sich nach dem Abstand (ab 0.57). Notenübersicht › „Zeugnis nach LEB“ geht ohne KI. */
-    case "notenschluss":return tage>14?S("Notenlücken prüfen: fehlen Klausuren, Tests oder Mitarbeitsnoten?","notenuebersicht",{})
+    case "notenschluss":if(t.nurOberstufe)return tage>=0?S("Oberstufe: Noten festlegen und rechtzeitig eintragen (nicht in LEB-online)","notenuebersicht",{}):S("Vorbei. Sind alle Oberstufen-Noten eingetragen?","notenuebersicht",{});
+      return tage>14?S("Notenlücken prüfen: fehlen Klausuren, Tests oder Mitarbeitsnoten?","notenuebersicht",{})
       :tage>3?S("Zeugnisnoten festlegen und in LEB-online eintragen (Notenübersicht › „Zeugnis nach LEB“)","notenuebersicht",{})
       :tage>=0?S("Letzte Tage: alle Zeugnisnoten in LEB-online eintragen und prüfen","notenuebersicht",{})
       :S("Vorbei. Stehen alle Noten in LEB-online?","notenuebersicht",{});
@@ -188,12 +202,16 @@ function grosseFerien(sj){const j=+sj;return ferienListe().filter(f=>tageZw(f.vo
 /* Notenschluss zum Halbjahr (1.12.–15.2.) und am Schuljahresende (15.4.–31.7.): Kalendertermin („Notenschluss“,
    „Noteneingabe“ …) oder notenschluss in meine-einstellungen.js (Datum oder Liste).
    Das 2. Quartal endet am Halbjahres-Notenschluss, das 4. am Notenschluss zum Schuljahresende. */
-function notenschluss(sj,halbjahr){
-  const j=+sj,a=halbjahr?`${j}-12-01`:`${j+1}-04-15`,b=halbjahr?`${j+1}-02-15`:`${j+1}-07-31`,l=[];
+/* jg (ab 0.57.1): Stichtag für diesen Jahrgang bevorzugen („Notenstopp 12/13“ gilt nicht für Jg 10), dann Stichtage ohne Jahrgang. */
+function notenschluss(sj,halbjahr,jg){
+  const j=+sj,a=halbjahr?`${j}-12-01`:`${j+1}-04-15`,b=halbjahr?`${j+1}-02-15`:`${j+1}-07-31`,l=[],mitJg=[];
   [].concat(E.bewertungsstopp||[],E.notenschluss||[]).forEach(x=>{if(/^\d{4}-\d{2}-\d{2}$/.test(String(x)))l.push(String(x))});
   const ns=ARTEN.find(x=>x.id==="notenschluss").muster,fs=ARTEN.find(x=>x.id==="fehlstopp").muster;  // „Fehlzeiten bis Bewertungsstopp“ ist kein Bewertungsstopp
-  for(const k of kalListe()){if(!k.an)continue;for(const e of (k.events||[]))if(e.start&&ns.test(e.titel||"")&&!fs.test(e.titel||""))l.push(isoTag(e.start))}
-  return l.filter(d=>d>=a&&d<=b).sort().pop()||"";
+  for(const k of kalListe()){if(!k.an)continue;for(const e of (k.events||[]))if(e.start&&ns.test(e.titel||"")&&!fs.test(e.titel||"")){
+    const tj=jg?titelJahrgaenge(e.titel):[];(tj.length?mitJg:l).push({d:isoTag(e.start),tj})}}
+  const rein=x=>{const d=typeof x==="string"?x:x.d;return d>=a&&d<=b};const letzt=arr=>arr.filter(rein).map(x=>typeof x==="string"?x:x.d).sort().pop()||"";
+  if(!jg)return letzt(l);
+  return letzt(mitJg.filter(x=>x.tj.includes(jg)))||letzt(l)||"";
 }
 function quartale(sj){
   const j=+sj;if(!j)return null;const g=grosseFerien(sj).slice(0,3),ns=notenschluss(sj),hj=notenschluss(sj,true);
@@ -215,7 +233,10 @@ function mmAnlaesse(){
     const name=/ferien/i.test(f.name)?f.name.replace(/^\s*(die\s+)?/i,""):"Ferien";
     out.push({tag:letzterSchultag(f.von),grenze:f.von,sj,titelEnde:`vor den ${name}`,quelle:"Erinnerung (Ferienbeginn "+datumDE(f.von)+")",vorher:i>0?plusT(fl[i-1].bis,1):plusT(f.von,-70)})});
   const jetzt=schuljahrVon(isoTag(new Date()));
-  [jetzt,jetzt-1].forEach(sj=>[true,false].forEach(h=>{const ns=notenschluss(sj,h);if(ns)out.push({tag:ns,grenze:plusT(ns,1),sj,titelEnde:h?"bis zum Bewertungsstopp (Halbjahr)":"bis zum Bewertungsstopp",quelle:"Erinnerung (Bewertungsstopp "+datumDE(ns)+")",vorher:plusT(ns,-70)})}));
+  // je Lerngruppe der Stichtag ihres Jahrgangs (z. B. Jg 10 „Bewertungsstopp 9-11“, Jg 13 „Notenstopp 12/13“)
+  [jetzt,jetzt-1].forEach(sj=>[true,false].forEach(h=>{const je={};
+    for(const g of (ordner.gruppen||[])){const ns=notenschluss(sj,h,gruppeInfo(g).jg)||notenschluss(sj,h);if(ns)(je[ns]||(je[ns]=new Set())).add(g.id)}
+    for(const [ns,gids] of Object.entries(je))out.push({tag:ns,grenze:plusT(ns,1),sj,gids,titelEnde:h?"bis zum Bewertungsstopp (Halbjahr)":"bis zum Bewertungsstopp",quelle:"Erinnerung (Bewertungsstopp "+datumDE(ns)+")",vorher:plusT(ns,-70)})}));
   return out;
 }
 function ferienErinnerungen(von,bis,immer){
@@ -226,6 +247,7 @@ function ferienErinnerungen(von,bis,immer){
     const q=quartale(x.sj);const qn=q?q.findIndex(r=>x.tag>=r[0]&&x.tag<=r[1])+1:0;
     const ab=q&&qn?q[qn-1][0]:x.vorher;
     for(const g of (ordner.gruppen||[])){
+      if(x.gids&&!x.gids.has(g.id))continue;
       const info=gruppeInfo(g);let wenig=0,ohne=0;
       g.akten.forEach(a=>{const n=(typeof notenAusAkte==="function"?notenAusAkte(a.text).mm:[]).filter(e=>!e.alt&&e.d>=ab&&e.d<x.grenze).length;if(n<2)wenig++;if(!n)ohne++});
       out.push({iso:x.tag,zeit:"",titel:`Mitarbeitsnote${qn?` ${qn}. Quartal`:""} ${x.titelEnde}`,quelle:x.quelle,weg:false,
@@ -263,6 +285,7 @@ function erkennen(t){
   t.art=art||null;t.gruppe=t._gruppe||gruppeErkennen(t.titel);t.nr=art&&art.id==="klassenarbeit"?nummer(t.titel):null;
   const heute=new Date();heute.setHours(0,0,0,0);
   t.tage=Math.round((new Date(t.iso+"T00:00")-heute)/864e5);
+  if(art&&STICHTAG_ARTEN.has(art.id)){t.jg=titelJahrgaenge(t.titel);t.nurOberstufe=t.jg.length>0&&t.jg.every(n=>n>=11)}
   t.schritt=art?schritt(art.id,t,t.tage):null;
   return t;
 }
@@ -416,6 +439,7 @@ function nxKarten(){
     if(t.art.id==="test"&&t.tage>0)return false;               // angesagt, noch nichts zu tun
     if(t.tage>(NX_DREI_WOCHEN.has(t.art.id)?21:14))return false;
     if(t.tage<-zurueck||t.tage>voraus)return false;
+    if(t.jg&&t.jg.length){const mj=meineJahrgaenge();if(mj.size&&!t.jg.some(n=>mj.has(n)))return false}   // Stichtag nur für andere Jahrgänge
     return !nxAusgeblendet(t)});
   // Mitarbeitsnoten je Termin zusammenfassen
   const karten=[],mm={};
@@ -426,8 +450,9 @@ function nxKarten(){
   const lk=lebKarte();let lebDrin=false;
   for(const t of karten.filter(x=>x.art&&x.art.id==="notenschluss")){
     const m=karten.find(x=>x._mm&&x.iso===t.iso);
-    if(m){t.gruppen=m.gruppen;t.mmTitel=m.titel;karten.splice(karten.indexOf(m),1)}
-    t.leb=lk||"unbekannt";lebDrin=true}
+    if(m){const passt=g=>!(t.jg&&t.jg.length)||t.jg.includes(gruppeInfo((ordner.gruppen||[]).find(x=>x.id===g._gruppe.id)||{id:g._gruppe.id,gruppeText:""}).jg);
+      t.gruppen=m.gruppen.filter(passt);if(!t.gruppen.length)t.gruppen=null;t.mmTitel=m.titel;karten.splice(karten.indexOf(m),1)}
+    if(!t.nurOberstufe){t.leb=lk||"unbekannt";lebDrin=true}}
   for(const t of karten.filter(x=>x.art&&x.art.id==="fehlstopp")){t.klassen=fzKlassen();fzLaden(t.klassen.gids)}
   karten.sort((a,b)=>{const ua=a.tage<0?0:1,ub=b.tage<0?0:1;return ua-ub||(ua===0?a.tage-b.tage:a.tage-b.tage)});
   try{const ik=ileKarten(roh);if(ik.length){karten.push(...ik);karten.sort((a,b)=>{const ua=a.tage<0?0:1,ub=b.tage<0?0:1;return ua-ub||a.tage-b.tage})}}catch(e){console.warn("ILE-Karten:",e)}   // Karte fehlt nur, Rest läuft
@@ -470,7 +495,7 @@ function naechstes(){
         if(t.leb==="unbekannt")li.push(punkt(false,`LEB-online: Stand unbekannt. <span class="note">Öffne einmal die Zeugnis-Liste in LEB-online, dann steht hier, was noch offen ist.</span>`));
         else if(t.leb){const L=t.leb,teile=[];if(L.f.length)teile.push(`${L.f.length} ${L.f.length===1?"Zeugnisfach":"Zeugnisfächer"}`);if(L.ku.length)teile.push(`${L.ku.length} ${L.ku.length===1?"Kurs":"Kurse"}`);if(L.kOffen)teile.push(`Klassenbewertung ${L.kOffen}${L.kGesamt?" von "+L.kGesamt:""} Kinder`);
           li.push(punkt(false,`LEB-online offen: ${esc(teile.join(", "))} <span class="note">(Stand ${esc(datumDE(L.iso).slice(0,6))})</span><div class="nx-gruppen">${[...L.f.map(x=>`<span class="nx-gr offen">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...L.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`))}
-        else li.push(punkt(true,"LEB-online: nichts offen (Stand beim letzten Öffnen)"));
+        else if(!t.nurOberstufe)li.push(punkt(true,"LEB-online: nichts offen (Stand beim letzten Öffnen)"));
       }else{
         const kl=t.klassen||{gids:[]};
         if(!kl.gids.length)li.push(punkt(false,`Keine Klasse gefunden. <span class="note">Leg unter ⚙ „Meine Klasse“ fest, dann steht hier der Stand.</span>`));
@@ -535,5 +560,5 @@ let nxT=null;const nxBald=()=>{clearTimeout(nxT);nxT=setTimeout(()=>{try{naechst
 if(typeof renderWoche==="function"){const alt=renderWoche;window.renderWoche=renderWoche=function(){const r=alt.apply(this,arguments);nxBald();return r}}
 nxBald();
 const knopf=$("#w-erkennen");if(knopf)knopf.addEventListener("click",zeigen);
-window.saErkennung={zeigen,naechstes,quartale,notenschluss,_test:{ileKarten,mmAnlaesse,ferienListe,ferienErinnerungen,ARTEN,gruppeErkennen,gruppeInfo,nummer,erkennen,schritt,woerter}};
+window.saErkennung={zeigen,naechstes,quartale,notenschluss,_test:{titelJahrgaenge,ileKarten,mmAnlaesse,ferienListe,ferienErinnerungen,ARTEN,gruppeErkennen,gruppeInfo,nummer,erkennen,schritt,woerter}};
 })();
