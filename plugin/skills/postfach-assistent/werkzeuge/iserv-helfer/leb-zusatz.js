@@ -6,7 +6,7 @@
      bzw. LEB-Ergebnis) und die Excel-Leistungsübersicht (Kurse, Zeugnisnoten aller Fächer, sobald eingetragen).
    3 Bearbeitungsstand (offene Fächer und Kinder) für die Karte „Als Nächstes“ auf der Startseite (ohne Namen).
    4 Übersicht AV/SV der Fachlehrkräfte für alle Kinder auf einmal (im Sammler).
-   5 ILE › Tutorengespräch: Felder aus Claudes Zeile vorausfüllen.
+   5 ILE PLUS › Anlegen: alle sechs Formulare aus der Merkliste (Live-Beobachtung, „ILE+“) und Claudes Tutor-Zeile vorausfüllen.
    6 Noten PLUS › Noteneinteilung: Prozentgrenzen aus dem Notenschlüssel eintragen.
    7 Berichtswesen › Kompetenzen: Kompetenzraster als Excel speichern (fürs Materiallager, ohne Schülerdaten).
 
@@ -80,15 +80,6 @@
     try { if (window.SAPseudo && liste.length) t = window.SAPseudo.zurueck(t, liste).text; } catch (e) {}
     return t;
   }
-  // Welches Kind zeigt die Seite? Sichtbaren Text ohne Eingabefelder durch die Kürzelliste schicken.
-  function kindDerSeite(keys) {
-    if (!keys.length || !window.SAPseudo || !liste.length) return "";
-    const kopie = document.body.cloneNode(true); kopie.querySelectorAll("select,textarea,script,style,input").forEach(x => x.remove());
-    const st = [], w = document.createTreeWalker(kopie, NodeFilter.SHOW_TEXT); while (w.nextNode()) st.push(w.currentNode.nodeValue);
-    let t = ""; try { t = window.SAPseudo.pseudonymisieren(st.join(" ").replace(/\s+/g, " ").slice(0, 20000), liste.slice()).text; } catch (e) { return ""; }
-    const da = keys.filter(k => new RegExp("(^|[^A-Za-z0-9])" + k + "(?![A-Za-z0-9])").test(t));
-    return da.length === 1 ? da[0] : "";
-  }
   // „Kürzel | Schlüssel: Wert | …“ → {KÜRZEL: {schluessel: wert}}
   function zeilenLesen(text) {
     const aus = {}, fehler = [];
@@ -122,7 +113,9 @@
     details{margin-top:8px;border-top:1px solid #38342f;padding-top:6px}summary{cursor:pointer;color:#aaa196;font-size:12.5px}
     label.c{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:5px 0}label.c.warn{color:#e8b86a}
     dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:8px 0}dt{color:#aaa196}dd{margin:0;white-space:pre-wrap}
-    code{font:12px Consolas,monospace;color:#cfc6b6}`;
+    code{font:12px Consolas,monospace;color:#cfc6b6}
+    a.b2{display:inline-block;margin:2px 2px;padding:5px 9px;border-radius:8px;border:1px solid #c9a6e8;color:#c9a6e8;text-decoration:none;font-size:12.5px;min-height:24px;box-sizing:border-box}a.b2:hover,a.b2:focus-visible{background:#2e2538;outline:2px solid #c9a6e8}
+    button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #8fb3e8;outline-offset:1px}`;
   function kasten(titel, farbe) {
     const host = document.createElement("div"); const root = host.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>${CSS}</style><div class="bar"${farbe ? ` style="border-top-color:${farbe}"` : ""}><h2><span>${esc(titel)}</span><button class="x m" title="Ein-/Ausklappen">–</button><button class="x z" title="Schließen">×</button></h2><div class="inhalt"></div></div>`;
@@ -571,50 +564,167 @@
   }
 
   /* ======================================================================
-     5 ILE › Tutorengespräch vorausfüllen
+     5 ILE PLUS › Anlegen: Aktennotiz, Fördermaßnahme, ILE, ILE Details, Tutorengespräch, Nachteilsausgleich vorausfüllen (ab 0.56)
+       Quelle: Merkliste saLebIle (Startseite: Live-Beobachtung „→ ILE“ oder „ILE+“), beim Tutorengespräch zusätzlich Claudes Zeile
+       (saLebTutor). Der Helfer zeigt vorher, was wohin geht, fragt nach „E-Mail versenden“ (in LEB vorab angehakt) und speichert nie.
      ====================================================================== */
-  function tutorSeite() {
-    const form = [...document.forms].find(f => f.querySelector('[name="gespraechsthemen"],[name="zielsetzung"]')); if (!form) return;
-    const { el: box } = kasten("Schulassistenz: Tutorengespräch", "#c9a6e8");
-    let daten = {}, wahl = "";
+  const ILE_FORMEN = {
+    a: { titel: "Aktennotiz", info: "Kurzer Vermerk mit Titel, Datum und Priorität, z. B. Vorfall, Absprache, Anruf.", feld: "ausgangslage" },
+    f: { titel: "Fördermaßnahme", info: "Förderung oder Forderung zu Fach, AV oder SV: Förderbereich, Maßnahme, Ziel, Zuständigkeit, Beginn/Ende, Überprüfung.", feld: "ausgangslage" },
+    i: { titel: "ILE", info: "Individuelle Lernentwicklung je Fach, vier Überprüfungen im Jahr: Text „Lernentwicklung“.", feld: "leb_bemerkung" },
+    d: { titel: "ILE Details", info: "Forderangebote, besonderes Engagement, Förderbedarf/Lerneinschränkung mit Attest, Fachkräfte.", feld: "engagement" },
+    t: { titel: "Tutorengespräch", info: "Einladung, Kontakt, Anwesende, Gesprächsthemen, Vorhaben des Kindes, Gesprächsdatum.", feld: "gespraechsthemen" },
+    n: { titel: "Nachteilsausgleich", info: "Hilfen bei Lerneinschränkung mit Nachweisdatum und Konkretisierung je Hilfestellung.", feld: "konkretisierung[1]" },
+  };
+  const FELDNAME = { ausgangslage: "Vermerk / Förderbereich", massnahme: "Maßnahme", foerder_forderziel: "Förder-/Forderziel", zustaendigkeit: "Zuständigkeit", ergebnis: "Ergebnis", leb_bemerkung: "Lernentwicklung", engagement: "Besonderes Engagement", forderangebote: "Forderangebote", lerneinschraenkung_text: "Förderbedarf/Lerneinschränkung", fachkraefte: "Fachkräfte", gespraechsthemen: "Gesprächsthemen", zielsetzung: "Vorhaben des Kindes", anwesende: "Anwesende", "konkretisierung[1]": "Konkretisierung", titel: "Titel", beginn_am: "Datum", prioritaet: "Priorität", foerderbasis: "Förderbasis", foerder_forderbedarf: "Förder-/Forderbedarf", ueberpruefung: "Überprüfung", faecher_id: "Fach", kontakt: "Kontakt", gespraechsdatum: "Gesprächsdatum" };
+  const dDE = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || ""); };
+  const datumFuer = t => { const m = String(t || "").match(/(\d{4})-(\d{2})-(\d{2})/), d = String(t || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    return d ? `${d[1].padStart(2, "0")}.${d[2].padStart(2, "0")}.${d[3]}` : m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
+  // Alle Kürzel der Merkliste, deren Kind auf der Seite steht (ein Kind kann mehrere Kürzel haben, z. B. I07 und M13)
+  function kinderDerSeite(keys) {
+    if (!keys.length || !window.SAPseudo || !liste.length) return [];
+    const kopie = document.body.cloneNode(true); kopie.querySelectorAll("select,textarea,script,style,input").forEach(x => x.remove());
+    const st = [], w = document.createTreeWalker(kopie, NodeFilter.SHOW_TEXT); while (w.nextNode()) st.push(w.currentNode.nodeValue);
+    let t = ""; try { t = window.SAPseudo.pseudonymisieren(st.join(" ").replace(/\s+/g, " ").slice(0, 20000), liste.slice()).text; } catch (e) { return []; }
+    return keys.filter(k => new RegExp("(^|[^A-Za-z0-9])" + k + "(?![A-Za-z0-9])").test(t));
+  }
+  async function ileMerk() { try { const v = (await chrome.storage.local.get("saLebIle")).saLebIle; return Array.isArray(v && v.eintraege) ? v.eintraege : []; } catch (e) { return []; } }
+  async function ileMerkSetzen(l) { await chrome.storage.local.set({ saLebIle: { stand: Date.now(), eintraege: l } }); }
+  // „AV -“ → „Arbeitsverhalten −“ usw.; Notizen und freie Einträge nur mit ihrem Text
+  const wasLesbar = x => { const st = String(x.st || "").replace(/-/g, "−");
+    if (x.kat === "AV") return "Arbeitsverhalten " + st; if (x.kat === "SV") return "Sozialverhalten " + st; if (x.kat === "MM") return "Mitarbeit " + (/^-?\d/.test(x.st) && !/[+−-]$/.test(x.st) ? x.was.replace(/^MM\s*/, "") : st);
+    if (x.kat === "!") return "Auffälligkeit"; if (x.kat === "*") return "Stärke/Fortschritt"; if (x.kat === "N" || !x.was || x.was === "Eintrag" || x.was === "Notiz") return ""; return x.was; };
+  const zeileVon = x => { const w = wasLesbar(x); return `${dDE(x.datum)}${x.fach ? " (" + x.fach + ")" : ""}: ${w}${w && x.text ? ": " : ""}${x.text || ""}`; };
+
+  // Seite eines Kindes mit dem Menü „Anlegen“: Vorgemerktes zeigen und direkt ins passende Formular springen
+  async function ileKindSeite() {
+    await listeLaden(); const merk = (await ileMerk()).filter(x => x.status !== "erledigt");
+    const ks = kinderDerSeite([...new Set(merk.map(x => x.k))]); const meine = merk.filter(x => ks.includes(x.k));
+    const ziel = art => { const u = new URL("form.php", location.href); for (const k of ["sid", "bereich", "klassen_id", "klassen_schueler_id", "kurse_id"]) if (Q.get(k)) u.searchParams.set(k, Q.get(k)); u.searchParams.set("art", art); u.searchParams.set("limit", "0"); return u.href; };
+    if (!Q.get("klassen_schueler_id")) return;
+    const { el: box } = kasten("Schulassistenz: ILE PLUS", "#c9a6e8");
+    const z = {}; meine.forEach(x => z[x.form] = (z[x.form] || 0) + 1);
+    box.innerHTML = `<p>${meine.length ? `Für dieses Kind (${esc(ks.join(", "))}) ${meine.length === 1 ? "ist 1 Eintrag" : "sind " + meine.length + " Einträge"} vorgemerkt.` : "Für dieses Kind ist nichts vorgemerkt. Du kannst trotzdem direkt ein Formular öffnen."}</p>
+      <p>${Object.entries(ILE_FORMEN).map(([f, x]) => `<a class="b2" href="${esc(ziel(f))}" title="${esc(x.info)}">${esc(x.titel)}${z[f] ? ` (${z[f]})` : ""}</a>`).join(" ")}</p>
+      <p>Fahr mit der Maus über ein Formular, um zu sehen, was darin steht. Der Helfer füllt dort vor, speichern tust du selbst.</p>`;
+  }
+  // Klassenliste in ILE PLUS: Kinder mit Vorgemerktem markieren
+  async function ileListeSeite() {
+    await listeLaden(); const merk = (await ileMerk()).filter(x => x.status !== "erledigt"); if (!merk.length) return;
+    let n = 0;
+    for (const a of document.querySelectorAll("[onclick*='details/index.php']")) {
+      const k = kandidaten(a.textContent).filter(x => merk.some(m => m.k === x)); if (!k.length) continue;
+      const c = merk.filter(m => k.includes(m.k)).length; n++;
+      const s = document.createElement("span"); s.textContent = ` ● ILE ${c}`; s.title = `Für ILE PLUS vorgemerkt (${k.join(", ")}): ${c}`; s.style.cssText = "color:#7a4fa6;font-weight:700;font-size:12px;margin-left:4px";
+      a.after(s);
+    }
+    const { el: box } = kasten("Schulassistenz: ILE PLUS", "#c9a6e8");
+    box.innerHTML = `<p>${n ? `${n} ${n === 1 ? "Kind ist" : "Kinder sind"} mit ● markiert: Für sie liegen Einträge für ILE PLUS bereit. Kind öffnen, dann Anlegen › Formular.` : `Es liegen ${merk.length} Einträge bereit, aber kein Kind dieser Liste passt dazu. Ist die richtige Klasse gewählt?`}</p>`;
+  }
+
+  function ileSeite(art) {
+    const form = [...document.forms].find(f => f.elements.art && f.elements.art.value === art) || document.forms[0]; if (!form) return;
+    const F = ILE_FORMEN[art]; if (!F) return;
+    const { el: box } = kasten("Schulassistenz: " + F.titel, "#c9a6e8");
     const feld = n => form.elements[n];
-    const datumFuer = (el, t) => { const m = String(t || "").match(/(\d{4})-(\d{2})-(\d{2})/) || null; const d = String(t || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-      if (el && el.type === "date") return m ? m[0] : d ? `${d[3]}-${d[2].padStart(2, "0")}-${d[1].padStart(2, "0")}` : "";
-      return d ? `${d[1].padStart(2, "0")}.${d[2].padStart(2, "0")}.${d[3]}` : m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
-    function plan(k) {
-      const e = daten[k]; if (!e) return [];
-      const p = [], setz = (n, v, titel) => { const el = feld(n); if (el && v) p.push({ el, neu: v, titel }); };
-      setz("beginn_am", datumFuer(feld("beginn_am"), wert(e, "einladung", "eingeladen")), "Einladung am");
-      setz("gespraechsdatum", datumFuer(feld("gespraechsdatum"), wert(e, "datum", "gespräch", "gespraech")), "Gesprächsdatum");
-      setz("anwesende", klar(wert(e, "anwesende", "anwesend", "teilnehmende"), k), "Anwesende");
-      setz("gespraechsthemen", klar(wert(e, "themen", "gesprächsthemen", "gespraechsthemen"), k), "Gesprächsthemen");
-      setz("zielsetzung", klar(wert(e, "ziele", "zielsetzung", "vereinbarung"), k), "Zielsetzung");
+    let merk = [], tutor = {}, ks = [], wahl = new Set(), mail = "", gefuellt = false;
+    // Tutorengespräch: Claudes Zeile (Einladung, Kontakt, Anwesende, Themen, Ziele, Datum)
+    function tutorPlan(k) {
+      const e = tutor[k]; if (art !== "t" || !e) return [];
+      const p = [], setz = (n, v) => { if (feld(n) && v) p.push({ n, neu: v }); };
+      setz("beginn_am", datumFuer(wert(e, "einladung", "eingeladen")));
+      setz("gespraechsdatum", datumFuer(wert(e, "datum", "gespräch", "gespraech")));
+      setz("anwesende", klar(wert(e, "anwesende", "anwesend", "teilnehmende"), k));
+      setz("gespraechsthemen", klar(wert(e, "themen", "gesprächsthemen", "gespraechsthemen"), k));
+      setz("zielsetzung", klar(wert(e, "ziele", "zielsetzung", "vereinbarung"), k));
       const kon = String(wert(e, "kontakt")).toLowerCase(); const kv = /pers/.test(kon) ? "1" : /tel/.test(kon) ? "2" : /nicht/.test(kon) ? "3" : "";
-      const kel = feld("kontakt"); if (kv && kel) p.push({ el: kel, neu: kv, titel: "Kontakt", radio: kel instanceof RadioNodeList || (kel.type === "radio") });
+      if (kv && feld("kontakt")) p.push({ n: "kontakt", neu: kv, zeige: { 1: "persönlich", 2: "telefonisch", 3: "nicht erschienen/nicht erreicht" }[kv] });
+      return p;
+    }
+    const heute = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; };
+    // Plan: welche Felder bekommen welchen Wert (Textfelder: anhängen, Einzelfelder: nur wenn leer bzw. Vorgabe)
+    function plan() {
+      const gew = merk.filter(x => wahl.has(x.id)); const p = [];
+      const text = {};
+      for (const x of gew) { const n = feld(x.feld) && x.form === art ? x.feld : F.feld; (text[n] = text[n] || []).push(klar(zeileVon(x), x.k)); }
+      for (const k of ks) for (const t of tutorPlan(k)) { if (feld(t.n) && feld(t.n).tagName === "TEXTAREA") (text[t.n] = text[t.n] || []).push(t.neu); else p.push(t); }
+      for (const [n, zeilen] of Object.entries(text)) { const el = feld(n); if (!el) continue; const alt = el.value.trim();
+        const neu = zeilen.filter(z => !alt.includes(z)); if (!neu.length) continue; p.push({ n, neu: (alt ? alt + "\n" : "") + neu.join("\n"), zeige: neu.join("\n"), anhaengen: !!alt }); }
+      if (!gew.length) return p;
+      const daten = gew.map(x => x.datum).filter(Boolean).sort(), fach = [...new Set(gew.map(x => x.fach).filter(Boolean))].join(", ");
+      const leer = n => feld(n) && (!klein(feld(n).value) || feld(n).value === "0");
+      if (art === "a") {
+        if (leer("titel")) p.push({ n: "titel", neu: gew.length === 1 ? `${fach ? fach + ": " : ""}${gew[0].was && gew[0].was !== "Eintrag" ? gew[0].was : (gew[0].text || "").slice(0, 50)}` : `Beobachtungen${fach ? " " + fach : ""} ${dDE(daten[0])}${daten.length > 1 && daten[daten.length - 1] !== daten[0] ? "–" + dDE(daten[daten.length - 1]) : ""}` });
+        if (daten[0] && feld("beginn_am") && feld("beginn_am").value === heute() && dDE(daten[0]) !== heute()) p.push({ n: "beginn_am", neu: dDE(daten[0]) });
+        if (gew.some(x => x.prio) && feld("prioritaet") && feld("prioritaet").value === "0") p.push({ n: "prioritaet", neu: "1", zeige: "Hoch" });
+      }
+      if (art === "f") {
+        const live = gew.filter(x => x.kat);
+        const basis = live.length && live.every(x => x.kat === "AV") ? "1" : live.length && live.every(x => x.kat === "SV") ? "2" : "";
+        if (basis) p.push({ n: "foerderbasis", neu: basis, zeige: basis === "1" ? "Arbeitsverhalten" : "Sozialverhalten", radio: true });
+        const positiv = live.length && live.every(x => x.st === "+" || x.kat === "*" || (x.kat === "MM" && /\+/.test(x.st)));
+        if (leer("foerder_forderbedarf")) p.push({ n: "foerder_forderbedarf", neu: positiv ? "forder" : "foerder", zeige: positiv ? "Forderbedarf" : "Förderbedarf", wechsel: true });
+      }
+      if (art === "i") {
+        const d = daten[daten.length - 1]; if (d) { const m = +d.slice(5, 7); const u = m >= 8 && m <= 10 ? "1" : m >= 11 || m === 1 ? "2" : m <= 4 ? "3" : "4"; p.push({ n: "ueberpruefung", neu: u, zeige: u + ". Überprüfung" }); }
+        const fe = feld("faecher_id"); if (fe && fach && (!fe.value || fe.value === "0")) {
+          const f0 = klein(fach.split(",")[0]).toLowerCase(); const o = [...fe.options].find(o => { const t = klein(o.textContent).toLowerCase(), n2 = t.split(" - ").pop(); return o.value !== "0" && (n2 === f0 || n2.startsWith(f0) || f0.startsWith(n2) || t.split(" - ")[0] === f0); });
+          if (o) p.push({ n: "faecher_id", neu: o.value, zeige: klein(o.textContent), wechsel: true });
+        }
+      }
       return p;
     }
     function setzen(x) {
-      if (x.radio) { const r = form.querySelector(`[name="kontakt"][value="${x.neu}"]`); if (r) { r.checked = true; r.style.outline = "2px solid #c9a6e8"; } return; }
-      x.el.value = x.neu; x.el.style.outline = "2px solid #c9a6e8";
+      if (x.radio) { const r = form.querySelector(`[name="${x.n}"][value="${x.neu}"]`); if (r && !r.checked) r.click(); if (r) r.style.outline = "2px solid #c9a6e8"; return; }
+      const el = feld(x.n); if (!el) return; el.value = x.neu; el.style.outline = "2px solid #c9a6e8";
+      if (x.wechsel) el.dispatchEvent(new Event("change", { bubbles: true }));   // die Seite blendet dann die passenden Felder ein
     }
-    const istBelegt = x => x.radio ? !!form.querySelector('[name="kontakt"]:checked') && !form.querySelector(`[name="kontakt"][value="${x.neu}"]:checked`) : klein(x.el.value) && klein(x.el.value) !== klein(x.neu) && x.el.value !== "0";
-    function zeichnen(meldung, art) {
-      const keys = Object.keys(daten).sort(), p = plan(wahl), belegt = p.filter(istBelegt);
-      box.innerHTML = `<p>${keys.length ? keys.length + " Vorschläge im Helfer. Dieses Kind: " : ""}${keys.length ? `<select class="w" id="k"><option value="">Kürzel wählen …</option>${keys.map(k => `<option${k === wahl ? " selected" : ""}>${esc(k)}</option>`).join("")}</select>` : "Noch keine Vorschläge."}</p>
-        ${wahl ? `<dl>${p.map(x => `<dt>${esc(x.titel)}</dt><dd>${esc(x.radio ? ({ 1: "persönlich", 2: "telefonisch", 3: "nicht erschienen/erreicht" })[x.neu] : x.neu)}</dd>`).join("")}</dl>
-          ${belegt.length ? `<label class="c warn"><input type="checkbox" id="ers"> Schon ausgefüllt (${belegt.map(x => esc(x.titel)).join(", ")}). Ersetzen.</label>` : ""}<button class="b" id="fuellen">Ins Formular füllen</button>` : keys.length ? `<p class="warn">Kind nicht sicher erkannt, bitte Kürzel wählen.</p>` : ""}
-        ${meldung ? `<p class="${art || "ok"}">${esc(meldung)}</p>` : ""}<p>„E-Mail versenden“ lässt der Helfer unberührt. Er speichert nichts.</p>
-        <details${keys.length ? "" : " open"}><summary>Zeile von Claude einfügen</summary><p>Aus der Kachel „Tutorengespräch für LEB-online“, nur Kürzel:<br><code>I07 | Einladung: 01.12.2026 | Kontakt: persönlich | Anwesende: … | Themen: … | Ziele: … | Datum: 03.12.2026</code></p>
-        <textarea id="text" spellcheck="false"></textarea><button class="b" id="ok">Übernehmen</button> <button class="g" id="weg">Alle löschen</button></details>`;
+    const mailEl = () => feld("email_versenden");
+    function zeichnen(meldung, artM) {
+      const meine = merk.filter(x => ks.includes(x.k) && x.status !== "erledigt");
+      const hier = meine.filter(x => x.form === art), andere = meine.filter(x => x.form !== art);
+      const p = plan(), tk = Object.keys(tutor).sort();
+      const zeile = x => `<label class="c"><input type="checkbox" data-id="${esc(x.id)}"${wahl.has(x.id) ? " checked" : ""}> <span><b>${esc(dDE(x.datum))}</b>${x.fach ? " · " + esc(x.fach) : ""}${x.form !== art ? ` · <i>vorgemerkt für ${esc((ILE_FORMEN[x.form] || {}).titel || x.form)}</i>` : ""}${x.status === "gefuellt" ? ' · <span class="ok">✓ schon einmal gefüllt</span>' : ""}<br>${esc(zeileVon(x).replace(/^[^:]*:\s*/, ""))}</span></label>`;
+      box.innerHTML = `<p title="${esc(F.info)}">${esc(F.info)}</p>
+        ${ks.length ? `<p>Kind: <b>${esc(ks.join(", "))}</b></p>` : merk.length || tk.length ? `<p class="warn">Kind nicht erkannt. Ist die Kürzelliste in der Startseite geladen? ${tk.length ? `<select class="w" id="k"><option value="">Kürzel wählen …</option>${[...new Set([...merk.map(x => x.k), ...tk])].sort().map(k => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</p>` : ""}
+        ${hier.length ? `<p><b>Für ${esc(F.titel)} vorgemerkt</b></p>${hier.map(zeile).join("")}` : ks.length ? `<p>Für ${esc(F.titel)} ist bei diesem Kind nichts vorgemerkt. In der Live-Beobachtung „→ ILE“ antippen oder auf der Startseite „ILE+“ nutzen.</p>` : !merk.length && !tk.length ? `<p>Noch nichts vorgemerkt. In der Live-Beobachtung bei einem Eintrag „→ ILE“ antippen oder „ILE+“ nutzen; danach steht es hier.</p>` : ""}
+        ${andere.length ? `<details${hier.length ? "" : " open"}><summary>Andere Vormerkungen dieses Kindes (${andere.length}) auch hier verwenden</summary>${andere.map(zeile).join("")}</details>` : ""}
+        ${p.length ? `<p><b>Das füllt der Helfer ein</b></p><dl>${p.map(x => `<dt>${esc(art === "t" && x.n === "beginn_am" ? "Einladung am" : FELDNAME[x.n] || x.n)}</dt><dd>${x.anhaengen ? "<i>wird angehängt:</i> " : ""}${esc(x.zeige || x.neu)}</dd>`).join("")}</dl>
+          ${mailEl() ? `<fieldset style="border:1px solid #e8b86a;border-radius:8px;margin:6px 0;padding:4px 8px"><legend class="warn" style="font-size:12.5px">„E-Mail versenden“ ist in LEB angehakt. Was soll passieren?</legend>
+            <label class="c"><input type="radio" name="sa-mail" value="aus"${mail === "aus" ? " checked" : ""}> Keine E-Mail senden (Haken abnehmen)</label>
+            <label class="c"><input type="radio" name="sa-mail" value="an"${mail === "an" ? " checked" : ""}> E-Mail senden (Haken lassen)</label></fieldset>` : ""}
+          <button class="b" id="fuellen"${mailEl() && !mail ? " disabled title=\"Bitte erst wählen, ob LEB eine E-Mail senden soll\"" : ""}>Ins Formular füllen</button>` : ""}
+        ${meldung ? `<p class="${artM || "ok"}" role="status">${esc(meldung)}</p>` : ""}
+        ${gefuellt ? `<p>Wenn du gespeichert hast: <button class="g" id="erledigt">Aus der Merkliste nehmen</button></p>` : ""}
+        <p>Der Helfer speichert nichts und klickt nicht auf „Speichern“.</p>
+        ${art === "t" ? `<details${tk.length ? "" : ""}><summary>Zeile von Claude einfügen (Kachel „Tutorengespräch für LEB-online“)</summary><p>Nur Kürzel:<br><code>I07 | Einladung: 01.12.2026 | Kontakt: persönlich | Anwesende: … | Themen: … | Ziele: … | Datum: 03.12.2026</code></p>
+          <textarea id="text" spellcheck="false"></textarea><button class="b" id="ok">Übernehmen</button> ${tk.length ? `<button class="g" id="weg">Zeilen von Claude löschen (${tk.length})</button>` : ""}</details>` : ""}`;
       const $ = s => box.querySelector(s);
-      if ($("#k")) $("#k").addEventListener("change", e => { wahl = e.target.value; zeichnen(); });
-      if ($("#fuellen")) $("#fuellen").addEventListener("click", () => { const ers = $("#ers"); let n = 0; for (const x of p) { if (istBelegt(x) && !(ers && ers.checked)) continue; setzen(x); n++; } zeichnen(n + " Felder gefüllt, noch nicht gespeichert.", "ok"); });
-      $("#ok").addEventListener("click", async () => { const r = zeilenLesen($("#text").value); if (!Object.keys(r.aus).length) { zeichnen("Keine Zeile erkannt.", "warn"); return; }
-        daten = Object.assign({}, daten, r.aus); try { await chrome.storage.local.set({ saLebTutor: { stand: Date.now(), eintraege: daten } }); } catch (e) {}
-        wahl = wahl || kindDerSeite(Object.keys(daten)); zeichnen(Object.keys(r.aus).length + " übernommen.", "ok"); });
-      zweimal($("#weg"), async () => { daten = {}; wahl = ""; try { await chrome.storage.local.remove("saLebTutor"); } catch (e) {} zeichnen("Gelöscht.", "ok"); });
+      box.querySelectorAll("input[data-id]").forEach(c => c.addEventListener("change", () => { c.checked ? wahl.add(c.dataset.id) : wahl.delete(c.dataset.id); zeichnen(); }));
+      box.querySelectorAll('input[name="sa-mail"]').forEach(r => r.addEventListener("change", () => { mail = r.value; zeichnen(); }));
+      if ($("#k")) $("#k").addEventListener("change", e => { ks = e.target.value ? [e.target.value] : []; vorwahl(); zeichnen(); });
+      if ($("#fuellen")) $("#fuellen").addEventListener("click", async () => {
+        if (mailEl() && !mail) return;
+        for (const x of p) setzen(x);
+        if (mailEl()) { mailEl().checked = mail === "an"; mailEl().style.outline = "2px solid #e8b86a"; }
+        const ids = new Set(merk.filter(x => wahl.has(x.id)).map(x => x.id));
+        try { const l = await ileMerk(); l.forEach(x => { if (ids.has(x.id)) { x.status = "gefuellt"; x.gefuellt = Date.now(); } }); await ileMerkSetzen(l); merk = l; } catch (e) { /* Merkliste nur Komfort: Formular ist trotzdem gefüllt */ }
+        gefuellt = ids.size > 0;
+        zeichnen(`${p.length} ${p.length === 1 ? "Feld" : "Felder"} gefüllt (lila umrandet), noch nicht gespeichert. E-Mail: ${mailEl() ? (mail === "an" ? "wird gesendet" : "wird nicht gesendet") : "–"}. Bitte prüfen und unten selbst speichern.`, "ok");
+      });
+      if ($("#erledigt")) zweimal($("#erledigt"), async () => { const ids = new Set([...wahl]); try { const l = (await ileMerk()).map(x => ids.has(x.id) ? { ...x, status: "erledigt", erledigt: Date.now() } : x); await ileMerkSetzen(l); merk = l; wahl.clear(); gefuellt = false; zeichnen("Aus der Merkliste genommen.", "ok"); } catch (e) { zeichnen("Ging nicht. Bitte nochmal versuchen.", "err"); } }, "Gespeichert? Nochmal klicken");
+      if ($("#ok")) $("#ok").addEventListener("click", async () => { const r = zeilenLesen($("#text").value); if (!Object.keys(r.aus).length) { zeichnen("Keine Zeile erkannt.", "warn"); return; }
+        tutor = Object.assign({}, tutor, r.aus); try { await chrome.storage.local.set({ saLebTutor: { stand: Date.now(), eintraege: tutor } }); } catch (e) { zeichnen("Speichern im Browser ging nicht, die Zeile gilt nur bis zum Schließen.", "warn"); }
+        if (!ks.length) ks = kinderDerSeite(Object.keys(tutor)); zeichnen(Object.keys(r.aus).length + " übernommen.", "ok"); });
+      if ($("#weg")) zweimal($("#weg"), async () => { tutor = {}; try { await chrome.storage.local.remove("saLebTutor"); } catch (e) {} zeichnen("Gelöscht.", "ok"); });
     }
-    (async () => { await listeLaden(); try { const v = await chrome.storage.local.get("saLebTutor"); daten = (v.saLebTutor && v.saLebTutor.eintraege) || {}; } catch (e) {} wahl = kindDerSeite(Object.keys(daten)); zeichnen(); })();
+    function vorwahl() { wahl = new Set(merk.filter(x => ks.includes(x.k) && x.form === art && x.status === "offen").map(x => x.id)); }
+    (async () => {
+      await listeLaden(); merk = await ileMerk();
+      try { const v = await chrome.storage.local.get("saLebTutor"); tutor = art === "t" ? ((v.saLebTutor && v.saLebTutor.eintraege) || {}) : {}; } catch (e) {}
+      ks = kinderDerSeite([...new Set([...merk.filter(x => x.status !== "erledigt").map(x => x.k), ...Object.keys(tutor)])]);
+      vorwahl(); zeichnen();
+    })();
   }
 
   /* ======================================================================
@@ -750,7 +860,9 @@
       if (/\/zeugnisse\/(kurse|klassen)\/bewerten\/bewertungsform\.php$/.test(P)) zeugnisSeite();
       else if (/\/zeugnisse\//.test(P)) zeugnisListeSeite();
       else if (/\/klassenbewertungen\/schueler\/(index\.php)?$/.test(P)) sammlerSeite();
-      else if (/\/ile\/details\/form\.php$/.test(P) && Q.get("art") === "t") tutorSeite();
+      else if (/\/ile\/details\/form\.php$/.test(P) && ILE_FORMEN[Q.get("art")]) ileSeite(Q.get("art"));
+      else if (/\/ile\/details\/(index\.php)?$/.test(P)) ileKindSeite();
+      else if (/\/ile\/(index\.php)?$/.test(P)) ileListeSeite();
       else if (/\/noteneinteilung\.php$/.test(P)) schluesselSeite();
       else if (/\/berichtswesen\/kompetenzen\//.test(P)) kompetenzSeite();
       else if (/\/berichtswesen\/kursliste\/(index\.php)?$/.test(P)) kurslisteSeite();

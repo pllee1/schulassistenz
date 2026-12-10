@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.56.0", punkte: [
+    "Live-Beobachtung: Bei jedem Eintrag kannst du „→ ILE“ antippen. Er geht dann zusätzlich nach ILE PLUS in LEB-online, lila markiert; bei der Freigabe wählst du das Formular (Aktennotiz, Fördermaßnahme, ILE, ILE Details, Tutorengespräch).",
+    "Mit „ILE+“ merkst du auch ohne Beobachtung etwas für ILE PLUS vor. ⓘ erklärt jedes Formular, damit du dich in LEB nicht durchklicken musst.",
+    "In LEB-online füllt der Helfer das Formular aus deiner Merkliste vor, zeigt vorher, was wohin geht, und fragt, ob LEB eine E-Mail senden soll. Speichern tust du selbst.",
+  ] },
   { v: "0.55.0", punkte: [
     "Die Live-Beobachtung lässt sich jetzt unterbrechen: „Unterbrechen“ (oder Esc) schließt sie, und alles bleibt erhalten, auch angefangene Notizen, verschobene Regler und Anwesenheiten.",
     "Oben auf der Startseite steht dann „Weitermachen“. Das klappt auch, wenn du das Fenster schließt oder erst am nächsten Tag weitermachst.",
