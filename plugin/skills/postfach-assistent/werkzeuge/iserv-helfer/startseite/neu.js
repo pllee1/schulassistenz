@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.54.1", punkte: [
+    "Ist IServ gestört, obwohl du dich angemeldet hast (zum Beispiel „sudo_php failed“), schließt sich das Anmeldefenster jetzt selbst und du arbeitest automatisch mit der verschlüsselten Sicherung weiter.",
+    "Fragt IServ nach der Anmeldung, kannst du mit „Mit der Sicherung weiterarbeiten“ sofort loslegen.",
+  ] },
   { v: "0.54.0", punkte: [
     "Kürzellisten lassen sich jetzt verschlüsseln. Eine kopierte Liste ist dann für andere wertlos; die Startseite zeigt die Namen weiter wie gewohnt.",
     "Der Pseudonymisierer holt deine Kürzellisten auf Knopfdruck von der Startseite, auch verschlüsselte.",

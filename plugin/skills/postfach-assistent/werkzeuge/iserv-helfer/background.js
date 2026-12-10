@@ -149,14 +149,20 @@ function davAnmelden(url) {
   if (davFenster) { chrome.windows.update(davFenster.fensterId, { focused: true }).catch(() => {}); return; }
   chrome.windows.create({ url, type: "popup", width: 520, height: 420, focused: true }).then(w => {
     const tabId = w.tabs && w.tabs[0] && w.tabs[0].id;
+    const schliessen = nachricht => {
+      chrome.webRequest.onCompleted.removeListener(fertig);
+      chrome.windows.remove(w.id).catch(() => {});
+      davFenster = null;
+      chrome.runtime.sendMessage(nachricht).catch(() => {});
+    };
     const fertig = d => {
       if (d.tabId !== tabId || d.type !== "main_frame") return;
-      if (d.statusCode >= 200 && d.statusCode < 400) {
-        chrome.webRequest.onCompleted.removeListener(fertig);
-        chrome.windows.remove(w.id).catch(() => {});
-        davFenster = null;
-        chrome.runtime.sendMessage({ cmd: "dav-angemeldet" }).catch(() => {});
-      }
+      if (d.statusCode >= 200 && d.statusCode < 400) schliessen({ cmd: "dav-angemeldet" });
+      // Ab 0.54.1: Anmeldung hat geklappt, aber der IServ-Dateidienst ist gestört (403 „sudo_php failed“, 30.11. und 10.12.2026).
+      // Dann bleibt das Fenster nicht mit der XML-Meldung stehen: Der Helfer prüft selbst, schließt es und die Startseite arbeitet aus dem Spiegel.
+      else if (d.statusCode === 403) dav({ op: "liste", url }).then(r => {
+        if (r && r.ausfall) schliessen({ cmd: "dav-ausfall", fehler: r.fehler });
+      }).catch(() => {});
     };
     davFenster = { fensterId: w.id, fertig };
     chrome.webRequest.onCompleted.addListener(fertig, { urls: ["https://*/webdav/*"], tabId });
