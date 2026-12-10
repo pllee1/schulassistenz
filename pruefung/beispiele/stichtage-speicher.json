@@ -1,0 +1,42 @@
+{
+ "saLebStatus": {
+  "zeit": 1796748716775,
+  "klasse": "10d",
+  "halbjahr": "1",
+  "faecher": [
+   {
+    "fach": "Informatik",
+    "status": "fertig"
+   },
+   {
+    "fach": "Naturwissenschaften",
+    "status": "angefangen"
+   },
+   {
+    "fach": "Mathematik",
+    "status": "offen"
+   }
+  ],
+  "kb": {
+   "1": {
+    "offen": 4,
+    "angefangen": 1
+   },
+   "gesamt": 21
+  },
+  "kurse": [
+   {
+    "name": "10 MA E",
+    "status": [
+     "offen"
+    ]
+   },
+   {
+    "name": "10 NW E",
+    "status": [
+     "fertig"
+    ]
+   }
+  ]
+ }
+}

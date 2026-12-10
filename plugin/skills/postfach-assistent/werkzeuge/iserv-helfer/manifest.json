@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Schulassistenz-Helfer",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "description": "Öffnet die Schulassistenz-Startseite, gibt Mails und Messenger-Nachrichten aus IServ (oder markierten Text von jeder Seite) mit Kürzeln statt Namen an die KI, setzt die Namen in der Antwort wieder ein und holt für die Startseite Stundenplan, Kalender und den Fehlzeiten-Export aus WebUntis oder dem IServ-Klassenbuch. Trägt bereitgelegte Noten in LEB-online ein (Speichern klickst du selbst). Die Kürzelliste bleibt auf diesem Rechner.",
   "permissions": [
     "storage",
@@ -121,6 +121,17 @@
         "sa-dock.js",
         "pseudo.js",
         "leb-zusatz.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://*/ile/*",
+        "https://*/klassenbewertungen/*"
+      ],
+      "js": [
+        "leb-klassen.js"
       ],
       "run_at": "document_idle",
       "all_frames": true

@@ -82,7 +82,7 @@ if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)
   const los = async () => {
     await umzugUebernehmen();
     await einstellungen();
-    for (const s of ["start-a.js", "sicherung.js", "spiegel.js", "kuerzelschutz.js", "fehlzeiten.js", "erkennung.js", "umzug.js", "start-b.js", "ansicht.js", "neu.js", "untis.js", "iserv.js", "../werkzeuge/avo-regeln.js", "konferenz.js", "folie.js", "eingang.js", "ile.js"]) {
+    for (const s of ["start-a.js", "sicherung.js", "spiegel.js", "kuerzelschutz.js", "fehlzeiten.js", "erkennung.js", "umzug.js", "start-b.js", "ansicht.js", "klasse.js", "neu.js", "untis.js", "iserv.js", "../werkzeuge/avo-regeln.js", "konferenz.js", "folie.js", "eingang.js", "ile.js"]) {
       try { await skript(s); } catch (e) { console.error("Nicht geladen:", e.message); }
     }
     window.postMessage({ sa: "helfer-da", version: chrome.runtime.getManifest().version }, "*");

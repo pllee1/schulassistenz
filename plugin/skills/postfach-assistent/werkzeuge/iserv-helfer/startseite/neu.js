@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.57.0", punkte: [
+    "„Als Nächstes“ erkennt jetzt Stichtage aus deinem Kalender: Bewertungsstopp, Fehltage-Stopp und Warnbriefe (Versetzung gefährdet). Die Karte erscheint drei Wochen vorher, mit der passenden Aufgabe.",
+    "Die Bewertungsstopp-Karte hakt ab, was bis dahin fertig sein muss: Mitarbeitsnoten je Lerngruppe und was in LEB-online noch offen ist. Die Fehltage-Karte zeigt, wie frisch deine Fehlzeiten sind und wo Entschuldigungen fehlen.",
+    "Neu unter ⚙: „Meine Klasse“. Als Klassenleitung oder Tutor legst du deine Klasse mit eigener Liste fest (Namen aus einer vorhandenen Liste übernehmen), dann laufen Fehlzeiten und Fehltage über die ganze Klasse. Hast du ILE PLUS in LEB-online einmal geöffnet, schlägt der Helfer die Klasse von dort vor.",
+  ] },
   { v: "0.56.0", punkte: [
     "ILE PLUS (Testphase, unter ⚙ Einstellungen anschalten): Einträge der Live-Beobachtung oder eigene „ILE+“-Einträge gehen zusätzlich nach ILE PLUS, der Helfer schlägt mit Grund vor, wohin, und füllt die Formulare in LEB-online vor. Speichern tust du selbst. Was gespeichert ist, hakt der Helfer selbst ab; die Lerngruppe zeigt je Kind, was noch fehlt, und „Als Nächstes“ erinnert an Offenes und an die Überprüfung von Fördermaßnahmen.",
     "Die Kästen des Helfers in LEB-online und IServ verdecken nichts mehr: Sie sitzen neben der Seite (im schmalen Fenster oben) und klappen sich nach dem Ausfüllen zusammen. Überall steht jetzt „KI“ statt „Claude“, mit Hinweis, wenn ein Auftrag das Plugin braucht.",
