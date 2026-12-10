@@ -16,8 +16,14 @@ const ARTEN=[
   {id:"mitarbeit",name:"Mitarbeitsnote (Quartal)",farbe:"warn",muster:/^Mitarbeitsnote( \d\. Quartal)? (vor den |bis zum )/,nurIntern:true},
   {id:"konf-zeugnis",name:"Zeugnis-/Klassenkonferenz",farbe:"warn",
    muster:/zeugniskonferenz|klassenkonferenz|p(ä|ae)d(agogische|\.)?\s*konf|notenkonferenz|versetzungskonferenz|\bzk\b/i},
+  /* Stichtage (ab 0.57): Fehlzeiten-Stichtag und Warnbriefe vor dem Bewertungsstopp prüfen, weil ihre Titel oft
+     „bis Bewertungsstopp“ o. Ä. enthalten. */
+  {id:"fehlstopp",name:"Fehlzeiten-Stichtag",farbe:"warn",
+   muster:/fehl(tage|zeiten|stunden)\s*[-–]?\s*(stopp?|schluss|ende|abschluss|stichtag)|(stichtag|stopp?|schluss)\s*(f(ü|ue)r\s*)?(die\s*)?fehl(tage|zeiten|stunden)|fehl(tage|zeiten)\s*(bis|eintragen|abschlie(ß|ss)en|z(ä|ae)hlen)/i},
+  {id:"warnung",name:"Warnbriefe (Versetzung gefährdet)",farbe:"warn",
+   muster:/blaue[rn]?\s*brief|warnbrief|versetzungswarnung|\bwarnungen\b|\bmahnungen\b|versetzung\s*gef(ä|ae)hrdet|gef(ä|ae)hrdete?\s*versetzung|versetzungsgef(ä|ae)hrdung|gef(ä|ae)hrdungs(mitteilung|anzeige|schreiben)|leistungsabfall|abschluss\s*gef(ä|ae)hrdet/i},
   {id:"notenschluss",name:"Bewertungsstopp",farbe:"warn",
-   muster:/notenschluss|bewertungs(stopp|schluss|ende)|notenstopp|noteneingabe|notenabgabe|zeugnisnoten|noten\s*(eintragen|abgeben)|leb[- ]?(schluss|abgabe|eingabe)/i},
+   muster:/notenschluss|bewertungs\s*[-–]?\s*(stopp?|schluss|ende)|noten\s*[-–]?\s*stopp?\b|noteneingabe|notenabgabe|zeugnisnoten|noten\s*(eintragen|abgeben)|leb[- ]?(schluss|abgabe|eingabe)/i},
   {id:"zeugnisausgabe",name:"Zeugnisausgabe",farbe:"",muster:/zeugnisausgabe|zeugnisse\s*(ausgeben|ausgabe)|zeugnistag|^\s*zeugnisse\b/i},
   {id:"pruefung",name:"Abschluss-/Abiturprüfung",farbe:"warn",
    muster:/abitur|abiprüfung|abschlussprüfung|mündliche\s*prüfung|präsentationsprüfung|prüfungstag|nachprüfung/i},
@@ -131,7 +137,16 @@ function schritt(art,t,tage){
       return S(vor+(ob?"Note festsetzen.":"Note festsetzen, dann nach LEB-online."),"beob-note",null,"mm")}
     case "test":return tage>0?S("Angesagt. Danach Noten eintragen",""):S("Noten eintragen (Live-Beobachtung oder Notenübersicht)","notenuebersicht");
     case "konf-zeugnis":return tage>21?S("Vormerken. Ab 3 Wochen vorher Zeugnisnoten vorbereiten",""):tage>=0?S("Zeugnisnoten und Tischvorlage vorbereiten","konferenz"):S("Beschlüsse in die Akten übernehmen","dokument");
-    case "notenschluss":return tage>=0?S("Zeugnisnoten vorbereiten und eintragen","zeugnis-noten"):S("Vorbei. Noten vollständig?","notenuebersicht");
+    /* Stichtage: Aufgabe richtet sich nach dem Abstand (ab 0.57). Notenübersicht › „Zeugnis nach LEB“ geht ohne KI. */
+    case "notenschluss":return tage>14?S("Notenlücken prüfen: fehlen Klausuren, Tests oder Mitarbeitsnoten?","notenuebersicht",{})
+      :tage>3?S("Zeugnisnoten festlegen und in LEB-online eintragen (Notenübersicht › „Zeugnis nach LEB“)","notenuebersicht",{})
+      :tage>=0?S("Letzte Tage: alle Zeugnisnoten in LEB-online eintragen und prüfen","notenuebersicht",{})
+      :S("Vorbei. Stehen alle Noten in LEB-online?","notenuebersicht",{});
+    case "fehlstopp":return tage>7?S("Offene Entschuldigungen jetzt einsammeln, damit bis zum Stichtag alles in WebUntis steht","fehlzeiten-ampel",{})
+      :tage>=0?S("Fehlzeiten frisch aus WebUntis holen und offene Entschuldigungen klären","fehlzeiten-ampel",{})
+      :S("Fehltage stehen fest: frisch holen, dann in LEB-online eintragen (die Konferenz-Mappe füllt sie im Bewertungsformular vor)","fehlzeiten-ampel",{});
+    case "warnung":return tage>=0?S("Gefährdete Kinder finden (Noten 5 und 6, Abschluss-Check) und Mitteilungen an die Eltern vorbereiten","notenuebersicht",{})
+      :S("Vorbei. Sind alle Mitteilungen verschickt?","brief",{});
     case "zeugnisausgabe":return S(tage>=0?"Zeugnisse prüfen, Bemerkungen fertig?":"Vorbei","");
     case "pruefung":return S(tage>=0?"Prüfung vorbereiten (Aufgaben, Protokoll)":"Protokoll ablegen",tage>=0?"pruefung":"dokument");
     case "konferenz":return tage>=0?S("Tagesordnung und Unterlagen im Postfach suchen","postfach",{}):S("Protokoll/Beschlüsse sichten","dokument",{});
@@ -176,8 +191,8 @@ function grosseFerien(sj){const j=+sj;return ferienListe().filter(f=>tageZw(f.vo
 function notenschluss(sj,halbjahr){
   const j=+sj,a=halbjahr?`${j}-12-01`:`${j+1}-04-15`,b=halbjahr?`${j+1}-02-15`:`${j+1}-07-31`,l=[];
   [].concat(E.bewertungsstopp||[],E.notenschluss||[]).forEach(x=>{if(/^\d{4}-\d{2}-\d{2}$/.test(String(x)))l.push(String(x))});
-  const ns=ARTEN.find(x=>x.id==="notenschluss").muster;
-  for(const k of kalListe()){if(!k.an)continue;for(const e of (k.events||[]))if(e.start&&ns.test(e.titel||""))l.push(isoTag(e.start))}
+  const ns=ARTEN.find(x=>x.id==="notenschluss").muster,fs=ARTEN.find(x=>x.id==="fehlstopp").muster;  // „Fehlzeiten bis Bewertungsstopp“ ist kein Bewertungsstopp
+  for(const k of kalListe()){if(!k.an)continue;for(const e of (k.events||[]))if(e.start&&ns.test(e.titel||"")&&!fs.test(e.titel||""))l.push(isoTag(e.start))}
   return l.filter(d=>d>=a&&d<=b).sort().pop()||"";
 }
 function quartale(sj){
@@ -317,8 +332,10 @@ function zeigen(){
 /* ---------- „Als Nächstes“: kompakter Kasten über der Wochenansicht ----------
    Zeigt nur Termine mit einem konkreten nächsten Schritt, höchstens 4 Karten, Überfälliges zuerst.
    Mitarbeitsnoten aller Lerngruppen werden zu einer Karte zusammengefasst. „Erledigt“ und „Später“ merkt sich der Browser. */
-const NX_ARTEN=new Set(["klassenarbeit","test","mitarbeit","konf-zeugnis","notenschluss","eltern","ausflug","pruefung"]);
-const NX_KURZ={klassenarbeit:"Klassenarbeit",test:"Test/Referat",mitarbeit:"Mitarbeitsnote","konf-zeugnis":"Konferenz",notenschluss:"Bewertungsstopp",eltern:"Eltern",ausflug:"Ausflug",pruefung:"Prüfung"};
+const NX_ARTEN=new Set(["klassenarbeit","test","mitarbeit","konf-zeugnis","notenschluss","fehlstopp","warnung","eltern","ausflug","pruefung"]);
+const NX_KURZ={klassenarbeit:"Klassenarbeit",test:"Test/Referat",mitarbeit:"Mitarbeitsnote","konf-zeugnis":"Konferenz",notenschluss:"Bewertungsstopp",fehlstopp:"Fehlzeiten-Stichtag",warnung:"Warnbriefe",eltern:"Eltern",ausflug:"Ausflug",pruefung:"Prüfung"};
+/* Stichtage erscheinen 3 Wochen vorher (andere Termine 2 Wochen) und bleiben bis 2 Wochen danach. */
+const NX_DREI_WOCHEN=new Set(["ausflug","mitarbeit","notenschluss","fehlstopp","warnung"]);
 const nxWeg=()=>store.get("nx-weg",{})||{};
 const nxKey=t=>t.iso+"|"+(t._mm?"mitarbeit":t.titel.toLowerCase().trim());
 function nxAusgeblendet(t){const w=nxWeg()[nxKey(t)];if(!w)return false;if(w==="erledigt")return true;return isoTag(new Date())<w}
@@ -339,6 +356,36 @@ function lebKarte(){
   const iso=isoTag(new Date(s.zeit));
   return {_leb:true,iso,tage:Math.round((new Date(iso+"T12:00")-new Date(isoTag(new Date())+"T12:00"))/864e5),titel:`LEB-online ${s.klasse||""} ${hj?hj+". Hj":""}`.replace(/\s+/g," ").trim(),art:{id:"leb",name:"LEB-online"},f,kOffen,kGesamt:(s.kb&&s.kb.gesamt)||0,ku};
 }
+/* Fehlzeiten-Stichtag: Klassen, für die die Fehltage ins Zeugnis gehen (Klassenleitung aus der Fehlzeiten-Ampel,
+   sonst alle Lerngruppen mit Klasse im Namen). Stand und offene Entschuldigungen kommen aus dem gespeicherten
+   Fehlzeiten-Stand (nur Kürzel, Zählung ohne Namen). */
+function fzKlassen(){
+  const da=new Set((ordner.gruppen||[]).map(g=>g.id));
+  const kl=(store.get("fz-klassenleitung",[])||[]).filter(g=>da.has(g));
+  if(kl.length)return {gids:kl,ausAmpel:true};
+  return {gids:(ordner.gruppen||[]).filter(g=>gruppeInfo(g).klasse).map(g=>g.id).slice(0,4),ausAmpel:false};
+}
+const fzInfo={};
+function fzLaden(gids){
+  if(!window.saFehlzeiten||typeof saFehlzeiten.zeilen!=="function")return;
+  for(const gid of gids){const alt=fzInfo[gid];if(alt&&(alt.laedt||Date.now()-alt.zeit<5*60e3))continue;
+    fzInfo[gid]={laedt:true,zeit:Date.now()};
+    saFehlzeiten.zeilen(gid).then(s=>{
+      const z=(s&&s.zeilen)||[];const offen=new Set(z.filter(x=>x.status==="offen"&&!x.verspaetung).map(x=>x.k));
+      fzInfo[gid]={zeit:Date.now(),da:!!(s&&z.length),stand:(s&&s.stand)||"",offen:offen.size}})
+    .catch(()=>{fzInfo[gid]={zeit:Date.now(),fehler:true}})  // Datei nicht lesbar: Karte sagt „Stand nicht lesbar“
+    .finally(()=>nxBald())}
+}
+function fzZeile(gid){
+  const f=fzInfo[gid];
+  if(!window.saFehlzeiten)return {ok:false,text:"Die Fehlzeiten-Ampel ist auf diesem Gerät nicht geladen."};
+  if(!f||f.laedt)return {ok:false,text:"Fehlzeiten-Stand lädt …"};
+  if(f.fehler)return {ok:false,text:"Fehlzeiten-Stand nicht lesbar. Ampel öffnen und neu holen."};
+  if(!f.da)return {ok:false,text:"noch keine Fehlzeiten geholt"};
+  const alt=f.stand?tageZw(f.stand,isoTag(new Date())):99;
+  const st=f.stand?`Stand ${datumDE(f.stand).slice(0,6)}${alt>1?` (${alt} Tage alt)`:alt===1?" (gestern)":" (heute)"}`:"Stand unbekannt";
+  return {ok:alt<=1&&!f.offen,text:`${st} · ${f.offen?`${f.offen} ${f.offen===1?"Kind":"Kinder"} mit offener Entschuldigung`:"keine offenen Entschuldigungen"}`};
+}
 function nxKarten(){
   // Rückblick folgt der Auswahl „Zeitraum“ der Terminliste (höchstens 2 Wochen), voraus höchstens 3 Wochen
   const [zv,zn]=String(store.get("erk-zeitraum","2-8")).split("-").map(Number);
@@ -348,7 +395,7 @@ function nxKarten(){
   const liste=[...termineSammeln(von,bis,false),...ferienErinnerungen(von,bis)].map(erkennen).filter(t=>{
     if(!t.art||!NX_ARTEN.has(t.art.id)||!t.schritt||!(t.schritt.kachel||t.schritt.leb))return false;
     if(t.art.id==="test"&&t.tage>0)return false;               // angesagt, noch nichts zu tun
-    if(t.tage>(t.art.id==="ausflug"||t.art.id==="mitarbeit"?21:14))return false;
+    if(t.tage>(NX_DREI_WOCHEN.has(t.art.id)?21:14))return false;
     if(t.tage<-zurueck||t.tage>voraus)return false;
     return !nxAusgeblendet(t)});
   // Mitarbeitsnoten je Termin zusammenfassen
@@ -356,8 +403,15 @@ function nxKarten(){
   for(const t of liste){
     if(t._mm){const k=t.iso;if(!mm[k]){mm[k]={...t,gruppen:[]};karten.push(mm[k])}mm[k].gruppen.push(t);continue}
     karten.push(t)}
+  // Bewertungsstopp sammelt, was bis dahin fertig sein muss: Mitarbeitsnote (gleicher Tag) und LEB-Stand
+  const lk=lebKarte();let lebDrin=false;
+  for(const t of karten.filter(x=>x.art&&x.art.id==="notenschluss")){
+    const m=karten.find(x=>x._mm&&x.iso===t.iso);
+    if(m){t.gruppen=m.gruppen;t.mmTitel=m.titel;karten.splice(karten.indexOf(m),1)}
+    t.leb=lk||"unbekannt";lebDrin=true}
+  for(const t of karten.filter(x=>x.art&&x.art.id==="fehlstopp")){t.klassen=fzKlassen();fzLaden(t.klassen.gids)}
   karten.sort((a,b)=>{const ua=a.tage<0?0:1,ub=b.tage<0?0:1;return ua-ub||(ua===0?a.tage-b.tage:a.tage-b.tage)});
-  const lk=lebKarte();if(lk&&!nxAusgeblendet(lk))karten.unshift(lk);
+  if(lk&&!lebDrin&&!nxAusgeblendet(lk))karten.unshift(lk);
   return karten;
 }
 function nxTag(t){return t.tage===0?"heute":t.tage===1?"morgen":t.tage>0?`in ${t.tage} Tagen`:t.tage===-1?"gestern":`vor ${-t.tage} Tagen`}
@@ -385,6 +439,28 @@ function naechstes(){
       if(t.kOffen)teile.push(`Klassenbewertung: ${t.kOffen}${t.kGesamt?" von "+t.kGesamt:""} Kinder offen`);if(t.ku.length)teile.push(`${t.ku.length} eigene Kurse offen`);
       text=esc(teile.join(" · "))+` <span class="note">(Stand beim letzten Öffnen in LEB-online)</span>`;
       knoepfe=`<div class="nx-gruppen">${[...t.f.map(x=>`<span class="nx-gr offen" title="${x.status==="angefangen"?"angefangen":"offen"}">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...t.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`;
+    }else if(t.art.id==="notenschluss"||t.art.id==="fehlstopp"){
+      // Stichtag mit Prüfliste: ✓ erledigt, ○ offen (nie nur Farbe)
+      titel=esc(t.titel);text=esc(t.schritt.text);
+      const punkt=(ok,inhalt)=>`<li class="${ok?"ok":"offen"}"><span class="nx-haken" role="img" aria-label="${ok?"erledigt":"offen"}" title="${ok?"erledigt":"offen"}">${ok?"✓":"○"}</span><span>${inhalt}</span></li>`;
+      const li=[];
+      if(t.art.id==="notenschluss"){
+        if(t.gruppen){const off=t.gruppen.filter(g=>g._mm.wenig).length;
+          li.push(punkt(!off,`Mitarbeitsnote: ${off?`${off} von ${t.gruppen.length} Lerngruppen mit Lücken`:"alle Lerngruppen mit genug Einträgen"}<div class="nx-gruppen">${t.gruppen.map((g,j)=>`<button class="nx-gr${g._mm.wenig?" offen":""}" data-nx-mm="${i}|${j}" title="${g._mm.wenig?`${g._mm.wenig} von ${g._mm.alle} mit weniger als 2 Mitarbeitseinträgen. Klick: mündliche Note vorschlagen`:"genug Einträge. Klick: mündliche Note vorschlagen"}">${esc(g._gruppe.id)}${g._mm.wenig?` · ${g._mm.wenig}`:" ✓"}</button>`).join("")}</div>`))}
+        if(t.leb==="unbekannt")li.push(punkt(false,`LEB-online: Stand unbekannt. <span class="note">Öffne einmal die Zeugnis-Liste in LEB-online, dann steht hier, was noch offen ist.</span>`));
+        else if(t.leb){const L=t.leb,teile=[];if(L.f.length)teile.push(`${L.f.length} ${L.f.length===1?"Zeugnisfach":"Zeugnisfächer"}`);if(L.ku.length)teile.push(`${L.ku.length} ${L.ku.length===1?"Kurs":"Kurse"}`);if(L.kOffen)teile.push(`Klassenbewertung ${L.kOffen}${L.kGesamt?" von "+L.kGesamt:""} Kinder`);
+          li.push(punkt(false,`LEB-online offen: ${esc(teile.join(", "))} <span class="note">(Stand ${esc(datumDE(L.iso).slice(0,6))})</span><div class="nx-gruppen">${[...L.f.map(x=>`<span class="nx-gr offen">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...L.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`))}
+        else li.push(punkt(true,"LEB-online: nichts offen (Stand beim letzten Öffnen)"));
+      }else{
+        const kl=t.klassen||{gids:[]};
+        if(!kl.gids.length)li.push(punkt(false,`Keine Klasse gefunden. <span class="note">In der Fehlzeiten-Ampel „Ich bin Klassenleitung“ ankreuzen, dann steht hier der Stand.</span>`));
+        kl.gids.forEach(gid=>{const z=fzZeile(gid);li.push(punkt(z.ok,`<button class="nx-gr${z.ok?"":" offen"}" data-nx-fz="${esc(gid)}" title="Fehlzeiten-Ampel für ${esc(gid)} öffnen (dort „Frisch holen“)">${esc(gid)}</button> ${esc(z.text)}`))});
+        if(kl.gids.length&&!kl.ausAmpel)li.push(`<li class="nx-tipp note">Nur deine eigene Klasse zeigen: in der Ampel „Ich bin Klassenleitung“ ankreuzen.</li>`);
+        if(t.tage<0)li.push(punkt(false,"Fehltage in LEB-online eintragen (Konferenz-Mappe füllt sie im Bewertungsformular vor, du speicherst)"));
+      }
+      const k=t.schritt.kachel?ALLE.find(x=>x.id===t.schritt.kachel):null;
+      const k2=t.art.id==="fehlstopp"&&t.tage<0?ALLE.find(x=>x.id==="konferenz-mappe"):null;
+      knoepfe=`<ul class="nx-check">${li.join("")}</ul><div class="nx-knoepfe">${k?`<button class="btn primary small" data-nx="${i}">${esc(k.titel)}</button>`:""}${k2?`<button class="btn ghost small" data-nx-k="${i}|konferenz-mappe">${esc(k2.titel)}</button>`:""}</div>`;
     }else if(t._mm){
       titel=esc(t.titel.replace(/^Mitarbeitsnote\s*/,"").replace(/^(\d\. Quartal)\s*/,"$1, "));
       const offen=t.gruppen.filter(g=>g._mm.wenig).length;
@@ -397,7 +473,7 @@ function naechstes(){
       knoepfe=`<div class="nx-knoepfe">${k?`<button class="btn primary small" data-nx="${i}">${esc(k.titel)}</button>`:""}${t.schritt.leb&&typeof window.saLebOeffnen==="function"?`<button class="btn ghost small" data-nx-leb="${i}">Nach LEB-online</button>`:""}</div>`;
     }
     return `<article class="nx-karte${dringend?" dringend":""}${t.tage<0?" vorbei":""}${mein?" mein":""}">
-      <div class="nx-zeile"><span class="nx-art">${kopfz}</span><span class="sp"></span>
+      <div class="nx-zeile"><span class="nx-art"${NX_DREI_WOCHEN.has(t.art.id)&&!t._mm?' title="Stichtag aus deinem Kalender. Die Karte erscheint drei Wochen vorher und bleibt bis zwei Wochen danach."':""}>${kopfz}</span><span class="sp"></span>
         <button class="nx-mini" data-nx-spaeter="${i}" title="Eine Woche ausblenden">Später</button>
         <button class="nx-mini" data-nx-fertig="${i}" title="Erledigt, nicht mehr zeigen">✓</button></div>
       <div class="nx-datum">${mein?`<span class="nx-meine">Meine</span>`:""}<span>${esc(datum)}</span></div>
@@ -414,6 +490,9 @@ function nxVerdrahten(sec,karten){
     const vor={...t.schritt.vor};if(k.typ==="claude"&&(k.felder||[]).includes("thema")&&!vor.thema)vor.thema=`${typeof titelSicher==="function"?titelSicher(t.titel):t.art.name} am ${datumDE(t.iso)}`;
     oeffne(k,vor);$("#panel-slot").scrollIntoView({behavior:"smooth",block:"start"})});
   q("[data-nx-leb]",b=>{const t=karten[+b.dataset.nxLeb];if(typeof window.saLebOeffnen==="function")window.saLebOeffnen(t.gruppe.id,t.schritt.leb,{sofort:true})});
+  q("[data-nx-k]",b=>{const id=b.dataset.nxK.split("|")[1];const k=ALLE.find(x=>x.id===id);if(k){oeffne(k,{});$("#panel-slot").scrollIntoView({behavior:"smooth",block:"start"})}});
+  q("[data-nx-fz]",b=>{const gid=b.dataset.nxFz;store.set("fz-gruppe",gid);
+    if(typeof gruppeZeigen==="function")gruppeZeigen(gid,"fehlzeiten");else if(window.saFehlzeiten)saFehlzeiten.zeigen(gid)});
   q("[data-nx-mm]",b=>{const [i,j]=b.dataset.nxMm.split("|").map(Number);const g=karten[i].gruppen[j];
     const k=ALLE.find(x=>x.id==="beob-note");if(k){oeffne(k,{gruppe:g._gruppe.id});$("#panel-slot").scrollIntoView({behavior:"smooth",block:"start"})}});
   q("[data-nx-spaeter]",b=>{nxSetzen(nxKey(karten[+b.dataset.nxSpaeter]),plusT(isoTag(new Date()),7));naechstes()});
