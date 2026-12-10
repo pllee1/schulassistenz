@@ -135,7 +135,7 @@ async function ileDialog(gid,k,fach){
       <label class="ile-text"><span>Text</span><textarea id="ile-text" rows="4" placeholder="z. B. Absprache mit den Eltern am Telefon: …">${esc(text)}</textarea></label>
       ${form==="a"?`<label class="c"><input type="checkbox" id="ile-prio"> Priorität „Hoch“</label>`:""}
       <div class="actions"><button class="btn primary" id="ile-ok">Vormerken</button><span class="toast ${art==="warn"?"warn":""}" role="status" id="ile-st">${esc(meldung)}</span></div>
-      <h3>Schon vorgemerkt für ${esc(kind)} (${l.length})</h3>
+      <div class="ile-merk-kopf"><h3>Schon vorgemerkt für ${esc(kind)} (${l.length})</h3>${l.length?`<button class="btn ghost small" id="ile-leb" title="Schaltet den angemeldeten LEB-Tab auf ILE PLUS von ${esc(kind)}">In LEB-online öffnen</button>`:""}</div>
       ${l.length?`<ul class="ile-merk">${l.map(x=>`<li><span class="ile-tag">${esc(ileTitel(x.form))}</span> ${esc(datumDE(x.datum))}${x.status==="gefuellt"?` <span class="ile-ok" title="Schon einmal ins Formular gefüllt">✓ gefüllt</span>`:""}<br><span>${esc(x.text||x.was||"")}</span> <button class="btn ghost small" data-weg="${esc(x.id)}" aria-label="Vormerkung löschen">✕ Löschen</button></li>`).join("")}</ul>`:`<p class="note">Noch nichts. Schreib oben einen Text oder tippe in der Live-Beobachtung bei einem Eintrag auf „→ ILE“.</p>`}
       ${ileHilfeHTML()}</div>`;
     meldung="";art="ok";d.dataset.sicher="";
@@ -152,6 +152,7 @@ async function ileDialog(gid,k,fach){
         store.set("ile-letzte",{form,feld});store.set(entwurfKey,null);text="";meldung=`Vorgemerkt: ${ILE_FORMEN[form].titel} für ${kind} (${hhmm(new Date())}).`}
       catch(e){meldung="Vormerken ging nicht. Bitte nochmal versuchen; der Text bleibt stehen.";art="warn"}
       zeichnen()});
+    if($d("#ile-leb"))$d("#ile-leb").addEventListener("click",()=>ileLebOeffnen(kind,(t,f)=>{const s=$d("#ile-st");s.textContent=t;s.classList.toggle("warn",!!f)}));
     d.querySelectorAll("[data-weg]").forEach(b=>ileZweimal(b,async()=>{try{await ileSpeichern((await ileListe()).filter(x=>x.id!==b.dataset.weg));meldung="Gelöscht."}catch(e){meldung="Löschen ging nicht.";art="warn"}zeichnen()},"Wirklich löschen?"));
     const t=$d("#ile-text");if(t&&document.activeElement!==t&&!d.dataset.f){d.dataset.f="1";t.focus()}
   }
@@ -192,3 +193,62 @@ function ileClaudeLesen(text){
     const feld=Object.keys(felder).find(n=>n===fl||felder[n].toLowerCase().startsWith(fl.slice(0,12))||fl.startsWith(felder[n].toLowerCase().slice(0,10)))||Object.keys(felder)[0];
     aus[i]={form:f,feld,text:(e.text||"").slice(0,3000),grund:"KI: "+(e.grund||"")}}
   return aus}
+
+/* ILE PLUS offen (Paul, 10.12.): je Kind sehen, was noch auf LEB-online wartet, Direktlink ins Kind in ILE PLUS,
+   Erinnerung an die Überprüfung von Fördermaßnahmen. Der Direktlink schaltet den angemeldeten LEB-Tab weiter
+   (background.js leb-ile-oeffnen), nie ein neuer Tab mit gespeicherter Sitzung. */
+const ileWartet=x=>x&&(x.status==="offen"||x.status==="gefuellt");
+async function ileLebOeffnen(k,melde){melde=melde||((t,f)=>toast(t,f));
+  try{const r=await chrome.runtime.sendMessage({cmd:"leb-ile-oeffnen",k});
+    if(!r||!r.ok){melde((r&&r.fehler)||"LEB-online ließ sich nicht öffnen. Bitte LEB-online in einem Tab anmelden und nochmal klicken.",true);return false}
+    melde(r.hinweis||`LEB-online zeigt jetzt ILE PLUS von ${k}. Dort „Anlegen“ wählen, der Helfer füllt vor.`,false);return true}
+  catch(e){melde("Das geht nur im Helfer (Chrome-Erweiterung). Bitte LEB-online selbst öffnen.",true);return false}}
+const ileDatumISO=s=>{const m=String(s||"").match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:""};
+// Gespeicherte Fördermaßnahmen (Status erledigt) → je Maßnahme (eine Füllung) ein Überprüfungstermin: Ende laut LEB, sonst Beginn + 6 Wochen
+function ileUeberpruefungen(l){const m={};
+  for(const x of l||[]){if(x.form!=="f"||x.status!=="erledigt")continue;const key=x.fuellung||x.id;
+    const beginn=ileDatumISO(x.lebDatum)||isoTag(new Date(x.erledigt||x.gefuellt||Date.now()));
+    const ende=ileDatumISO(x.lebEnde);
+    (m[key]||(m[key]={key,k:x.k,gid:x.gid,fach:x.fach||"",beginn,faellig:ende||isoTag(new Date(new Date(beginn+"T12:00").getTime()+42*864e5)),ausLeb:!!ende,n:0})).n++}
+  return Object.values(m)}
+function ileBeobSeit(gid,k,seit){const g=(ordner.gruppen||[]).find(x=>x.id===gid);const a=g&&g.akten.find(x=>x.kuerzel===k);
+  return a?ileAkteZeilen(a.text).filter(z=>z.d>=seit&&z.kat!=="A"):[]}
+const ILE_KAT={AV:"Arbeitsverhalten",SV:"Sozialverhalten",MM:"Mitarbeit","!":"Auffälligkeit","*":"Stärke",N:"Notiz"};
+function ilePruefDialog(u){
+  const alt=document.getElementById("ile-dlg");if(alt)alt.remove();
+  const b=ileBeobSeit(u.gid,u.k,u.beginn);const fokusVorher=document.activeElement;
+  const zeile=z=>`${datumDE(z.d)} ${ILE_KAT[z.kat]||z.kat}${z.kat==="AV"||z.kat==="SV"?(z.st==="+"?" +":" −"):z.kat==="MM"?" "+z.st:""}${z.text?": "+z.text:""}`;
+  const plus=b.filter(z=>(z.kat==="AV"||z.kat==="SV")&&z.st==="+"||z.kat==="*").length,minus=b.filter(z=>(z.kat==="AV"||z.kat==="SV")&&z.st==="-"||z.kat==="!").length;
+  const text=`Überprüfung Fördermaßnahme ${u.k} (seit ${datumDE(u.beginn)}): ${b.length} Beobachtungen, davon ${plus} positiv, ${minus} kritisch.\n`+b.map(z=>"- "+zeile(z)).join("\n");
+  const d=document.createElement("div");d.id="ile-dlg";d.className="ile-dlg-hg";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","ile-dlg-t");
+  d.innerHTML=`<div class="ile-dlg"><div class="r-kopf"><h2 id="ile-dlg-t">Fördermaßnahme ${esc(u.k)} überprüfen</h2><span class="uhr">${esc(u.gid)}${u.fach?" · "+esc(u.fach):""}</span><span class="sp"></span><button class="btn ghost small" id="ile-zu" title="Schließen (Esc)">Zurück</button></div>
+    <p class="note">Begonnen ${esc(datumDE(u.beginn))}, ${u.ausLeb?"Ende laut LEB-online":"Überprüfung nach sechs Wochen"} am ${esc(datumDE(u.faellig))}. Die Überprüfung (Datum, Ergebnis, Weiterführung) trägst du in LEB-online in der Fördermaßnahme selbst ein.</p>
+    <h3>Beobachtungen seit Beginn (${b.length}${b.length?`, ${plus} positiv, ${minus} kritisch`:""})</h3>
+    ${b.length?`<ul class="ile-merk">${b.map(z=>`<li>${esc(zeile(z))}</li>`).join("")}</ul>`:`<p class="note">Seit Beginn steht nichts in der Akte von ${esc(u.k)}. Halte in der Live-Beobachtung fest, wie es läuft, oder schreib das Ergebnis direkt in LEB-online.</p>`}
+    <div class="actions"><button class="btn primary" id="ile-kopie"${b.length?"":" disabled"} title="Kopiert die Liste (nur Kürzel) für das Feld „Ergebnis“">Für „Ergebnis“ kopieren</button><button class="btn ghost" id="ile-leb">In LEB-online öffnen</button><span class="toast" role="status" id="ile-st"></span></div></div>`;
+  document.body.appendChild(d);
+  const st=(t,f)=>{const s=d.querySelector("#ile-st");s.textContent=t;s.classList.toggle("warn",!!f)};
+  const zu=()=>{d.remove();document.removeEventListener("keydown",esc_);if(fokusVorher&&fokusVorher.focus)fokusVorher.focus()};
+  const esc_=ev=>{if(ev.key==="Escape"){ev.preventDefault();zu()}};document.addEventListener("keydown",esc_);
+  d.addEventListener("click",ev=>{if(ev.target===d)zu()});
+  d.querySelector("#ile-zu").addEventListener("click",zu);
+  d.querySelector("#ile-kopie").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(text);st(`Kopiert (${hhmm(new Date())}). In LEB-online ins Feld „Ergebnis“ einfügen.`)}catch(e){st("Kopieren ging nicht. Bitte die Liste markieren und mit Strg+C kopieren.",true)}});
+  d.querySelector("#ile-leb").addEventListener("click",()=>ileLebOeffnen(u.k,st));
+  d.querySelector("#ile-zu").focus();
+}
+// Lerngruppe › Akten: Zahl je Kind (wartet auf LEB) und Zeile zum gewählten Kind
+async function ileGruppeMarken(slot,gid){if(!ileAn()){slot.querySelectorAll(".ile-b").forEach(x=>x.remove());return []}const l=(await ileListe()).filter(x=>x.gid===gid&&ileWartet(x));const z={};l.forEach(x=>z[x.k]=(z[x.k]||0)+1);
+  slot.querySelectorAll(".kid[data-k]").forEach(b=>{const k=b.dataset.k;if(!k)return;let s=b.querySelector(".ile-b");const n=z[k]||0;
+    if(!n){if(s)s.remove();return}if(!s){s=document.createElement("span");s.className="ile-b";b.appendChild(s)}s.textContent="ILE "+n;s.title=`${n} für ILE PLUS vorgemerkt, noch nicht in LEB-online gespeichert`});
+  return l}
+async function ileKindZeile(p,gid,k,fach){if(!p)return;if(!ileAn()||!k){p.hidden=true;return}
+  const l=(await ileListe()).filter(x=>x.gid===gid&&x.k===k&&ileWartet(x));
+  if(!l.length){p.hidden=true;return}p.hidden=false;
+  const gef=l.filter(x=>x.status==="gefuellt").length;
+  p.innerHTML=`<b>ILE PLUS:</b> ${l.length} ${l.length===1?"Eintrag wartet":"Einträge warten"} auf LEB-online (${esc(ileZaehlen(l))})${gef?`, ${gef} davon schon ins Formular gefüllt, aber noch nicht gespeichert`:""}. <button class="btn ghost small" data-ile-leb>In LEB-online öffnen</button> <button class="btn ghost small" data-ile-sehen>Ansehen</button> <span class="toast" role="status"></span>`;
+  const st=(t,f)=>{const s=p.querySelector(".toast");s.textContent=t;s.classList.toggle("warn",!!f)};
+  p.querySelector("[data-ile-leb]").addEventListener("click",()=>ileLebOeffnen(k,st));
+  p.querySelector("[data-ile-sehen]").addEventListener("click",()=>ileDialog(gid,k,fach))}
+// Merkliste geändert (Dialog, LEB-Abgleich): Zahlen und Zeile in der offenen Lerngruppe nachziehen
+try{chrome.storage.onChanged.addListener((c,a)=>{if(a!=="local"||!c.saLebIle&&!c.saIleAn)return;const box=document.getElementById("kids");if(!box||!box.dataset.gid)return;
+  const gid=box.dataset.gid;ileGruppeMarken(box,gid).catch(()=>{});const b=box.querySelector('.kid[aria-pressed="true"]');ileKindZeile(document.getElementById("g-ile"),gid,b&&b.dataset.k,box.dataset.fach||"").catch(()=>{})})}catch(e){/* ohne Erweiterung (Prüfseite) */}

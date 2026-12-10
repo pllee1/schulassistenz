@@ -430,6 +430,29 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
     lebZiele().then(({ ziele }) => antwort({ ziel: ziele[m.gruppe] || null })).catch(() => antwort({ ziel: null }));
     return true;
   }
+  // ILE PLUS: Seite eines Kindes (oder die Klassenliste) im offenen LEB-Tab öffnen. Gleiche Sitzungs-Regel wie leb-oeffnen.
+  if (m.cmd === "leb-ile-oeffnen") {
+    (async () => {
+      const { saLebOrigin, saLebIleKinder = {} } = await chrome.storage.local.get(["saLebOrigin", "saLebIleKinder"]);
+      const { saLebSitzung } = await chrome.storage.session.get("saLebSitzung");
+      const origin = (saLebSitzung && saLebSitzung.origin) || saLebOrigin;
+      if (!origin) return { ok: false, fehler: "Der Helfer kennt LEB-online noch nicht. Bitte LEB-online einmal öffnen und anmelden." };
+      let tab = null, sid = null;
+      if (saLebSitzung && saLebSitzung.tabId != null) {
+        try { const r = await chrome.tabs.sendMessage(saLebSitzung.tabId, { cmd: "leb-sid-jetzt" }, { frameId: 0 });
+          if (r && r.origin === origin && r.sid && /^[\w-]{10,200}$/.test(r.sid)) { tab = saLebSitzung.tabId; sid = r.sid; } } catch { }
+      }
+      if (!tab) return { ok: false, fehler: "Bitte LEB-online in einem Tab öffnen und anmelden (nur in einem Fenster). Dann hier noch einmal klicken, der Helfer schaltet diesen Tab weiter." };
+      const id = saLebIleKinder[m.k]; const e = encodeURIComponent; let url, hinweis;
+      if (id && /^\d+$/.test(id.schueler || "")) { const kurs = id.bereich === "kurse";
+        url = `${origin}/ile/details/index.php?sid=${e(sid)}&bereich=${kurs ? "kurse" : "klassen"}&${kurs ? "kurse_id=" + e(id.kurse_id) + "&kurse_schueler_id=" : "klassen_id=" + e(id.klassen_id) + "&klassen_schueler_id="}${e(id.schueler)}`; }
+      else { url = `${origin}/ile/index.php?sid=${e(sid)}&bereich=klassen`; hinweis = "Einmalig: In ILE PLUS die Klasse öffnen. Danach kennt der Helfer die Kinder und öffnet sie direkt."; }
+      await chrome.tabs.update(tab, { url, active: true });
+      try { if (saLebSitzung.windowId != null) await chrome.windows.update(saLebSitzung.windowId, { focused: true }); } catch { }
+      return { ok: true, hinweis };
+    })().then(antwort).catch(e => antwort({ ok: false, fehler: "Helfer-Fehler (" + String((e && e.message) || e) + ")." }));
+    return true;
+  }
   if (m.cmd === "leb-oeffnen") {
     (async () => {
       const { saLebOrigin } = await chrome.storage.local.get("saLebOrigin");

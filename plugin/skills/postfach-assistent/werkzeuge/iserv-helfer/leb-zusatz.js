@@ -620,6 +620,45 @@
   }
 
   // Seite eines Kindes mit dem Menü „Anlegen“: Vorgemerktes zeigen und direkt ins passende Formular springen
+  /* Nach dem Speichern automatisch abhaken (ab 0.56): Die Kind-Seite listet alle ILE-PLUS-Einträge (Datum, Titel, Art …).
+     Beim ersten Öffnen merkt sich der Helfer, welche Zeilen schon da sind (nur Datum/Art/Titel, ohne Namen, je klassen_schueler_id).
+     Taucht danach eine neue Zeile der gefüllten Art auf (oder eine mit genau dem gefüllten Datum), gilt das Gefüllte als gespeichert. */
+  function artVonText(t) { t = klein(t).toLowerCase(); if (/akten/.test(t)) return "a"; if (/förder|foerder/.test(t)) return "f"; if (/tutor/.test(t)) return "t"; if (/nachteil/.test(t)) return "n"; if (/detail/.test(t)) return "d"; if (/^ile\b|überprüf|lernentw/.test(t)) return "i"; return ""; }
+  function ileZeilenLesen(doc) {
+    for (const tab of doc.querySelectorAll("table")) {
+      const kopf = [...tab.querySelectorAll("tr")].find(tr => { const t = [...tr.cells].map(c => klein(c.textContent).toLowerCase()); return t.includes("art") && t.includes("datum"); });
+      if (!kopf) continue;
+      const h = [...kopf.cells].map(c => klein(c.textContent).toLowerCase()), iD = h.indexOf("datum"), iA = h.indexOf("art"), iT = h.indexOf("titel");
+      const zeilen = [];
+      for (const tr of tab.querySelectorAll("tr")) { if (tr === kopf || tr.cells.length <= Math.max(iD, iA)) continue;
+        const d = klein(tr.cells[iD].textContent), a = artVonText(tr.cells[iA].textContent); if (!/^\d{1,2}\.\d{1,2}\.\d{4}/.test(d) || !a) continue;
+        zeilen.push({ d: d.slice(0, 10), a, t: iT >= 0 ? klein(tr.cells[iT].textContent).slice(0, 80) : "" }); }
+      return zeilen;
+    }
+    return null;
+  }
+  async function ileAbgleich(zeilen, ksid, ks) {
+    if (!zeilen) return { n: 0 };
+    const sig = z => `${z.d}|${z.a}|${z.t}`;
+    let gesehen = {}; try { gesehen = (await chrome.storage.local.get("saLebIleGesehen")).saLebIleGesehen || {}; } catch (e) { /* ohne Speicher: nur Datumsvergleich */ }
+    const alt = gesehen[ksid] ? new Set(gesehen[ksid].z) : null;
+    const neu = zeilen.filter(z => !alt || !alt.has(sig(z)));
+    const l = await ileMerk(); const treffer = new Set();
+    const heute = dDE(new Date().toISOString().slice(0, 10));
+    for (const x of l) {
+      if (x.status !== "gefuellt" || !ks.includes(x.k) || !x.lebArt) continue;
+      const passt = z => z.a === x.lebArt && (!x.lebTitel || x.lebArt !== "a" || !z.t || z.t === x.lebTitel.slice(0, 80));
+      const ok = alt ? neu.some(passt) : zeilen.some(z => passt(z) && (z.d === x.lebDatum || z.d === heute));
+      if (ok) treffer.add(x.fuellung || x.id);
+    }
+    const ids = [];
+    for (const x of l) if (x.status === "gefuellt" && ks.includes(x.k) && treffer.has(x.fuellung || x.id)) { x.status = "erledigt"; x.erledigt = Date.now(); x.erledigtAuto = true; ids.push(x.id); }
+    if (ids.length) await ileMerkSetzen(l);
+    gesehen[ksid] = { z: zeilen.map(sig), zeit: Date.now() };
+    for (const k of Object.keys(gesehen)) if (Date.now() - (gesehen[k].zeit || 0) > 400 * 864e5) delete gesehen[k];   // nach gut einem Jahr vergessen
+    try { await chrome.storage.local.set({ saLebIleGesehen: gesehen }); } catch (e) { /* nur Komfort */ }
+    return { n: ids.length, ids };
+  }
   async function ileKindSeite() {
     await listeLaden(); const merk = (await ileMerk()).filter(x => x.status !== "erledigt");
     const ks = kinderDerSeite([...new Set(merk.map(x => x.k))]); const meine = merk.filter(x => ks.includes(x.k));
@@ -629,11 +668,38 @@
     const z = {}; meine.forEach(x => z[x.form] = (z[x.form] || 0) + 1);
     box.innerHTML = `<p>${meine.length ? `Für dieses Kind (${esc(ks.join(", "))}) ${meine.length === 1 ? "ist 1 Eintrag" : "sind " + meine.length + " Einträge"} vorgemerkt.` : "Für dieses Kind ist nichts vorgemerkt. Du kannst trotzdem direkt ein Formular öffnen."}</p>
       <p>${Object.entries(ILE_FORMEN).map(([f, x]) => `<a class="b2" href="${esc(ziel(f))}" title="${esc(x.info)}">${esc(x.titel)}${z[f] ? ` (${z[f]})` : ""}</a>`).join(" ")}</p>
-      <p>Fahr mit der Maus über ein Formular, um zu sehen, was darin steht. Der Helfer füllt dort vor, speichern tust du selbst.</p>`;
+      <p>Fahr mit der Maus über ein Formular, um zu sehen, was darin steht. Der Helfer füllt dort vor, speichern tust du selbst.</p>
+      <p id="abgleich" role="status"></p>`;
+    const ksid = Q.get("klassen_schueler_id") + "|" + (Q.get("schuljahre_id") || "");
+    ileKennungMerken(ks.map(k => [k, { bereich: Q.get("bereich") || "klassen", klassen_id: Q.get("klassen_id") || "", kurse_id: Q.get("kurse_id") || "", schueler: Q.get("klassen_schueler_id") }]));
+    const melden = r => { const p = box.querySelector("#abgleich"); if (!p || !r.n) return;
+      p.innerHTML = `<span class="ok">✓ ${r.n} ${r.n === 1 ? "gefüllter Eintrag ist" : "gefüllte Einträge sind"} jetzt in LEB gespeichert und aus der Merkliste genommen.</span> <button class="g" id="rueck">Rückgängig</button>`;
+      p.querySelector("#rueck").addEventListener("click", async () => { const l = await ileMerk(); l.forEach(x => { if (r.ids.includes(x.id)) { x.status = "gefuellt"; delete x.erledigt; delete x.erledigtAuto; } }); await ileMerkSetzen(l); p.textContent = "Rückgängig gemacht: wieder in der Merkliste."; }); };
+    try { melden(await ileAbgleich(ileZeilenLesen(document), ksid, ks)); } catch (e) { /* Abgleich ist Komfort, die Seite bleibt nutzbar */ }
+    // Kommt Paul aus dem Formular-Fenster zurück, Seite still neu lesen (nur lesend, gleiche Adresse)
+    let laeuft = false;
+    const neuLesen = async () => { if (laeuft || document.hidden) return; laeuft = true;
+      try { const doc = await holen(location.href); const z = ileZeilenLesen(doc); if (z) melden(await ileAbgleich(z, ksid, ks)); }
+      catch (e) { /* offline oder abgemeldet: beim nächsten Laden der Seite */ } finally { laeuft = false; } };
+    window.addEventListener("focus", neuLesen); document.addEventListener("visibilitychange", neuLesen);
   }
   // Klassenliste in ILE PLUS: Kinder mit Vorgemerktem markieren
+  // Kürzel → LEB-Kennungen (klassen_id, klassen_schueler_id) merken, damit die Startseite die Seite des Kindes direkt öffnen kann. Keine Namen.
+  async function ileKennungMerken(paare) {
+    if (!paare.length) return;
+    try { const v = (await chrome.storage.local.get("saLebIleKinder")).saLebIleKinder || {}; for (const [k, id] of paare) v[k] = { ...id, zeit: Date.now() }; await chrome.storage.local.set({ saLebIleKinder: v }); } catch (e) { /* nur Komfort */ }
+  }
   async function ileListeSeite() {
-    await listeLaden(); const merk = (await ileMerk()).filter(x => x.status !== "erledigt"); if (!merk.length) return;
+    await listeLaden();
+    const paare = [];
+    for (const a of document.querySelectorAll("[onclick*='details/index.php']")) {
+      const m = String(a.getAttribute("onclick") || "").match(/details\/index\.php\?([^'"]+)/); if (!m) continue;
+      const q = new URLSearchParams(m[1].replace(/&amp;/g, "&")); const ksid = q.get("klassen_schueler_id") || q.get("kurse_schueler_id"); if (!ksid) continue;
+      const id = { bereich: q.get("bereich") || "klassen", klassen_id: q.get("klassen_id") || "", kurse_id: q.get("kurse_id") || "", schueler: ksid };
+      for (const k of kandidaten(a.textContent)) paare.push([k, id]);
+    }
+    ileKennungMerken(paare);
+    const merk = (await ileMerk()).filter(x => x.status !== "erledigt"); if (!merk.length) return;
     let n = 0;
     for (const a of document.querySelectorAll("[onclick*='details/index.php']")) {
       const k = kandidaten(a.textContent).filter(x => merk.some(m => m.k === x)); if (!k.length) continue;
@@ -747,7 +813,8 @@
         const nGesetzt = p.filter(x => !x.hinweis).length;
         if (mailEl()) { mailEl().checked = mail === "an"; mailEl().style.outline = "2px solid #e8b86a"; }
         const ids = new Set(merk.filter(x => wahl.has(x.id)).map(x => x.id));
-        try { const l = await ileMerk(); l.forEach(x => { if (ids.has(x.id)) { x.status = "gefuellt"; x.gefuellt = Date.now(); } }); await ileMerkSetzen(l); merk = l; } catch (e) { /* Merkliste nur Komfort: Formular ist trotzdem gefüllt */ }
+        try { const l = await ileMerk(); const fuellung = Date.now().toString(36), bd = feld("beginn_am") ? klein(feld("beginn_am").value) : "", ti = feld("titel") ? klein(feld("titel").value) : "", ende = feld("ende_am") ? klein(feld("ende_am").value) : "";
+          l.forEach(x => { if (ids.has(x.id)) { x.status = "gefuellt"; x.gefuellt = Date.now(); x.fuellung = fuellung; x.lebArt = art; x.lebDatum = bd; if (ti) x.lebTitel = ti; if (ende) x.lebEnde = ende; } }); await ileMerkSetzen(l); merk = l; } catch (e) { /* Merkliste nur Komfort: Formular ist trotzdem gefüllt */ }
         gefuellt = ids.size > 0;
         zuklappen(`${nGesetzt} ${nGesetzt === 1 ? "Feld" : "Felder"} gefüllt, bitte prüfen und speichern`);
         zeichnen(`${nGesetzt} ${nGesetzt === 1 ? "Feld" : "Felder"} gefüllt (lila umrandet), noch nicht gespeichert. E-Mail: ${mailEl() ? (mail === "an" ? "wird gesendet" : "wird nicht gesendet") : "–"}. Bitte prüfen und unten selbst speichern.`, "ok");
@@ -918,6 +985,10 @@
   /* ---------- Verteiler ---------- */
   istLeb().then(ja => {
     if (!ja) return;
+    // Hauptfenster meldet seine Sitzung (wie leb.js), damit die Startseite genau diesen Tab weiterschalten kann (nie mit gespeicherter Nummer)
+    const istHaupt = window.top === window && !window.opener, sidJetzt = Q.get("sid");
+    if (istHaupt) { try { if (sidJetzt) chrome.runtime.sendMessage({ cmd: "leb-sitzung", origin: location.origin, sid: sidJetzt }).catch(() => {}); } catch (e) { /* Erweiterung neu geladen */ }
+      try { chrome.runtime.onMessage.addListener((m, _s, antwort) => { if (m && m.cmd === "leb-sid-jetzt") antwort({ origin: location.origin, sid: new URL(location.href).searchParams.get("sid") || null }); }); } catch (e) { /* ohne Nachrichtenweg */ } }
     try {
       if (/\/zeugnisse\/(kurse|klassen)\/bewerten\/bewertungsform\.php$/.test(P)) zeugnisSeite();
       else if (/\/zeugnisse\//.test(P)) zeugnisListeSeite();
