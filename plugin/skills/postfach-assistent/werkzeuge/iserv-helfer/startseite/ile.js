@@ -174,5 +174,5 @@ function ileClaudeLesen(text){
     if(!f){aus[i]={nein:true,grund:e.grund||""};continue}
     const felder=ILE_FORMEN[f].felder,fl=(e.feld||"").toLowerCase();
     const feld=Object.keys(felder).find(n=>n===fl||felder[n].toLowerCase().startsWith(fl.slice(0,12))||fl.startsWith(felder[n].toLowerCase().slice(0,10)))||Object.keys(felder)[0];
-    aus[i]={form:f,feld,text:(e.text||"").slice(0,3000),grund:"Claude: "+(e.grund||"")}}
+    aus[i]={form:f,feld,text:(e.text||"").slice(0,3000),grund:"KI: "+(e.grund||"")}}
   return aus}

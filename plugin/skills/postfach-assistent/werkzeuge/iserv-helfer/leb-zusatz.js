@@ -697,8 +697,8 @@
         ${meldung ? `<p class="${artM || "ok"}" role="status">${esc(meldung)}</p>` : ""}
         ${gefuellt ? `<p>Wenn du gespeichert hast: <button class="g" id="erledigt">Aus der Merkliste nehmen</button></p>` : ""}
         <p>Der Helfer speichert nichts und klickt nicht auf „Speichern“.</p>
-        ${art === "t" ? `<details${tk.length ? "" : ""}><summary>Zeile von Claude einfügen (Kachel „Tutorengespräch für LEB-online“)</summary><p>Nur Kürzel:<br><code>I07 | Einladung: 01.12.2026 | Kontakt: persönlich | Anwesende: … | Themen: … | Ziele: … | Datum: 03.12.2026</code></p>
-          <textarea id="text" spellcheck="false"></textarea><button class="b" id="ok">Übernehmen</button> ${tk.length ? `<button class="g" id="weg">Zeilen von Claude löschen (${tk.length})</button>` : ""}</details>` : ""}`;
+        ${art === "t" ? `<details${tk.length ? "" : ""}><summary>Zeile der KI einfügen (Kachel „Tutorengespräch für LEB-online“)</summary><p>Nur Kürzel:<br><code>I07 | Einladung: 01.12.2026 | Kontakt: persönlich | Anwesende: … | Themen: … | Ziele: … | Datum: 03.12.2026</code></p>
+          <textarea id="text" spellcheck="false"></textarea><button class="b" id="ok">Übernehmen</button> ${tk.length ? `<button class="g" id="weg">Zeilen der KI löschen (${tk.length})</button>` : ""}</details>` : ""}`;
       const $ = s => box.querySelector(s);
       box.querySelectorAll("input[data-id]").forEach(c => c.addEventListener("change", () => { c.checked ? wahl.add(c.dataset.id) : wahl.delete(c.dataset.id); zeichnen(); }));
       box.querySelectorAll('input[name="sa-mail"]').forEach(r => r.addEventListener("change", () => { mail = r.value; zeichnen(); }));
