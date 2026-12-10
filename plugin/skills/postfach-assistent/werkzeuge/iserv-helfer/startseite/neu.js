@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.57.2", punkte: [
+    "Unterrichtest du in Jahrgang 5 bis 8, erscheinen dort auch der ILE-PLUS-Stopp für die Lernentwicklung und die LEG-Konferenzen, mit passender Aufgabe statt Zeugnisnoten.",
+  ] },
   { v: "0.57.1", punkte: [
     "Stichtage in „Als Nächstes“ achten jetzt auf den Jahrgang: „Notenstopp Jahrgang 9“ erscheint nur, wenn du eine Lerngruppe in Jahrgang 9 hast, und Oberstufen-Stichtage kommen ohne LEB-Schritt.",
     "Erkannt werden auch „Eintragen aller Noten“, „Eintragungsstopp“ und „Ausgabe …zeugnisse“. Deine Klasse schlägt der Helfer jetzt aus „Klassenbewertungen“ in LEB-online vor.",
