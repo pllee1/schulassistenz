@@ -269,11 +269,13 @@ async function datenordnerAnlegen(status) {
   try { h = await window.showDirectoryPicker({ id: "schulassistenz", mode: "readwrite" }); }
   catch (e) { if (e && e.name === "AbortError") { status("Kein Ordner gewählt. Du kannst es jederzeit noch einmal versuchen."); return; } throw e; }
   // Ein leerer Ordner oder einer namens „schulassistenz“ wird selbst der Datenordner, sonst entsteht darin „schulassistenz“
+  // Liegt im gewählten Ordner schon ein Datenordner (profil/ oder werkzeuge/), wird er selbst verbunden, egal wie er heißt
+  const istDaten = async d => await existiert(d, "profil") || await existiert(d, "werkzeuge");
   let leer = true; for await (const _ of h.values()) { leer = false; break; }
-  const ziel = leer || /^schulassistenz$/i.test(h.name) ? h : await h.getDirectoryHandle("schulassistenz", { create: true });
+  const ziel = leer || /^schulassistenz$/i.test(h.name) || await istDaten(h) ? h : await h.getDirectoryHandle("schulassistenz", { create: true });
   const p = store.get("schulpaket", null);
-  if (await existiert(ziel, "profil") || await existiert(ziel, "werkzeuge")) { status("In diesem Ordner liegt schon ein Datenordner. Er wird jetzt verbunden, nichts wird überschrieben."); }
-  else {
+  const vorhanden = await istDaten(ziel);
+  if (!vorhanden) {
     await datei(ziel, "profil/profil.md", profilText(p));
     await datei(ziel, "werkzeuge/startseite/meine-einstellungen.js", einstText(p, ""));
     for (const o of ["planung", "lerngruppen", "kuerzellisten", "ausgaben", "material"]) await ziel.getDirectoryHandle(o, { create: true });
@@ -281,8 +283,10 @@ async function datenordnerAnlegen(status) {
   if (p) await datei(ziel, "profil/schulpaket.json", JSON.stringify(p, null, 2));
   await IDB.set("datenordner", ziel);
   const z = zustand(); z.schritt = 2; merken(z);
-  status("Datenordner „" + ziel.name + "“ ist angelegt. Die Seite lädt einmal neu …");
-  setTimeout(() => { location.hash = "#einrichten/3"; location.reload(); }, 900);
+  status(vorhanden
+    ? "In „" + ziel.name + "“ liegt schon ein Datenordner. Er ist jetzt verbunden, nichts wurde überschrieben. Die Seite lädt gleich einmal neu …"
+    : "Datenordner „" + ziel.name + "“ ist angelegt. Die Seite lädt einmal neu …");
+  setTimeout(() => { location.hash = "#einrichten/3"; location.reload(); }, vorhanden ? 3500 : 900);
 }
 /* Ergänzt Schlüssel in meine-einstellungen.js (vorher einmalige Sicherungskopie). Nur einfache Zeilen „schluessel: …,“. */
 async function einstErgaenzen(werte) {
@@ -294,13 +298,18 @@ async function einstErgaenzen(werte) {
   let neu = alt;
   for (const [k, v] of Object.entries(werte)) {
     const zeile = `  ${k}: ${JSON.stringify(v)},`;
+    const irgendwo = new RegExp("(^|[\\s{,])[\"'`]?" + k + "[\"'`]?[ \\t]*:", "m");
     const re = new RegExp("^[ \\t]*" + k + "[ \\t]*:[ \\t]*(\"[^\"\\n]*\"|'[^'\\n]*'|true|false|-?\\d+)[ \\t]*,?[ \\t]*(//.*)?$", "m");
     if (re.test(neu)) neu = neu.replace(re, zeile + " // geändert von der Einrichtung am " + heuteDE());
+    else if (irgendwo.test(neu.replace(/^[ \t]*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""))) throw new Error("In meine-einstellungen.js steht „" + k + "“ schon, aber in einer Form, die die Einrichtung nicht sicher ändern kann. Es wurde nichts geändert. Trag dort bitte selbst ein: „" + k + ": " + JSON.stringify(v) + ",“");
     else if (/window\.SA_EINSTELLUNGEN\s*=\s*\{/.test(neu)) neu = neu.replace(/(window\.SA_EINSTELLUNGEN\s*=\s*\{[^\n]*\n)/, `$1${zeile} // ergänzt von der Einrichtung am ${heuteDE()}\n`);
     else throw new Error("meine-einstellungen.js hat einen unbekannten Aufbau. Bitte die KI bitten, „" + k + "“ einzutragen.");
   }
   const probe = window.saEinstellungenLesen ? window.saEinstellungenLesen(neu) : { werte: { SA_EINSTELLUNGEN: {} } };
   if (!probe.werte || !probe.werte.SA_EINSTELLUNGEN) throw new Error("Die Änderung würde meine-einstellungen.js unlesbar machen. Es wurde nichts gespeichert.");
+  if (window.saEinstellungenLesen) for (const [k, v] of Object.entries(werte)) {
+    if (JSON.stringify(probe.werte.SA_EINSTELLUNGEN[k]) !== JSON.stringify(v)) throw new Error("„" + k + "“ ließ sich in meine-einstellungen.js nicht eindeutig eintragen. Es wurde nichts gespeichert. Trag dort bitte selbst ein: „" + k + ": " + JSON.stringify(v) + ",“");
+  }
   await schreibe(ws, "meine-einstellungen.js", neu);
 }
 async function freigabeEintragen() {
@@ -321,15 +330,38 @@ async function kurseHolen() {
   if (!r || !r.ok || !r.daten || !r.daten.stundenplan) { kurseFehler = (r && r.ok && r.fehler && r.fehler.stundenplan) || (r && !r.ok && r.fehler) || "WebUntis konnte nicht gelesen werden."; kurse = []; return; }
   const m = new Map();
   for (const x of r.daten.stundenplan) {
-    if (!/^(NORMAL_TEACHING_PERIOD|ADDITIONAL_PERIOD)$/i.test(x.art || "") || !x.fach || /^CANCELL?ED$/i.test(x.status || "")) continue;
-    const kl = String(x.klasse || "").split(/,\s*/)[0] || "";
-    const k = (kl + "|" + x.fach).toLowerCase(); const v = m.get(k) || { klasse: kl, fach: x.fach, n: 0, alle: x.klasse || "" }; v.n++; m.set(k, v);
+    // Nur regulärer Unterricht: Vertretungen, Zusatz- und Entfallstunden sind keine eigenen Lerngruppen
+    if (!/^NORMAL_TEACHING_PERIOD$/i.test(x.art || "") || !x.fach || x.geaendert || /^(CANCELL?ED|CHANGED|SUBSTITUTION|ADDITIONAL)$/i.test(x.status || "")) continue;
+    const alle = String(x.klasse || "").split(/,\s*/).filter(Boolean);
+    const jgs = [...new Set(alle.map(c => (c.match(/^\d{1,2}/) || [""])[0]))];
+    // Mehrere Klassen (Kurs, WPK): gemeinsamer Jahrgang statt der ersten Klasse
+    const kl = alle.length <= 1 ? (alle[0] || "") : (jgs.length === 1 && jgs[0] ? jgs[0] : alle[0]);
+    const k = (alle.join(",") + "|" + x.fach).toLowerCase(); const v = m.get(k) || { klasse: kl, fach: x.fach, n: 0, alle: alle.join(", "), mehrere: alle.length > 1 }; v.n++; m.set(k, v);
   }
-  kurse = [...m.values()].sort((a, b) => b.n - a.n).slice(0, 16).map(v => {
-    const id = [v.klasse, v.fach].filter(Boolean).join("-").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+  const ids = new Set();
+  kurse = [...m.values()].filter(v => v.n >= 2).sort((a, b) => b.n - a.n || a.mehrere - b.mehrere).slice(0, 16).map(v => {
+    let id = [v.klasse, v.fach].filter(Boolean).join("-").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+    // Gleicher Vorschlag zweimal (z. B. „10d Mathe“ als Klasse und als Kurs mit 11a): Zahl anhängen
+    for (let i = 2; ids.has(id); i++) id = id.replace(/-\d+$/, "").slice(0, 27) + "-" + i;
+    ids.add(id);
     return { ...v, id, jg: (v.klasse.match(/\d{1,2}/) || [""])[0], kurs: v.alle ? (v.alle.includes(",") ? "Kurs " + v.alle : "Klasse " + v.alle) : "" };
   });
 }
+
+/* Technische Fehler in Alltagssprache (eigene Meldungen der Einrichtung bleiben, wie sie sind) */
+function klartext(e) {
+  const t = String((e && e.message) || e || "");
+  if (/sudo_php|\b5\d\d\b|internal server|service unavailable|bad gateway/i.test(t)) return "IServ hat gerade eine Störung beim Dateizugriff.";
+  if (/failed to fetch|networkerror|network error|load failed|err_|timeout|zeitüberschreitung/i.test(t)) return "Der Server ist gerade nicht erreichbar. Prüfe die Internetverbindung oder versuch es gleich noch einmal.";
+  if (/notallowed|permission|securityerror/i.test(t)) return "Der Browser hat den Zugriff nicht erlaubt. Bitte beim nächsten Versuch „Erlauben“ bzw. „Änderungen speichern“ wählen.";
+  if (/quota|no space|kein speicher/i.test(t)) return "Auf dem Laufwerk ist kein Platz mehr frei.";
+  if (!t || /^(TypeError|Error|DOMException)\b|undefined|null|is not a function|[{}<>]/.test(t)) return "Das hat nicht geklappt.";
+  return /[.!?“]$/.test(t) ? t : t + ".";
+}
+let sdNachAnmeldung = false;
+if (window.chrome && chrome.runtime && chrome.runtime.onMessage) chrome.runtime.onMessage.addListener(m => {
+  if (m && m.cmd === "dav-angemeldet" && sdNachAnmeldung && S_ansicht()) { const b = sec.querySelector("#ei-sd"); if (b) b.click(); }
+});
 
 /* ---------- Ansicht ---------- */
 let status = "", statusFehler = false;
@@ -477,11 +509,11 @@ function inhalt(id) {
       let tg = false;
       for (const k of kurse) {
         const ist = da.has(k.id);
-        h += zeile(ist ? "ok" : "offen", esc([k.klasse, k.fach].filter(Boolean).join(" · ")), `${k.n} Stunden in 5 Wochen${ist ? ` · Lerngruppe „${esc(k.id)}“ ist angelegt.` : ` · Vorschlag: „${esc(k.id)}“`}`,
+        h += zeile(ist ? "ok" : "offen", esc([k.mehrere ? (/^\d+$/.test(k.klasse) ? "Jg. " + k.klasse : k.klasse + " +" + (k.alle.split(", ").length - 1)) : k.klasse, k.fach].filter(Boolean).join(" · ")), `${k.n} Stunden in 5 Wochen${k.mehrere ? " · Klassen " + esc(k.alle) : ""}${ist ? ` · Lerngruppe „${esc(k.id)}“ ist angelegt.` : ` · Vorschlag: „${esc(k.id)}“`}`,
           ist ? "" : `<button class="btn small${tg ? "" : " primary"}" data-kurs="${esc(k.id)}"${tg ? "" : ` data-tipp="Klick auf <b>Anlegen …</b>: Kurzname, Fach und Klasse sind schon eingetragen. Du ergänzt nur die Zahl der Kinder."`}>Anlegen …</button>`);
         tg = true;
       }
-    } else h += `<p>${kurseFehler ? "Aus WebUntis kamen keine Kurse (" + esc(kurseFehler) + "). " : ""}Lege deine Lerngruppen einzeln an, z. B. „9b-bio“.</p>`;
+    } else h += `<p>${kurseFehler ? "Aus WebUntis kamen keine Kurse: " + esc(klartext(kurseFehler)) + " " : ""}Lege deine Lerngruppen einzeln an, z. B. „9b-bio“.</p>`;
     h += `<div class="actions"><button class="btn${kurse && kurse.length ? " ghost" : " primary"}" id="ei-ng"${kurse && kurse.length ? "" : ' data-tipp="Lege deine erste Lerngruppe an."'}>Andere Lerngruppe anlegen</button>${kurse && kurse.length ? "" : ""}</div>`;
     const mk = window.saKlasse && saKlasse.meine && saKlasse.meine();
     h += zeile(mk ? "ok" : "offen", "Eigene Klasse (Klassenleitung oder Tutor)", mk ? `Deine Klasse: ${esc(mk.id)}.` : "Nur wenn du eine Klasse leitest: Dann laufen Fehlzeiten und Fehltage über die ganze Klasse.", mk ? "" : `<button class="btn small ghost" id="ei-klasse">Klasse festlegen</button>`);
@@ -493,7 +525,7 @@ function inhalt(id) {
 
 function binden(id) {
   const k = (sel, f) => { const b = sec.querySelector(sel); if (b) b.addEventListener("click", f); };
-  const fehler = e => setStatus((e && e.message) || String(e), true);
+  const fehler = e => setStatus(klartext(e), true);
   if (id === "schule") {
     const nimm = async f => {
       try {
@@ -540,11 +572,21 @@ function binden(id) {
       setStatus("Lege den Ordner auf IServ an …");
       try {
         try { await davRuf("liste", url + "/"); }
-        catch (e) { if (e.anmelden) throw new Error("Bitte zuerst bei IServ anmelden (Schritt 2), dann noch einmal klicken."); if (!e.fehlt) throw e; await davRuf("ordner", url + "/"); }
+        catch (e) {
+          if (e.anmelden) {
+            // Der Dateizugriff braucht das eigene IServ-Anmeldefenster des Helfers; danach geht es von selbst weiter
+            sdNachAnmeldung = true;
+            try { await davRuf("anmelden", url + "/"); } catch (e2) { /* Fenster ging nicht auf: Hinweis unten reicht */ }
+            setStatus("Für den Dateizugriff braucht IServ eine eigene Anmeldung. Melde dich im kleinen Fenster an (Benutzername und Passwort wie immer). Danach legt die Einrichtung den Ordner von selbst an.");
+            return;
+          }
+          if (!e.fehlt) throw e; await davRuf("ordner", url + "/");
+        }
+        sdNachAnmeldung = false;
         await einstErgaenzen({ schuelerdaten: url });
         setStatus("Ordner auf IServ angelegt und eingetragen. Die Seite lädt einmal neu …");
         setTimeout(() => { location.hash = "#einrichten/3"; location.reload(); }, 900);
-      } catch (e) { setStatus("Das hat nicht geklappt: " + ((e && e.message) || e) + " Deine Daten sind nicht betroffen; du kannst es noch einmal versuchen.", true); }
+      } catch (e) { setStatus(klartext(e) + " Deine Daten sind nicht betroffen; du kannst es später noch einmal versuchen.", true); }
     });
   }
   if (id === "helfer") {
@@ -604,7 +646,7 @@ function ersterStart() {
 }
 setTimeout(() => { try { ersterStart(); } catch (e) { console.warn("Einrichtung:", e); } }, 1600);
 
-window.saEinrichten = { zeigen, schliessen, paketErstellen, zeigePaketErstellen, _test: { paketPruefen, einstText, profilText, kurseHolen, setKurse: k => { kurse = k; } } };
+window.saEinrichten = { zeigen, schliessen, paketErstellen, zeigePaketErstellen, _test: { paketPruefen, einstText, profilText, kurseHolen, klartext, datenordnerAnlegen, einstErgaenzen, setKurse: k => { kurse = k; } } };
 })();
 // Seite wurde mit #einrichten geöffnet (z. B. nach dem Neuladen): ansicht.js lief vor dieser Datei
 setTimeout(() => { const m = location.hash.match(/^#einrichten(?:\/(\d))?$/); if (m && window.saEinrichten) saEinrichten.zeigen(m[1] || null); }, 0);

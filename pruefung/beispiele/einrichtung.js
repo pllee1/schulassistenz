@@ -11,6 +11,9 @@ const paket={art:"schulassistenz-schulpaket",version:1,erstellt:"2026-12-10",sch
 // Antworten des Helfers (nur Kunstdaten)
 const FA=["Mathematik","Informatik","Biologie","Chemie","Naturwissenschaften","Werte und Normen"],KL=["10d","11a","10WPK","13eA","9c","12Q1"];
 const stunden=[];for(let w=0;w<5;w++)for(let i=0;i<16;i++)stunden.push({tag:"2026-12-"+String(7+w).padStart(2,"0"),von:"08:00",bis:"09:30",art:"NORMAL_TEACHING_PERIOD",status:"REGULAR",fach:FA[i%6]+(i>11?"-Arbeitsgemeinschaftszusatzkurs":""),klasse:KL[i%6]+(i%5===0?", "+KL[(i+1)%6]:""),raum:"R"+i});
+// Kurs über vier Klassen (soll „Jg. 10 · WPK NaWi“ werden) und eine einzelne Vertretung (soll kein Vorschlag werden)
+for(let w=0;w<5;w++)stunden.push({tag:"2026-12-"+String(7+w).padStart(2,"0"),von:"10:00",bis:"11:30",art:"NORMAL_TEACHING_PERIOD",status:"REGULAR",fach:"WPK NaWi",klasse:"10a, 10b, 10c, 10d",raum:"N1"});
+stunden.push({tag:"2026-12-08",von:"12:00",bis:"12:45",art:"NORMAL_TEACHING_PERIOD",status:"CHANGED",fach:"Sp",klasse:"5d",raum:"TH"});
 chrome.runtime.sendMessage=async m=>{
   if(m.cmd==="is-direkt"&&m.pruefen)return {ok:true,angemeldet:true};
   if(m.cmd==="wu-direkt"&&m.pruefen)return {ok:false,art:"abgemeldet",fehler:"Bitte in diesem Browser bei WebUntis anmelden."};

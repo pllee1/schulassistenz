@@ -848,7 +848,11 @@ function ueberHelfer(url){
 }
 /* Ab Helfer 0.58: Stundenplan direkt aus der WebUntis-Anmeldung (ohne persönlichen iCal-Link). Gilt nur, wenn kein iCal-Link
    eingetragen ist und unter ⚙ bzw. in der geführten Einrichtung „Stundenplan aus WebUntis“ an ist (store plan-quelle). */
-const wuPlanTitel=x=>/^BREAK_SUPERVISION$/i.test(x.art)?"Aufsicht":/^STAND_BY_PERIOD$/i.test(x.art)?"Bereitschaft":/^EVENT$/i.test(x.art)?(x.name||"Veranstaltung"):[x.klasse,x.fach].filter(Boolean).join(" ")||"Stunde";
+/* Mehrere Klassen kurz: „10a, 10b, 10c, 10d“ → „10a–d“, „10a, 10c“ → „10a/c“; sonst unverändert */
+const wuKlKurz=k=>{const a=String(k||"").split(/,\s*/).filter(Boolean);if(a.length<2)return a[0]||"";
+  const t=a.map(c=>c.match(/^(\d{1,2})([a-z])$/i));if(t.some(x=>!x)||new Set(t.map(x=>x[1])).size>1)return a[0]+" +"+(a.length-1);
+  const bs=t.map(x=>x[2]);return t[0][1]+(bs.length>2?bs[0]+"–"+bs[bs.length-1]:bs.join("/"))};
+const wuPlanTitel=x=>/^BREAK_SUPERVISION$/i.test(x.art)?"Aufsicht":/^STAND_BY_PERIOD$/i.test(x.art)?"Bereitschaft":/^EVENT$/i.test(x.art)?(x.name||"Veranstaltung"):[wuKlKurz(x.klasse),x.fach].filter(Boolean).join(" ")||"Stunde";
 function wuPlanEvents(liste){
   return (liste||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.tag||"")&&/^\d\d:\d\d$/.test(x.von||"")).map(x=>({start:new Date(x.tag+"T"+x.von),ende:/^\d\d:\d\d$/.test(x.bis||"")?new Date(x.tag+"T"+x.bis):null,
     titel:wuPlanTitel(x),raum:x.raum||"",info:"",uid:"wu-"+x.tag+"-"+x.von+"-"+(x.fach||"")+"-"+(x.klasse||""),status:/^CANCELL?ED$/i.test(x.status||"")?"CANCELLED":"",ganz:false}))
