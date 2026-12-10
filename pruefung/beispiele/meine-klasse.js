@@ -1,5 +1,6 @@
 // Beispiel für --vorher: „Meine Klasse“ (⚙ und Hinweis auf „Heute“) mit 6 Lerngruppen, 21 Kunstkürzeln, sehr langen Namen.
 // Aufruf: node pruefung/oberflaeche.mjs plugin/skills/postfach-assistent/werkzeuge/iserv-helfer/startseite/start.html --vorher pruefung/beispiele/meine-klasse.js
+// Mit Vorschlag aus LEB-online: zusätzlich --speicher pruefung/beispiele/meine-klasse-speicher.json
 // Fälle über window.MK_FALL (erste Zeile einer Kopie): "einst" (Formular, Standard), "heute" (Hinweis), "angelegt" (legt die Klasse
 // im Speicher an, Namen aus 10d-inf, und zeigt das Ergebnis), "fehler" (Datenordner nicht beschreibbar).
 (async()=>{

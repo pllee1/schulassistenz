@@ -15,6 +15,11 @@ function meineKlasse(){
   if(s==="-")return null;
   return gs.find(g=>g.id===s)||gs.find(istKlasse)||null;
 }
+/* Klassen aus LEB-online (leb-klassen.js merkt beim Öffnen von ILE PLUS bzw. Klassenbewertungen nur die Klassennamen) */
+let lebKl=null;
+function lebKlassen(){const l=lebKl||{};const ile=l.ile||[],kb=l.kb||[];const beide=ile.filter(k=>kb.includes(k));
+  return [...new Set([...beide,...ile,...kb])]}
+try{chrome.storage.local.get("saLebKlassen").then(v=>{lebKl=v.saLebKlassen||null;if(lebKl){hinweis();if(location.hash==="#einstellungen")abschnitt()}}).catch(()=>{})}catch{}  // ohne Helfer-Speicher: kein Vorschlag
 const klasseAusId=id=>((String(id).match(/^(\d{1,2}[a-z])(?![a-z])/i)||[])[1]||"").toLowerCase();
 const zweimal=(b,fn,frage)=>{let t=null;const alt=b.textContent;b.addEventListener("click",ev=>{
   if(!t){b.textContent=frage||"Wirklich? Nochmal klicken";b.classList.add("frage");t=setTimeout(()=>{t=null;b.textContent=alt;b.classList.remove("frage")},5000);return}
@@ -33,7 +38,10 @@ function hinweis(){
   if(!zeigen){if(h)h.remove();return}
   if(h)return;
   h=document.createElement("div");h.id="klasse-hw";h.className="hw";
-  h.innerHTML=`<span>Bist du Klassenleitung oder Tutor? Leg deine Klasse fest. Dann laufen Fehlzeiten, Fehltage-Stopp und Konferenz über die ganze Klasse, egal in welchem Fach du sie hast.</span>
+  const lk=lebKlassen();
+  h.innerHTML=lk.length?`<span>In LEB-online (ILE PLUS) steht bei dir ${lk.length===1?"die Klasse "+esc(lk[0]):"die Klassen "+lk.map(esc).join(", ")}. Leg deine Klasse fest, dann laufen Fehlzeiten, Fehltage-Stopp und Konferenz über die ganze Klasse.</span>
+    <button class="btn primary small" id="klasse-hw-los">Klasse festlegen</button>
+    <button class="btn ghost small" id="klasse-hw-weg" title="Hinweis entfernen. „Meine Klasse“ findest du weiter unter ⚙.">Ich habe keine Klasse</button>`:`<span>Bist du Klassenleitung oder Tutor? Leg deine Klasse fest. Dann laufen Fehlzeiten, Fehltage-Stopp und Konferenz über die ganze Klasse, egal in welchem Fach du sie hast.</span>
     <button class="btn primary small" id="klasse-hw-los">Klasse festlegen</button>
     <button class="btn ghost small" id="klasse-hw-weg" title="Hinweis entfernen. „Meine Klasse“ findest du weiter unter ⚙.">Ich habe keine Klasse</button>`;
   box.appendChild(h);
@@ -63,7 +71,8 @@ function abschnitt(){
     zweimal($("#mk-weg"),()=>{store.set("meine-klasse","-");abschnitt();hinweis();meldung(`${mk.id} gilt nicht mehr als deine Klasse. Akten und Liste bleiben erhalten.`)},"Wirklich? Nochmal klicken");
     return}
   const gs=ordner.gruppen||[];const sj=typeof schuljahrJetzt==="function"?schuljahrJetzt():"";
-  const vorschlag=(gs.map(g=>klasseAusId(g.id)).find(Boolean))||"";
+  const lk=lebKlassen();
+  const vorschlag=lk[0]||(gs.map(g=>klasseAusId(g.id)).find(Boolean))||"";
   const quelleVor=g=>klasseAusId(g.id)&&klasseAusId(g.id)===vorschlag;
   const opt=gs.filter(g=>!istKlasse(g)).map(g=>`<option value="${esc(g.id)}"${quelleVor(g)?" selected":""}>${esc(g.id)} (${g.akten.length} Kinder)</option>`).join("");
   const schonDa=gs.filter(istKlasse);
@@ -73,6 +82,7 @@ function abschnitt(){
       <label style="flex:0 1 130px" id="mk-n-l">Anzahl Kinder<input id="mk-n" type="number" min="1" max="60" placeholder="z. B. 24"></label>
       <label style="flex:0 1 150px">Kürzel beginnen mit<input id="mk-pre" class="mono" maxlength="2" value="${esc(typeof praefixVorschlag==="function"?praefixVorschlag("K"):"K")}"></label>
     </div>
+    <p class="note">${lk.length?`Aus LEB-online (ILE PLUS): ${lk.length>1?lk.map(k=>`<button class="btn ghost small" data-mk-leb="${esc(k)}">${esc(k)}</button>`).join(" "):`dort steht bei dir die Klasse <b>${esc(lk[0])}</b>.`}`:`Tipp: Öffne einmal ILE PLUS in LEB-online. Dann schlägt der Helfer hier deine Klasse vor.`}</p>
     <p class="note" id="mk-vorschau"></p><div class="guard" id="mk-guard" role="alert" hidden></div>
     <div class="actions"><button class="btn primary" id="mk-go">Klasse anlegen</button>
       ${anders?`<button class="btn ghost" id="mk-zurueck">Zurück</button>`:`<button class="btn ghost" id="mk-keine" title="Kein Hinweis mehr auf „Heute“.">Ich habe keine Klasse</button>`}</div>
@@ -94,7 +104,10 @@ function abschnitt(){
     $("#mk-go").disabled=!ok;
     $("#mk-vorschau").textContent=ok?`Legt an: Klasse ${x.name} mit ${x.n} Akten (${x.pre}01 bis ${x.pre}${String(x.n).padStart(2,"0")})${q?`, Namen aus ${q.id}`:", Namen trägst du danach ein"}.`:"";
   };
-  sec.querySelectorAll("#mk-name,#mk-quelle,#mk-n,#mk-pre").forEach(i=>i.addEventListener("input",pruefe));pruefe();
+  sec.querySelectorAll("#mk-name,#mk-quelle,#mk-n,#mk-pre").forEach(i=>i.addEventListener("input",pruefe));
+  sec.querySelectorAll("[data-mk-leb]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.mkLeb;$("#mk-name").value=k;
+    const q=gs.find(g=>!istKlasse(g)&&klasseAusId(g.id)===k);if(q)$("#mk-quelle").value=q.id;pruefe()}));
+  pruefe();
   if($("#mk-zurueck"))$("#mk-zurueck").addEventListener("click",()=>{anders=false;abschnitt()});
   if($("#mk-keine"))$("#mk-keine").addEventListener("click",()=>{store.set(HW_WEG,true);hinweis();meldung("Gemerkt: keine eigene Klasse. Du kannst sie hier jederzeit festlegen.")});
   if($("#mk-vorh-ok"))$("#mk-vorh-ok").addEventListener("click",()=>{const id=$("#mk-vorh").value;if(!id)return;store.set("meine-klasse",id);anders=false;abschnitt();hinweis();meldung(`${id} ist jetzt deine Klasse.`)});
@@ -135,7 +148,7 @@ window.saKlassePunkte=()=>{
   if(ordner.zustand!=="an"||!(ordner.gruppen||[]).length)return [];
   const mk=meineKlasse(),keine=store.get(HW_WEG,false)||store.get("meine-klasse","")==="-";
   return [{id:"klasse",pflicht:false,ok:!!mk||keine,titel:"Eigene Klasse (Klassenleitung oder Tutor)",
-    hilfe:mk?`Deine Klasse: ${mk.id} mit ${mk.akten.length} Kindern.`:keine?"Keine eigene Klasse. Du kannst sie unten unter „Meine Klasse“ jederzeit festlegen.":"Hast du eine eigene Klasse? Dann leg sie fest, damit Fehlzeiten, Fehltage-Stopp und Konferenz über die ganze Klasse laufen.",
+    hilfe:mk?`Deine Klasse: ${mk.id} mit ${mk.akten.length} Kindern.`:!keine&&lebKlassen().length?`In LEB-online (ILE PLUS) steht bei dir ${lebKlassen().length===1?"die Klasse":"die Klassen"} ${lebKlassen().join(", ")}. Leg deine Klasse fest.`:keine?"Keine eigene Klasse. Du kannst sie unten unter „Meine Klasse“ jederzeit festlegen.":"Hast du eine eigene Klasse? Dann leg sie fest, damit Fehlzeiten, Fehltage-Stopp und Konferenz über die ganze Klasse laufen.",
     knopf:mk||keine?null:["Klasse festlegen",einstellungOeffnen]}];
 };
 const einrNeu=()=>{try{if(typeof renderEinrichtung==="function")renderEinrichtung()}catch(e){console.warn("Meine Klasse:",e)}};
