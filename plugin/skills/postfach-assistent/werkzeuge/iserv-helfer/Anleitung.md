@@ -33,24 +33,24 @@ Chrome zeigt beim Start manchmal den Hinweis „Erweiterungen im Entwicklermodus
 ## Benutzen
 
 **Mail beantworten**
-1. Mail in IServ öffnen, unten rechts auf **„✉ An Claude“** klicken.
+1. Mail in IServ öffnen, unten rechts auf **„✉ An die KI“** klicken.
 2. Prüfen: Oben stehen Stellen, die nach Namen aussehen, aber nicht in der Liste sind (Haken = wird ersetzt). Unten der Text, wie er an Claude geht. Du kannst darin noch ändern.
-3. **„Kopieren und Claude öffnen“**, in Claude auf Senden.
+3. **„Kopieren und KI öffnen“**, dort auf Senden.
 4. Claudes Entwurf kopieren. In IServ auf „Antworten“, ins Textfeld klicken, dann im Helfer auf **„Antwort einsetzen“**: Entwurf einfügen → **„Namen einsetzen“** → **„Ins Antwortfeld einsetzen“**. Lesen, abschicken.
 
-**Mehrere Mails auf einmal:** In der Liste die Kästchen der gewünschten Mails anhaken (bis 15), dann „✉ An Claude“. Der Helfer öffnet sie nacheinander kurz, sammelt die Texte und springt zurück. Die Mails gelten danach in IServ als gelesen.
+**Mehrere Mails auf einmal:** In der Liste die Kästchen der gewünschten Mails anhaken (bis 15), dann „✉ An die KI“. Der Helfer öffnet sie nacheinander kurz, sammelt die Texte und springt zurück. Die Mails gelten danach in IServ als gelesen.
 
-**Aufgaben und Termine in den Wochenplaner:** Eine Mail öffnen oder mehrere anhaken, „✉ An Claude“, als Auftrag **„Aufgaben & Termine → Wochenplaner“** wählen. Claude zeigt dir die gefundenen Termine und Aufgaben und trägt sie nach deinem OK in `planung/aufgaben.md` ein. Termine bekommst du als Kalenderdatei.
+**Aufgaben und Termine in den Wochenplaner:** Eine Mail öffnen oder mehrere anhaken, „✉ An die KI“, als Auftrag **„Aufgaben & Termine → Wochenplaner“** wählen. Claude zeigt dir die gefundenen Termine und Aufgaben und trägt sie nach deinem OK in `planung/aufgaben.md` ein. Termine bekommst du als Kalenderdatei.
 
-**Kalender übernehmen:** In IServ den Kalender öffnen, am besten in der **Listen- oder Wochenansicht** mit dem gewünschten Zeitraum, dann „✉ An Claude“. „Kalender → Wochenplaner“ ist vorgewählt. Claude übernimmt nur die Termine, die dich betreffen, fragt bei unklaren nach und leitet Vorbereitungsaufgaben ab (z. B. Noten eintragen vor der Zeugniskonferenz).
+**Kalender übernehmen:** In IServ den Kalender öffnen, am besten in der **Listen- oder Wochenansicht** mit dem gewünschten Zeitraum, dann „✉ An die KI“. „Kalender → Wochenplaner“ ist vorgewählt. Claude übernimmt nur die Termine, die dich betreffen, fragt bei unklaren nach und leitet Vorbereitungsaufgaben ab (z. B. Noten eintragen vor der Zeugniskonferenz).
 
-**Postfach durchgehen:** In der Postfach-Liste auf „✉ An Claude“ klicken, „Postfach-Übersicht sortieren“ ist dann vorgewählt. Claude sortiert nach Dringlichkeit und sagt, was zu tun ist.
+**Postfach durchgehen:** In der Postfach-Liste auf „✉ An die KI“ klicken, „Postfach-Übersicht sortieren“ ist dann vorgewählt. Claude sortiert nach Dringlichkeit und sagt, was zu tun ist.
 
-**Messenger:** Chat öffnen, „✉ An Claude“, „Messenger-Verlauf beantworten“.
+**Messenger:** Chat öffnen, „✉ An die KI“, „Messenger-Verlauf beantworten“.
 
-**Nur einen Teil schicken:** Text markieren, dann „✉ An Claude“. Dann geht nur die Markierung.
+**Nur einen Teil schicken:** Text markieren, dann „✉ An die KI“. Dann geht nur die Markierung.
 
-**Andere Seiten (Outlook im Browser, Moodle, WebUntis-Nachrichten …):** Text markieren, Rechtsklick → **„Markierten Text pseudonymisiert an Claude“**, oder Rechtsklick auf das Symbol der Erweiterung › „Helfer-Fenster auf dieser Seite öffnen“.
+**Andere Seiten (Outlook im Browser, Moodle, WebUntis-Nachrichten …):** Text markieren, Rechtsklick → **„Markierten Text pseudonymisiert an die KI“**, oder Rechtsklick auf das Symbol der Erweiterung › „Helfer-Fenster auf dieser Seite öffnen“.
 
 ## Schülerdaten-Ordner für die Startseite (ab 0.4)
 
@@ -127,7 +127,7 @@ Vorstufe für „Claude schlägt Bemerkungen zum Arbeits- und Sozialverhalten vo
 
 ## Konferenz-Mappe aus LEB-online (ab 0.41)
 Für Zeugnis- und Pädagogische Konferenzen als Klassenleitung: In der Lerngruppe den Reiter **Konferenz** öffnen und einmal einschalten (anfangs aus). In LEB-online druckst du unter **Klassenbewertungen › Berichte** selbst die PDFs **„Lernstandskontrolle“** (Leistungsart beide, Schüler „Alle Schüler“) und **„Niveaustufen“** und ziehst sie in die Mappe. Der Helfer ruft LEB-online dafür nicht auf, liest die PDFs nur in diesem Fenster und ersetzt die Namen über die Kürzelliste der Lerngruppe.
-Angezeigt werden je Kind: Kurse E/G in Deutsch, Mathe, Englisch, NaWi (aktuell → nächstes Halbjahr), der Schnitt jedes Fachs aus den Einzelnoten (mündlich/fachspezifisch 60 %, schriftlich 40 %; änderbar in meine-einstellungen.js unter `konferenz: { muendlich: 60 }`), die ganzen Fehltage aus der Fehlzeiten-Ampel und eine Abschlussprognose nach AVO-Sek I mit Begründung (Regeln des Abschluss-Checks, ohne mündliches Prüfungsfach). Gespeichert wird nur mit Kürzeln unter `ausgaben/konferenz/`. „Tischvorlage mit Claude“ gibt die Tabelle an den Skill zeugnis-vorbereiten. Namen, die nicht zugeordnet werden konnten, stehen nur im Fenster. Einen unbekannten LEB-Bericht zeigt die Mappe als Aufbau ohne Namen zum Kopieren, damit er eingebaut werden kann.
+Angezeigt werden je Kind: Kurse E/G in Deutsch, Mathe, Englisch, NaWi (aktuell → nächstes Halbjahr), der Schnitt jedes Fachs aus den Einzelnoten (mündlich/fachspezifisch 60 %, schriftlich 40 %; änderbar in meine-einstellungen.js unter `konferenz: { muendlich: 60 }`), die ganzen Fehltage aus der Fehlzeiten-Ampel und eine Abschlussprognose nach AVO-Sek I mit Begründung (Regeln des Abschluss-Checks, ohne mündliches Prüfungsfach). Gespeichert wird nur mit Kürzeln unter `ausgaben/konferenz/`. „Tischvorlage mit KI“ gibt die Tabelle an den Skill zeugnis-vorbereiten. Namen, die nicht zugeordnet werden konnten, stehen nur im Fenster. Einen unbekannten LEB-Bericht zeigt die Mappe als Aufbau ohne Namen zum Kopieren, damit er eingebaut werden kann.
 Ab 0.43: **AV/SV, Fehltage und Abschluss aus LEB-online:** Öffne in LEB-online Klassenbewertungen › Klasse › Schüler › Bewerten nacheinander für jedes Kind (gern mit „AV / SV einblenden“). Solange die Mappe eingeschaltet ist, merkt sich der Helfer dabei Fehltage, die AV/SV-Stufen der Fachlehrkräfte und der Klassenbewertung sowie errechneten und erwarteten Abschluss (unten links erscheint ein kleiner Hinweis). Er klickt und ändert nichts. Beim nächsten Öffnen der Mappe werden die Formulare über die Kürzelliste zugeordnet; Namen bleiben im Browser. Ohne LEB-Fehltage zeigt die Mappe ganze Tage, Fehlstunden und Verspätungen aus der Fehlzeiten-Ampel (Zeiger auf die Zelle erklärt die Zahlen). **Fehltage eintragen:** Hast du die Mappe einmal geöffnet, bietet der Hinweis unten links im Bewertungsformular die ganzen Fehltage aus WebUntis an („Eintragen“ füllt Fehltage und unentschuldigte Fehltage aus). Prüfen und speichern tust du in LEB-online selbst.
 **Kurse von Hand:** Fehlt ein Kurs in den LEB-Niveaustufen, wählst du ihn in der Tabelle (E/G); er kommt in die Akte des Kindes (Bereich Lernstand, „Kurs Deutsch: G-Kurs“). Die Mappe liest Kurse auch aus der Akte und aus deinen eigenen Kurs-Lerngruppen (z. B. ein Kind in 10-ma-e mit „kurs: E-Kurs“, über „Kürzel verknüpfen“). Kurse aus LEB lassen sich mit einem Klick in die Akten übernehmen.
 **Export mit Namen:** „Mit Namen exportieren“ speichert die Tabelle als Excel-Datei (CSV) mit Vor- und Nachnamen nur auf diesem Rechner (Download-Ordner). Diese Datei nicht an Claude geben.

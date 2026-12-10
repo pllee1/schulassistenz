@@ -49,7 +49,7 @@
     const zu = store.get("is-zu", false);
     const uhr = stand ? new Date(stand.stand).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
     let h = `<div class="nx-kopf"><h3 id="is-h" class="klapp-t" role="button" tabindex="0" aria-expanded="${!zu}">IServ</h3><span class="note">${laeuft ? "lädt …" : uhr ? "Stand " + uhr : ""}</span><span class="sp"></span>
-      <button class="linkbtn" id="is-namen" aria-pressed="${namenAn()}" title="Zeigt Namen statt Kürzel, nur hier im Browser. Claude bekommt weiterhin nur Kürzel.">${namenAn() ? "Namen ausblenden" : "Namen zeigen"}</button><button class="linkbtn" id="is-neu"${laeuft ? " disabled" : ""}>Aktualisieren</button><button class="linkbtn" id="is-auf">Posteingang öffnen</button><button class="linkbtn" id="is-wahl">Bereiche wählen</button></div>`;
+      <button class="linkbtn" id="is-namen" aria-pressed="${namenAn()}" title="Zeigt Namen statt Kürzel, nur hier im Browser. Die KI bekommt weiterhin nur Kürzel.">${namenAn() ? "Namen ausblenden" : "Namen zeigen"}</button><button class="linkbtn" id="is-neu"${laeuft ? " disabled" : ""}>Aktualisieren</button><button class="linkbtn" id="is-auf">Posteingang öffnen</button><button class="linkbtn" id="is-wahl">Bereiche wählen</button></div>`;
     sec.classList.toggle("zu", !!zu);
     if (!zu) {
       if (lage === "abgemeldet") h += `<p class="note wu-hinweis">Du bist in diesem Browser nicht bei IServ angemeldet. <button class="btn primary small" id="is-login">IServ öffnen und anmelden</button></p>`;

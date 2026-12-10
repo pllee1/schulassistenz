@@ -109,6 +109,7 @@ input.mono{font-family:var(--f-mono)}
 textarea.prompt-edit{display:block;width:100%;box-sizing:border-box;max-height:420px;min-height:90px;resize:vertical;color:var(--ink);border:1px solid var(--line);line-height:1.45}
 textarea.prompt-edit:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .p-hinweis{margin:-4px 0 0}
+.p-plugin{margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:4px;color:var(--ink);overflow-wrap:anywhere}
 .p-anh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .p-anh-knopf{cursor:pointer}
 .p-anh-zone{font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:5px 10px}
@@ -124,7 +125,7 @@ textarea.prompt-edit:focus{outline:2px solid var(--accent);outline-offset:1px;bo
 .kids{display:flex;flex-wrap:wrap;gap:6px}
 .kid .nm{font-family:var(--f-body,inherit);font-weight:400}
 .p-kopf{display:flex;align-items:center;gap:8px}.p-kopf .sp{flex:1}.p-kopf h4{margin:0}
-.kid{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer}
+.kid{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer;min-height:26px}
 .kid[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .kid .o{color:var(--warn);margin-left:4px}
 footer{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
@@ -166,18 +167,19 @@ footer{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 1
 .r-zeile.aktiv{background:var(--live-soft)}
 .r-zeile .r-wer2{display:flex;gap:8px;align-items:baseline;flex:0 0 190px;min-width:0}
 .r-zeile .r-wer2 .k{font-family:var(--f-mono);font-size:13.5px;font-weight:600}
-.r-zeile .r-wer2 .n{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-zeile .r-wer2 .n{font-size:14px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 .r-zeile .r-fok{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn)}
 .r-zeile .r-knoepfe{display:flex;flex-wrap:wrap;gap:4px}
 .r-zeile .sym{min-width:38px;height:32px;font-size:13.5px}.r-zeile .sym.eng{min-width:30px;font-size:12.5px}
 .r-zeile .r-heute{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 160px;align-items:center}
-.r-zeile .r-chip button{padding:3px 7px;font-size:12.5px}.r-zeile .r-chip .r-chip-x{padding:3px 6px}
+.r-zeile .r-chip button{padding:3px 7px;font-size:12.5px}.r-zeile .r-chip .r-chip-x{padding:3px 6px;min-width:26px;min-height:26px}
+.r-chip small{font-size:12px}
 .r-zeile .r-leer{color:var(--muted);font-size:12px}
 .r-zeile .r-notizzeile{display:flex;gap:6px;flex:1 1 100%;padding-left:0}
 .r-zeile .r-notiz2{flex:1;font:inherit;font-size:13.5px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}
 .r-zeile .r-ok{min-width:40px}
 .r-regler{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;border:1px solid var(--line);border-radius:8px;background:var(--accent-soft)}
-.r-regler input[type=range]{-webkit-appearance:none;appearance:none;width:180px;height:22px;margin:0;padding:0;background:transparent;cursor:pointer}
+.r-regler input[type=range]{-webkit-appearance:none;appearance:none;width:180px;height:24px;margin:0;padding:0;background:transparent;cursor:pointer}
 .r-regler input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--accent)}
 .r-regler input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--accent)}
 .r-regler input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;margin-top:-7px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.25)}
@@ -200,6 +202,7 @@ footer{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 1
 .r-noteform .nf-wert{width:130px}.r-noteform .nf-thema{width:190px;min-width:0}
 .r-noteleiste{padding:6px 0}.r-zeile .r-noteform{flex:1 1 100%}
 .r-regler.bewegt{background:var(--warn-soft);border-color:var(--warn)}
+.r-regler.r-nurfeld{padding:2px 6px 2px 4px}.r-regler.r-nurfeld .r-rg-z{flex:0 0 72px;width:72px;min-height:28px;font-size:14px}.r-regler.r-nurfeld .r-rg-z:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .r-zeile .r-anw{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .r-anw-b{font:inherit;font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .r-anw-b:hover{border-color:var(--accent)}
@@ -275,7 +278,9 @@ button.n-e{cursor:pointer;color:var(--ink)}button.n-e:hover{border-color:var(--a
 .nx-gr{font:inherit;font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:2px 7px;cursor:pointer}
 .nx-gr.offen{border-color:var(--warn);color:var(--warn)}
 .nx-gr:hover{color:var(--ink);border-color:var(--ink)}
-.nx-mini{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:0 4px;border-radius:4px}
+.nx-mini{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:3px 6px;min-height:24px;min-width:24px;box-sizing:border-box;text-align:center;border-radius:4px}
+.nx-mini:focus-visible{outline:2px solid var(--accent)}
+#nx-alle{padding:3px 0;min-height:24px;box-sizing:border-box}
 .nx-mini:hover,.nx-mini:focus-visible{color:var(--ink);outline:1px solid var(--line)}
 .nx-mehr{margin-top:6px;display:inline-block}
 .woche-kopf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
@@ -527,6 +532,44 @@ button.is-auf:hover .wu-neben{color:var(--ink)}button.is-auf:focus-visible{outli
 /* Fenster mittig */
 .dialog{position:fixed;inset:0;z-index:50;background:rgba(10,9,8,.62);display:grid;place-items:start center;padding:6vh 16px 16px;overflow:auto}
 .dialog-box{width:min(880px,100%)}
+/* ILE PLUS vormerken (ab 0.56) */
+:root{--ile:#c9a6e8;--ile-soft:#2e2538}
+.r-chip .r-chip-ile{white-space:nowrap;flex-shrink:0;border-left:1px solid var(--line);color:var(--muted);font-family:var(--f-body);font-size:12px;min-height:24px;box-sizing:border-box;display:inline-flex;align-items:center}
+.r-chip .r-chip-ile:hover{color:var(--ile)}
+.r-chip .r-chip-ile.an{background:var(--ile-soft);color:var(--ile);font-weight:600}
+.r-chip:has(.r-chip-ile.an){border-color:var(--ile)}
+.r-chip button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sym.r-ile-b{color:var(--ile);border-color:rgba(201,166,232,.45)}
+.r-tab td.r-ile select{max-width:190px;font-size:13px;padding:3px 4px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;min-height:26px}
+.r-tab td.r-ile select.an{border-color:var(--ile);color:var(--ile);background:var(--ile-soft)}
+.ile-zeile strong{color:var(--ile)}
+.r-legende{margin:4px 0 8px;font-size:12.5px;overflow-wrap:anywhere}.r-legende b{color:var(--ink)}.r-legende b.ile-f{color:var(--ile)}
+.ile-claude{margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.ile-claude details{flex:1;min-width:260px}.ile-claude summary{cursor:pointer;color:var(--accent);font-size:13.5px}
+.ile-claude textarea{display:block;width:100%;box-sizing:border-box;min-height:80px;margin:6px 0;font:13px var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+.r-tab small.ile-txt{display:block;margin-top:4px;color:var(--ile);font-size:12px;overflow-wrap:anywhere}
+.ile-vs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}.ile-vs small{flex-basis:100%;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.ile-vs .ile-vs-b{border:1px dashed var(--ile);color:var(--ile);min-height:24px}.ile-vs .ile-vs-x{min-height:24px;min-width:24px}
+.ile-hilfe{margin:8px 0;font-size:13.5px}.ile-hilfe summary{cursor:pointer;color:var(--accent)}
+.ile-hilfe dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 12px;margin:8px 0}.ile-hilfe dt{font-weight:600;color:var(--ile)}.ile-hilfe dd{margin:0;overflow-wrap:anywhere}
+.ile-dlg-hg{position:fixed;inset:0;z-index:60;background:rgba(10,9,8,.62);display:grid;place-items:start center;padding:5vh 12px 12px;overflow:auto}
+.ile-dlg{width:min(720px,100%);box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--ile);border-radius:10px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.ile-dlg h3{font:600 14.5px var(--f-display);margin:14px 0 6px}
+.ile-raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;margin:8px 0}
+.ile-raster label,.ile-text{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.ile-raster select,.ile-raster input,.ile-text textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 6px;min-height:30px;box-sizing:border-box;width:100%}
+.ile-dlg label.c{display:flex;gap:6px;align-items:center;margin:8px 0;font-size:13.5px}
+.ile-text textarea{min-height:90px;resize:vertical;overflow-wrap:anywhere}
+.ile-info{font-size:13px;color:var(--ink);background:var(--ile-soft);border-left:3px solid var(--ile);padding:6px 10px;border-radius:4px;margin:4px 0 10px;overflow-wrap:anywhere}
+.ile-i{color:var(--ile);cursor:help}
+.ile-merk{list-style:none;padding:0;margin:0;display:grid;gap:6px}.ile-merk li{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13.5px;overflow-wrap:anywhere}
+.ile-tag{display:inline-block;background:var(--ile-soft);color:var(--ile);border-radius:4px;padding:1px 6px;font-size:12.5px;font-weight:600}
+.ile-ok{color:var(--ok);font-size:12.5px}
+.kid .ile-b{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;background:var(--ile-soft);color:var(--ile);font-size:12px;font-weight:600}
+.ile-kind{border-left:3px solid var(--ile);padding:4px 8px;overflow-wrap:anywhere}.ile-kind .btn{margin-left:4px}
+.ile-merk-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ile-merk-kopf h3{margin-right:auto}
+.ile-dlg .toast.warn{color:var(--warn)}
+@media print{.ile-dlg-hg{display:none}}
+
 .dialog-box .panel{box-shadow:0 18px 50px rgba(0,0,0,.5)}
 /* Namen per Doppelklick */
 [data-nm-k]{cursor:text}
@@ -574,7 +617,7 @@ html{scroll-padding-top:90px}
       <a href="#werkzeuge" data-v="werkzeuge" title="Werkzeuge (Alt+3)">Werkzeuge</a>
     </nav>
     <div class="search">
-      <input id="q" type="search" placeholder="Suchen oder Auftrag an Claude …" aria-label="Werkzeug, Lerngruppe oder Kürzel suchen" autocomplete="off">
+      <input id="q" type="search" placeholder="Suchen oder Auftrag an die KI …" aria-label="Werkzeug, Lerngruppe oder Kürzel suchen" autocomplete="off">
       <kbd class="such-taste" aria-hidden="true">/</kbd>
     </div>
     <a class="rad" id="nav-einst" href="#einstellungen" data-v="einstellungen" aria-label="Einrichtung und Daten" title="Einrichtung und Daten (Alt+0)">⚙<span class="punkt" id="rad-punkt" hidden></span></a>
@@ -641,7 +684,7 @@ html{scroll-padding-top:90px}
 
   <!-- Werkzeuge -->
   <section class="ansicht" id="v-werkzeuge" data-v="werkzeuge" hidden aria-labelledby="all-h">
-    <div class="wz-kopf"><h2 id="all-h">Werkzeuge</h2><p class="note" id="wz-hinweis">Alles auf einer Seite, nach Tätigkeit sortiert. ★ setzt ein Werkzeug in den Schnellstart. „PC“ heißt: läuft auf diesem Rechner, ohne Claude.</p></div>
+    <div class="wz-kopf"><h2 id="all-h">Werkzeuge</h2><p class="note" id="wz-hinweis">Alles auf einer Seite, nach Tätigkeit sortiert. ★ setzt ein Werkzeug in den Schnellstart. „PC“ heißt: läuft auf diesem Rechner, ohne KI.</p></div>
     <div class="tiles" id="area"></div>
   </section>
 
@@ -652,14 +695,15 @@ html{scroll-padding-top:90px}
     <div class="einst-grid">
       <section class="karte"><h3>Schülerdaten</h3><p class="note" id="einst-daten-note"></p><div class="actions" id="einst-daten"></div></section>
       <section class="karte"><h3>Kalender und Stundenplan</h3><p class="note">Stundenplan-Link aus WebUntis, weitere Kalender (IServ, Schulkalender) und ihre Filter.</p><div class="actions" id="einst-kal"></div></section>
-      <section class="karte" id="wu-einst"><h3>WebUntis direkt lesen</h3><p class="note">Der Helfer liest über deine Anmeldung im Browser und zeigt das Ergebnis auf „Heute“. Anfangs ist alles aus. Er liest nur, außer du schaltest unten „In WebUntis eintragen“ ein. Namen von Schüler:innen und Lehrkräften übernimmt er nicht, und nichts davon geht an Claude.</p><div id="wu-schalter"></div></section>
-      <section class="karte" id="is-einst"><h3>IServ direkt lesen</h3><p class="note">Der Helfer liest über deine Anmeldung im Browser und zeigt das Ergebnis auf „Heute“. Nur lesend, anfangs ist alles aus. Du siehst Kürzel, Namen nur, wenn du im Kasten „Namen zeigen“ einschaltest. Nichts davon geht an Claude.</p><div id="is-schalter"></div></section>
+      <section class="karte" id="wu-einst"><h3>WebUntis direkt lesen</h3><p class="note">Der Helfer liest über deine Anmeldung im Browser und zeigt das Ergebnis auf „Heute“. Anfangs ist alles aus. Er liest nur, außer du schaltest unten „In WebUntis eintragen“ ein. Namen von Schüler:innen und Lehrkräften übernimmt er nicht, und nichts davon geht an die KI.</p><div id="wu-schalter"></div></section>
+      <section class="karte" id="is-einst"><h3>IServ direkt lesen</h3><p class="note">Der Helfer liest über deine Anmeldung im Browser und zeigt das Ergebnis auf „Heute“. Nur lesend, anfangs ist alles aus. Du siehst Kürzel, Namen nur, wenn du im Kasten „Namen zeigen“ einschaltest. Nichts davon geht an die KI.</p><div id="is-schalter"></div></section>
+      <section class="karte" id="ile-einst"></section>
       <section class="karte"><h3>Bedienung</h3><p class="note"><kbd>/</kbd> Suche · <kbd>Esc</kbd> Fenster schließen · <kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Heute, Lerngruppen, Werkzeuge · <kbd>Alt</kbd>+<kbd>0</kbd> diese Seite. Namen: Doppelklick auf einen Namen ändert ihn in der Kürzelliste.</p><div class="actions" id="einst-bed"></div></section>
     </div>
     <h3 style="margin-top:6px">Dateien und Ordner</h3>
     <div class="tiles" id="einst-dateien"></div>
     <footer>
-      <span id="namen-ort">Claude bekommt nur Kürzel. Namen stehen nur in deiner Kürzelliste auf diesem Rechner.</span>
+      <span id="namen-ort">Die KI bekommt nur Kürzel. Namen stehen nur in deiner Kürzelliste auf diesem Rechner.</span>
       <span><button class="linkbtn" id="einr-pruefen">Einrichtung prüfen</button> · <span id="version"></span></span>
     </footer>
   </section>

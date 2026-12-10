@@ -17,14 +17,14 @@
   const MODI = [["mail", "Eine Mail beantworten"], ["mehrere", "Mehrere Mails zusammenfassen & beantworten"], ["uebersicht", "Postfach sortieren: Was ist dringend?"], ["aufgaben", "Termine & Aufgaben aus Mails → Wochenplaner"], ["kalender", "IServ-Kalender → Wochenplaner"], ["stundenplan", "Stundenplan → Wochenplaner"], ["chat", "Messenger-Verlauf beantworten"], ["frei", "Nur pseudonymisieren, eigener Auftrag"]];
   // [vorher du, Claude macht, danach du]
   const HILFE = {
-    mail: ["Eine Mail in IServ öffnen.", "Fasst sie in einem Satz zusammen, sagt, was von dir erwartet wird und bis wann, und schreibt einen Antwortentwurf.", "Entwurf in Claude kopieren → hier „Antwort einsetzen“ → in IServ lesen und selbst abschicken."],
+    mail: ["Eine Mail in IServ öffnen.", "Fasst sie in einem Satz zusammen, sagt, was von dir erwartet wird und bis wann, und schreibt einen Antwortentwurf.", "Entwurf in der KI kopieren → hier „Antwort einsetzen“ → in IServ lesen und selbst abschicken."],
     mehrere: ["In der Liste 2–15 Mails mit Strg+Klick auswählen.", "Fasst jede Mail kurz zusammen, sortiert nach Dringlichkeit und schreibt Antwortentwürfe, wo nötig.", "Je Antwort: Mail in IServ öffnen, „Antworten“, Entwurf über „Antwort einsetzen“ einfügen, selbst abschicken."],
     uebersicht: ["Posteingang öffnen, keine Mail auswählen.", "Liest nur die Zeilen der Liste (Absender, Betreff, Datum) und sagt dir, was dringend ist und womit du anfangen solltest. Keine Antworten.", "Die dringenden Mails öffnen und mit „Eine Mail beantworten“ weitermachen."],
-    aufgaben: ["Eine Mail öffnen oder mehrere mit Strg+Klick auswählen.", "Sucht Termine, Fristen und Aufgaben heraus und zeigt sie dir als Tabelle. Nach deinem OK trägt Claude sie in deine Aufgabenliste für den Wochenplaner ein, Termine zusätzlich als Kalenderdatei.", "In Claude die Tabelle prüfen und „ok“ schreiben. Die Kalenderdatei bei Bedarf in IServ importieren."],
-    kalender: ["IServ-Kalender in der Listen- oder Wochenansicht öffnen, gewünschten Zeitraum einstellen.", "Übernimmt nur die Termine, die dich betreffen, fragt bei unklaren nach und leitet Vorbereitungsaufgaben ab. Nach deinem OK landen sie in deiner Aufgabenliste.", "In Claude prüfen und „ok“ schreiben. Danach „Woche planen“ auf der Startseite."],
+    aufgaben: ["Eine Mail öffnen oder mehrere mit Strg+Klick auswählen.", "Sucht Termine, Fristen und Aufgaben heraus und zeigt sie dir als Tabelle. Nach deinem OK trägt die KI sie in deine Aufgabenliste für den Wochenplaner ein, Termine zusätzlich als Kalenderdatei.", "In der KI die Tabelle prüfen und „ok“ schreiben. Die Kalenderdatei bei Bedarf in IServ importieren."],
+    kalender: ["IServ-Kalender in der Listen- oder Wochenansicht öffnen, gewünschten Zeitraum einstellen.", "Übernimmt nur die Termine, die dich betreffen, fragt bei unklaren nach und leitet Vorbereitungsaufgaben ab. Nach deinem OK landen sie in deiner Aufgabenliste.", "In der KI prüfen und „ok“ schreiben. Danach „Woche planen“ auf der Startseite."],
     chat: ["Den Chat im IServ-Messenger öffnen.", "Fasst zusammen, was offen ist, und schreibt eine kurze Antwort.", "Entwurf über „Antwort einsetzen“ ins Eingabefeld des Messengers, selbst senden."],
-    stundenplan: ["Normalerweise nicht nötig: Die Startseite holt deinen Stundenplan automatisch aus WebUntis. Nur als Notlösung: WebUntis-Wochenansicht öffnen und auf das Symbol des Helfers klicken.", "Liest deine Stunden, Aufsichten und Vertretungen heraus und zeigt sie dir als Tabelle. Nach deinem OK speichert Claude den Plan für den Wochenplaner.", "In Claude prüfen und „ok“ schreiben. Danach „Woche planen“ auf der Startseite."],
-    frei: ["Text markieren (oder ganze Seite nehmen).", "Nichts Bestimmtes: Der Text wird nur pseudonymisiert. Deinen Auftrag schreibst du selbst oben in das Textfeld.", "In Claude weiterarbeiten. Namen bei Bedarf über „Antwort einsetzen“ zurückholen."]
+    stundenplan: ["Normalerweise nicht nötig: Die Startseite holt deinen Stundenplan automatisch aus WebUntis. Nur als Notlösung: WebUntis-Wochenansicht öffnen und auf das Symbol des Helfers klicken.", "Liest deine Stunden, Aufsichten und Vertretungen heraus und zeigt sie dir als Tabelle. Nach deinem OK speichert die KI den Plan für den Wochenplaner.", "In der KI prüfen und „ok“ schreiben. Danach „Woche planen“ auf der Startseite."],
+    frei: ["Text markieren (oder ganze Seite nehmen).", "Nichts Bestimmtes: Der Text wird nur pseudonymisiert. Deinen Auftrag schreibst du selbst oben in das Textfeld.", "In der KI weiterarbeiten. Namen bei Bedarf über „Antwort einsetzen“ zurückholen."]
   };
 
   function modusRaten() {
@@ -217,6 +217,9 @@
     .fab:hover{background:#a6c3ee}
     .panel{color-scheme:dark;position:fixed;right:18px;bottom:70px;z-index:2147483647;width:min(460px,calc(100vw - 36px));max-height:calc(100vh - 100px);overflow:auto;background:#191816;color:#efe8da;border:1px solid #38342f;border-top:4px solid #e9786a;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:14px 16px;font-size:14px;display:none}
     .panel.offen{display:block}
+    /* geöffnet: angedockt neben der Seite (sa-dock.js), verdeckt keine Felder */
+    :host(.gedockt) .panel{position:static;width:auto;max-height:none;border:0;border-top:4px solid #e9786a;border-radius:0;box-shadow:none}
+    :host(.gedockt) .fab{display:none}
     h2{font-family:"SA Lora",Georgia,serif;font-size:17px;font-weight:700;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid #38342f;display:flex;gap:10px;justify-content:space-between;align-items:center}
     h2 .t{font-family:inherit;display:flex;align-items:center;gap:10px} h2 img{width:24px;height:24px;border-radius:6px}
     .x{background:none;border:0;font-size:20px;cursor:pointer;color:#aaa196}
@@ -240,28 +243,28 @@
     a{color:#8fb3e8}
     .ver{display:none}
     .hilfe{background:#22201d;border-left:3px solid #e9786a;border-radius:4px 8px 8px 4px;padding:8px 10px;margin-top:6px;font-size:12px;line-height:1.45}
-    .hilfe div{margin:2px 0} .hilfe b{color:#8fb3e8;display:inline-block;min-width:92px}
+    .hilfe div{margin:2px 0} .hilfe b{color:#8fb3e8;display:inline-block;min-width:92px} .hilfe .plugin{margin-top:6px;color:#f0d9a8} .hilfe .plugin b{color:#f0c674;min-width:0}
   </style>
-  <button class="fab" title="Schulassistenz-Helfer"><img src="${chrome.runtime.getURL("icon48.png")}" alt="">An Claude</button>
+  <button class="fab" title="Schulassistenz-Helfer"><img src="${chrome.runtime.getURL("icon48.png")}" alt="">An die KI</button>
   <div class="panel" role="dialog" aria-label="Schulassistenz-Helfer">
     <h2><span class="t"><img src="${chrome.runtime.getURL("icon48.png")}" alt="">Schulassistenz-Helfer</span> <button class="x" title="Schließen">×</button></h2>
-    <div class="tabs"><button data-t="hin" class="an">An Claude</button><button data-t="rueck">Antwort einsetzen</button></div>
+    <div class="tabs"><button data-t="hin" class="an">An die KI</button><button data-t="rueck">Antwort einsetzen</button></div>
     <div data-s="hin">
       <div class="keineListe warn" style="display:none">Noch keine Kürzelliste geladen. Ohne Liste werden nur Mailadressen und Verdachtsstellen ersetzt. <a href="#" class="zuEinst">Kürzelliste laden</a></div>
-      <label>Was soll Claude tun?</label><select class="modus"></select>
+      <label>Was soll die KI tun?</label><select class="modus"></select>
       <div class="hilfe"></div>
       <div class="info quelleInfo"></div>
       <label>Bitte prüfen: Stellen, die nach Namen oder Personendaten aussehen (Haken = wird ersetzt)</label>
       <div class="verdacht"></div>
-      <label>So geht es an Claude (du kannst hier noch ändern)</label>
+      <label>So geht es an die KI (du kannst hier noch ändern)</label>
       <textarea class="aus"></textarea>
-      <div class="zeile"><button class="b senden">Kopieren und Claude öffnen</button><button class="b b2 kopieren">Nur kopieren</button><button class="b b2 neu">Neu holen</button></div>
+      <div class="zeile"><button class="b senden">Kopieren und KI öffnen</button><button class="b b2 kopieren">Nur kopieren</button><button class="b b2 neu">Neu holen</button></div>
       <div class="zeile"><button class="b b2 person" title="Im Textfeld oben einen Namen markieren, dann klicken">Markierten Namen überall ersetzen</button></div>
       <div class="meld"></div>
-      <div class="info" style="margin-top:10px">Holt er den falschen Text? <a href="#" class="aufbau">Seitenaufbau kopieren (ohne Inhalte)</a> und Claude schicken.</div>
+      <div class="info" style="margin-top:10px">Holt er den falschen Text? <a href="#" class="aufbau">Seitenaufbau kopieren (ohne Inhalte)</a> und der KI schicken.</div>
     </div>
     <div data-s="rueck" style="display:none">
-      <label>1. Claudes Entwurf hier einfügen (mit Kürzeln)</label>
+      <label>1. Entwurf der KI hier einfügen (mit Kürzeln)</label>
       <textarea class="rein" placeholder="Strg+V"></textarea>
       <div class="zeile"><button class="b einsetzen">Namen einsetzen</button></div>
       <label>2. Ergebnis mit echten Namen (bleibt auf diesem Rechner)</label>
@@ -274,6 +277,13 @@
   (document.body || document.documentElement).appendChild(host);
   const $ = s => root.querySelector(s);
   const fab = $(".fab"), panel = $(".panel");
+  // Panel offen → Host in den Andock-Platz, zu → zurück in die Seite (nur der kleine Knopf unten rechts bleibt)
+  new MutationObserver(() => {
+    const offen = panel.classList.contains("offen");
+    if (!window.saDock) return;
+    if (offen && !host.classList.contains("gedockt")) { host.classList.add("gedockt"); window.saDock.einhaengen(host); }
+    else if (!offen && host.classList.contains("gedockt")) { host.classList.remove("gedockt"); host.style.cssText = ""; (document.body || document.documentElement).appendChild(host); window.saDock.anpassen(); }
+  }).observe(panel, { attributes: true, attributeFilter: ["class"] });
   if (!istIServ) fab.style.display = "none";
 
   let liste = [], ziel = "web", basis = null, auto = new Map();
@@ -301,7 +311,9 @@
   function hilfeZeigen() {
     const h = HILFE[$(".modus").value]; const box = $(".hilfe"); box.innerHTML = "";
     if (!h) return;
-    [["1. Vorher du:", h[0]], ["2. Claude:", h[1]], ["3. Danach du:", h[2]]].forEach(([k, v]) => { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = k; d.append(b, " " + v); box.appendChild(d); });
+    [["1. Vorher du:", h[0]], ["2. KI:", h[1]], ["3. Danach du:", h[2]]].forEach(([k, v]) => { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = k; d.append(b, " " + v); box.appendChild(d); });
+    // Schreibt die KI in Aufgabenliste/Wochenplaner, braucht sie das Plugin
+    if (["aufgaben", "kalender", "stundenplan"].includes($(".modus").value)) { const d = document.createElement("div"); d.className = "plugin"; const b = document.createElement("b"); b.textContent = "ⓘ Braucht das Plugin:"; d.append(b, " Das Eintragen in deine Aufgabenliste klappt nur in einer KI, in der das Plugin „schulassistenz“ installiert ist. Nicht jede KI kann Plugins."); box.appendChild(d); }
   }
   function ausgabeBauen() {
     hilfeZeigen();
@@ -357,17 +369,17 @@
   }
   $(".kopieren").onclick = async () => {
     const t = $(".aus").value; if (namenRest(t)) { $(".meld").innerHTML = `<div class="warn">Im Text steht noch ein Name aus deiner Kürzelliste. Bitte „Neu holen“ oder den Namen entfernen.</div>`; return; }
-    await kopieren(t); $(".meld").innerHTML = `<div class="ok">Kopiert. In Claude mit Strg+V einfügen.</div>`;
+    await kopieren(t); $(".meld").innerHTML = `<div class="ok">Kopiert. In der KI mit Strg+V einfügen.</div>`;
   };
   $(".senden").onclick = async () => {
     const t = $(".aus").value; if (namenRest(t)) { $(".meld").innerHTML = `<div class="warn">Im Text steht noch ein Name aus deiner Kürzelliste. Bitte „Neu holen“ oder den Namen entfernen.</div>`; return; }
     await kopieren(t);
-    if (ziel === "kopieren") { $(".meld").innerHTML = `<div class="ok">Kopiert. Jetzt in der Claude-App mit Strg+V einfügen.</div>`; return; }
+    if (ziel === "kopieren") { $(".meld").innerHTML = `<div class="ok">Kopiert. Jetzt in der KI-App mit Strg+V einfügen.</div>`; return; }
     const url = t.length < 6000 ? "https://claude.ai/new?q=" + encodeURIComponent(t) : "https://claude.ai/new";
     chrome.runtime.sendMessage({ cmd: "tab", url });
-    $(".meld").innerHTML = `<div class="ok">${t.length < 6000 ? "Claude ist mit dem Text geöffnet. Bitte dort auf Senden klicken." : "Claude ist geöffnet. Der Text ist lang, bitte dort mit Strg+V einfügen."}</div>`;
+    $(".meld").innerHTML = `<div class="ok">${t.length < 6000 ? "Die KI ist mit dem Text geöffnet. Bitte dort auf Senden klicken." : "Die KI ist geöffnet. Der Text ist lang, bitte dort mit Strg+V einfügen."}</div>`;
   };
-  $(".aufbau").onclick = async e => { e.preventDefault(); await kopieren(aufbau()); $(".meld").innerHTML = `<div class="ok">Seitenaufbau kopiert (nur Bausteine, keine Texte oder Namen). In den Chat mit Claude einfügen.</div>`; };
+  $(".aufbau").onclick = async e => { e.preventDefault(); await kopieren(aufbau()); $(".meld").innerHTML = `<div class="ok">Seitenaufbau kopiert (nur Bausteine, keine Texte oder Namen). In den Chat mit KI einfügen.</div>`; };
   $(".zuEinst").onclick = e => { e.preventDefault(); chrome.runtime.sendMessage({ cmd: "einstellungen" }); };
 
   // ---- Rückweg

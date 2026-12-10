@@ -67,8 +67,8 @@
   function zeigen(d) {
     if (!badge) {
       const host = document.createElement("div"); const root = host.attachShadow({ mode: "closed" });
-      root.innerHTML = `<style>:host{all:initial}.b{position:fixed;left:10px;bottom:10px;z-index:2147483646;background:#191816;color:#efe8da;border:1px solid #38342f;border-left:4px solid #8fcf9f;border-radius:8px;padding:6px 10px;font:12.5px/1.4 system-ui,"Segoe UI",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:360px}</style><div class="b"></div>`;
-      badge = root.querySelector(".b"); (document.body || document.documentElement).appendChild(host);
+      root.innerHTML = `<style>:host{all:initial}.b{display:block;background:#191816;color:#efe8da;border-left:4px solid #8fcf9f;border-bottom:1px solid #38342f;padding:6px 10px;font:12.5px/1.4 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}</style><div class="b"></div>`;
+      badge = root.querySelector(".b"); if (window.saDock) { window.saDock.einhaengen(host); window.saDock.zu(host, true); /* nur eine Zeile: braucht keine Spalte */ } else (document.body || document.documentElement).appendChild(host);
     }
     const asv = d.faecher.length ? d.faecher.length + " Fächer" : (Object.keys(d.summen.av).length || Object.keys(d.summen.sv).length) ? "Zusammenfassung" : "nicht gefunden";
     badge.textContent = `Schulassistenz: für die Konferenz-Mappe gemerkt · Fehltage ${d.fehltage || "–"}${d.unent ? " (" + d.unent + " unent.)" : ""} · AV/SV der Fachlehrkräfte: ${asv}`;
