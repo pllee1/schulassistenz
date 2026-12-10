@@ -119,8 +119,10 @@ function titelJahrgaenge(titel){
   for(const m of t.matchAll(/(?<![\d.:,])\b(5|6|7|8|9|10|11|12|13)((?:\s*(?:[-–\/+,&]|und|bis)\s*(?:5|6|7|8|9|10|11|12|13)\b)+)(?![.:]\d)/gi)){
     const nums=[+m[1],...m[2].match(/\d{1,2}/g).map(Number)];
     if(nums.length===2&&/[-–]|bis/.test(m[2])&&nums[0]<nums[1])for(let n=nums[0];n<=nums[1];n++)add(n);else nums.forEach(add)}
+  if(!jg.size&&/\bLEG\b|\bLEB[- ]?konferenz/i.test(t))[5,6,7,8].forEach(add);   // Lernentwicklungsgespräche/-berichte statt Noten: Jg 5–8
   return [...jg].sort((a,b)=>a-b);
 }
+const MIND_EINE=/mind(\.|estens)?\s+(eine[rn]?)\s+note/i;   // „Eintragen mind. einer Note in NotenPlus“: Zwischenstand, kein Zeugnis-Stopp
 function meineJahrgaenge(){return new Set((ordner.gruppen||[]).map(g=>gruppeInfo(g).jg).filter(Boolean))}
 const STICHTAG_ARTEN=new Set(["notenschluss","fehlstopp","warnung","konf-zeugnis","zeugnisausgabe"]);
 
@@ -151,7 +153,8 @@ function schritt(art,t,tage){
     case "test":return tage>0?S("Angesagt. Danach Noten eintragen",""):S("Noten eintragen (Live-Beobachtung oder Notenübersicht)","notenuebersicht");
     case "konf-zeugnis":return tage>21?S("Vormerken. Ab 3 Wochen vorher Zeugnisnoten vorbereiten",""):tage>=0?S("Zeugnisnoten und Tischvorlage vorbereiten","konferenz"):S("Beschlüsse in die Akten übernehmen","dokument");
     /* Stichtage: Aufgabe richtet sich nach dem Abstand (ab 0.57). Notenübersicht › „Zeugnis nach LEB“ geht ohne KI. */
-    case "notenschluss":if(t.nurOberstufe)return tage>=0?S("Oberstufe: Noten festlegen und rechtzeitig eintragen (nicht in LEB-online)","notenuebersicht",{}):S("Vorbei. Sind alle Oberstufen-Noten eingetragen?","notenuebersicht",{});
+    case "notenschluss":if(MIND_EINE.test(t.titel||""))return tage>=0?S("Je Lerngruppe mindestens eine Note in LEB-online (Noten PLUS) eintragen","notenuebersicht",{}):S("Vorbei. Steht in jeder Lerngruppe mindestens eine Note in LEB-online?","notenuebersicht",{});
+      if(t.nurOberstufe)return tage>=0?S("Oberstufe: Noten festlegen und rechtzeitig eintragen (nicht in LEB-online)","notenuebersicht",{}):S("Vorbei. Sind alle Oberstufen-Noten eingetragen?","notenuebersicht",{});
       return tage>14?S("Notenlücken prüfen: fehlen Klausuren, Tests oder Mitarbeitsnoten?","notenuebersicht",{})
       :tage>3?S("Zeugnisnoten festlegen und in LEB-online eintragen (Notenübersicht › „Zeugnis nach LEB“)","notenuebersicht",{})
       :tage>=0?S("Letzte Tage: alle Zeugnisnoten in LEB-online eintragen und prüfen","notenuebersicht",{})
@@ -207,10 +210,11 @@ function notenschluss(sj,halbjahr,jg){
   const j=+sj,a=halbjahr?`${j}-12-01`:`${j+1}-04-15`,b=halbjahr?`${j+1}-02-15`:`${j+1}-07-31`,l=[],mitJg=[];
   [].concat(E.bewertungsstopp||[],E.notenschluss||[]).forEach(x=>{if(/^\d{4}-\d{2}-\d{2}$/.test(String(x)))l.push(String(x))});
   const ns=ARTEN.find(x=>x.id==="notenschluss").muster,fs=ARTEN.find(x=>x.id==="fehlstopp").muster;  // „Fehlzeiten bis Bewertungsstopp“ ist kein Bewertungsstopp
-  for(const k of kalListe()){if(!k.an)continue;for(const e of (k.events||[]))if(e.start&&ns.test(e.titel||"")&&!fs.test(e.titel||"")){
-    const tj=jg?titelJahrgaenge(e.titel):[];(tj.length?mitJg:l).push({d:isoTag(e.start),tj})}}
+  for(const k of kalListe()){if(!k.an)continue;for(const e of (k.events||[]))if(e.start&&ns.test(e.titel||"")&&!fs.test(e.titel||"")&&!MIND_EINE.test(e.titel||"")){
+    const tj=titelJahrgaenge(e.titel);(tj.length?mitJg:l).push({d:isoTag(e.start),tj})}}
   const rein=x=>{const d=typeof x==="string"?x:x.d;return d>=a&&d<=b};const letzt=arr=>arr.filter(rein).map(x=>typeof x==="string"?x:x.d).sort().pop()||"";
-  if(!jg)return letzt(l);
+  // Stopps für fremde Jahrgänge zählen nie (z. B. „Notenstopp Jahrgang 9“ ohne eigene Lerngruppe in Jg 9)
+  if(!jg){const mj=meineJahrgaenge();return letzt([...l,...mitJg.filter(x=>!mj.size||x.tj.some(n=>mj.has(n)))])}
   return letzt(mitJg.filter(x=>x.tj.includes(jg)))||letzt(l)||"";
 }
 function quartale(sj){
@@ -235,7 +239,7 @@ function mmAnlaesse(){
   const jetzt=schuljahrVon(isoTag(new Date()));
   // je Lerngruppe der Stichtag ihres Jahrgangs (z. B. Jg 10 „Bewertungsstopp 9-11“, Jg 13 „Notenstopp 12/13“)
   [jetzt,jetzt-1].forEach(sj=>[true,false].forEach(h=>{const je={};
-    for(const g of (ordner.gruppen||[])){const ns=notenschluss(sj,h,gruppeInfo(g).jg)||notenschluss(sj,h);if(ns)(je[ns]||(je[ns]=new Set())).add(g.id)}
+    for(const g of (ordner.gruppen||[])){const jgG=gruppeInfo(g).jg,ns=jgG?notenschluss(sj,h,jgG):notenschluss(sj,h);if(ns)(je[ns]||(je[ns]=new Set())).add(g.id)}
     for(const [ns,gids] of Object.entries(je))out.push({tag:ns,grenze:plusT(ns,1),sj,gids,titelEnde:h?"bis zum Bewertungsstopp (Halbjahr)":"bis zum Bewertungsstopp",quelle:"Erinnerung (Bewertungsstopp "+datumDE(ns)+")",vorher:plusT(ns,-70)})}));
   return out;
 }
@@ -448,7 +452,7 @@ function nxKarten(){
     karten.push(t)}
   // Bewertungsstopp sammelt, was bis dahin fertig sein muss: Mitarbeitsnote (gleicher Tag) und LEB-Stand
   const lk=lebKarte();let lebDrin=false;
-  for(const t of karten.filter(x=>x.art&&x.art.id==="notenschluss")){
+  for(const t of karten.filter(x=>x.art&&x.art.id==="notenschluss"&&!MIND_EINE.test(x.titel||""))){
     const m=karten.find(x=>x._mm&&x.iso===t.iso);
     if(m){const passt=g=>!(t.jg&&t.jg.length)||t.jg.includes(gruppeInfo((ordner.gruppen||[]).find(x=>x.id===g._gruppe.id)||{id:g._gruppe.id,gruppeText:""}).jg);
       t.gruppen=m.gruppen.filter(passt);if(!t.gruppen.length)t.gruppen=null;t.mmTitel=m.titel;karten.splice(karten.indexOf(m),1)}
@@ -484,7 +488,7 @@ function naechstes(){
       if(t.kOffen)teile.push(`Klassenbewertung: ${t.kOffen}${t.kGesamt?" von "+t.kGesamt:""} Kinder offen`);if(t.ku.length)teile.push(`${t.ku.length} eigene Kurse offen`);
       text=esc(teile.join(" · "))+` <span class="note">(Stand beim letzten Öffnen in LEB-online)</span>`;
       knoepfe=`<div class="nx-gruppen">${[...t.f.map(x=>`<span class="nx-gr offen" title="${x.status==="angefangen"?"angefangen":"offen"}">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...t.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`;
-    }else if(t.art.id==="notenschluss"||t.art.id==="fehlstopp"){
+    }else if((t.art.id==="notenschluss"&&!MIND_EINE.test(t.titel||""))||t.art.id==="fehlstopp"){
       // Stichtag mit Prüfliste: ✓ erledigt, ○ offen (nie nur Farbe)
       titel=esc(t.titel);text=esc(t.schritt.text);
       const punkt=(ok,inhalt)=>`<li class="${ok?"ok":"offen"}"><span class="nx-haken" role="img" aria-label="${ok?"erledigt":"offen"}" title="${ok?"erledigt":"offen"}">${ok?"✓":"○"}</span><span>${inhalt}</span></li>`;
