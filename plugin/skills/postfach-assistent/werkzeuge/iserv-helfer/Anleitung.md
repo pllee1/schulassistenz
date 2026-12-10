@@ -26,6 +26,8 @@ Chrome zeigt beim Start manchmal den Hinweis „Erweiterungen im Entwicklermodus
 
 Ändert sich eine Kürzelliste, holt die Startseite sie beim nächsten Öffnen von selbst. Eine zusätzlich hineingezogene Liste bleibt erhalten und steht beim Rückweg zuerst.
 
+**Geführte Einrichtung (ab 0.58):** Auf IServ-, WebUntis- und LEB-online-Seiten merkt sich der Helfer nur die Adresse der Seite und ob du angemeldet bist (`saAdressen`), damit die Einrichtung sie vorschlagen kann. Inhalte liest er dabei nicht. Läuft die Einrichtung, zeigt er unten in der Ecke einen kleinen Kasten „Zurück zur Einrichtung“ (zuklappbar, ✕ blendet ihn auf dieser Seite aus, nach 6 Stunden verschwindet er von selbst).
+
 **Neuer PC (ab 0.28):** `Neuer-PC-einrichten.cmd` im Datenordner doppelklicken. Dein Name und die Kürzel P1, P2 … kommen über die Startseite („Übernehmen“) mit.
 
 **Tipp für die Rückrichtung:** Pro Kürzel wird beim Rückweg der *erste* Eintrag der Liste eingesetzt. Für Eltern im Blatt „Weitere Personen“ also so eintragen, wie die Anrede lauten soll, z. B. `Mustermann → E-K07` (dann wird aus „Liebe Frau E-K07“ „Liebe Frau Mustermann“).

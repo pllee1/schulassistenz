@@ -320,5 +320,5 @@
   /* Für die Wochenansicht (start-a.js): Änderungen eines Tages, Doppelstunden zusammengefasst. Leer, solange der Bereich aus ist. */
   const aenderungen = iso => !an().includes("plan") || !stand || !stand.daten || !stand.daten.plan ? []
     : planZeilen(stand.daten.plan.filter(x => x.tag === iso), true).map(x => ({ von: x.von, bis: x.bis, fach: x.fach, was: planWas(x), marke: planArt(x)[0], aus: /^CANCELL?ED$/i.test(x.status), raum: x.raum, raumAlt: x.raumAlt, text: x.text }));
-  window.saUntis = { holen, aenderungen, pruefungen, spaetSofort, _test: { planArt, planWas, planZeilen } };
+  window.saUntis = { holen, teile: TEILE, host, neuZeichnen: () => { einstZeichnen(); zeichnen(); }, aenderungen, pruefungen, spaetSofort, _test: { planArt, planWas, planZeilen } };
 })();

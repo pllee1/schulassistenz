@@ -567,7 +567,7 @@ async function sdSchreib(){
 async function schreibe(dir,name,text){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close()}
 async function existiert(dir,name){try{await dir.getFileHandle(name);return true}catch{try{await dir.getDirectoryHandle(name);return true}catch{return false}}}
 const kindAkte=(k,id,sj,ld)=>`---\nkuerzel: ${k}\nlerngruppe: ${id}\nschuljahr: ${sj}\nangelegt: ${heuteISO()}\nloeschen_ab: ${ld}\n---\n## Leistungen\n## Lernstand\n## Arbeits- und Sozialverhalten\n## Ziele und Maßnahmen\n## Vereinbarungen\n## Termine\n`;
-function zeigeNeueGruppe(){
+function zeigeNeueGruppe(vorschlag){
   const slot=$("#panel-slot");
   if(ordner.zustand!=="an"){
     slot.innerHTML=`<div class="panel"><h4>Neue Lerngruppe</h4><p>Dafür braucht die Seite Zugriff auf deinen Datenordner. Bitte unter „Lerngruppen“ zuerst „Datenordner verbinden“ bzw. „Akten anzeigen“ klicken.</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
@@ -609,6 +609,8 @@ function zeigeNeueGruppe(){
     $("#ng-vorschau").textContent=ok?`Legt an: lerngruppen/${x.id}/ mit ${x.n} Akten (${x.pre}01 bis ${x.pre}${String(x.n).padStart(2,"0")}), Löschdatum ${datumDE(loeschDatum(x.sj))}.`:"";
   };
   $("#ng-pre").addEventListener("input",()=>{preHand=!!$("#ng-pre").value.trim();pruefe()});
+  // Vorschlag aus der geführten Einrichtung (Kurse aus dem WebUntis-Stundenplan, Checkliste 15)
+  if(vorschlag&&typeof vorschlag==="object")for(const [f,id] of [["id","ng-id"],["fach","ng-fach"],["jg","ng-jg"],["kurs","ng-kurs"]])if(vorschlag[f])$("#"+id).value=String(vorschlag[f]);
   slot.querySelectorAll("input").forEach(i=>{if(i.id!=="ng-pre")i.addEventListener("input",pruefe)});pruefe();
   $("#ng-go").addEventListener("click",async()=>{
     const x=v();$("#ng-go").disabled=true;$("#ng-toast").textContent="Lege an …";
@@ -634,7 +636,7 @@ function zeigeNeueGruppe(){
     }catch(e){$("#ng-toast").textContent="";$("#ng-guard").hidden=false;$("#ng-guard").textContent=(e&&e.message)||"Anlegen hat nicht geklappt.";$("#ng-go").disabled=false}
   });
   $("#p-close").addEventListener("click",()=>slot.innerHTML="");
-  $("#ng-id").focus({preventScroll:true});slot.scrollIntoView({block:"nearest",behavior:"smooth"});
+  $(vorschlag&&vorschlag.id?"#ng-n":"#ng-id").focus({preventScroll:true});slot.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 function naechstesKuerzel(g){
   const m=(g.akten[0]||{}).kuerzel?.match(/^([A-Za-zÄÖÜ]+)(\d+)$/);if(!m)return "";
@@ -844,8 +846,34 @@ function ueberHelfer(url){
     window.addEventListener("message",h);window.postMessage({sa:"ical-holen",url,id},"*");
   });
 }
+/* Ab Helfer 0.58: Stundenplan direkt aus der WebUntis-Anmeldung (ohne persönlichen iCal-Link). Gilt nur, wenn kein iCal-Link
+   eingetragen ist und unter ⚙ bzw. in der geführten Einrichtung „Stundenplan aus WebUntis“ an ist (store plan-quelle). */
+const wuPlanTitel=x=>/^BREAK_SUPERVISION$/i.test(x.art)?"Aufsicht":/^STAND_BY_PERIOD$/i.test(x.art)?"Bereitschaft":/^EVENT$/i.test(x.art)?(x.name||"Veranstaltung"):[x.klasse,x.fach].filter(Boolean).join(" ")||"Stunde";
+function wuPlanEvents(liste){
+  return (liste||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.tag||"")&&/^\d\d:\d\d$/.test(x.von||"")).map(x=>({start:new Date(x.tag+"T"+x.von),ende:/^\d\d:\d\d$/.test(x.bis||"")?new Date(x.tag+"T"+x.bis):null,
+    titel:wuPlanTitel(x),raum:x.raum||"",info:"",uid:"wu-"+x.tag+"-"+x.von+"-"+(x.fach||"")+"-"+(x.klasse||""),status:/^CANCELL?ED$/i.test(x.status||"")?"CANCELLED":"",ganz:false}))
+    .filter(e=>!isNaN(e.start)).sort((a,b)=>a.start-b.start);
+}
+async function wuOrigin(){
+  const ok=u=>{try{const x=new URL(String(u||""));return x.protocol==="https:"&&/\.webuntis\.com$/i.test(x.hostname)?x.origin:""}catch{return ""}};
+  const f=ok(store.get("wu-host",""));if(f)return f;
+  try{const d=await chrome.storage.local.get("saWuSeite");return ok(d.saWuSeite)}catch{return ""}
+}
+async function planAusWebUntis(still){
+  try{
+    const o=await wuOrigin();if(!o)throw new Error("Die WebUntis-Adresse deiner Schule fehlt noch (⚙ › Geführte Einrichtung).");
+    const r=await chrome.runtime.sendMessage({cmd:"wu-direkt",host:o,teile:["stundenplan"]});
+    if(!r||!r.ok)throw new Error((r&&r.fehler)||"WebUntis konnte nicht gelesen werden.");
+    if(r.fehler&&r.fehler.stundenplan)throw new Error(r.fehler.stundenplan);
+    const ev=wuPlanEvents(r.daten&&r.daten.stundenplan);
+    plan={events:ev,stand:new Date().toISOString(),quelle:"WebUntis (deine Anmeldung im Browser)"};
+    store.set("plan-cache",{events:ev.map(e=>({...e,start:e.start.toISOString(),ende:e.ende?e.ende.toISOString():null})),stand:plan.stand,quelle:plan.quelle});
+    store.set("ical-ok",true);renderWoche();stundenplanSpeichern(false);return true;
+  }catch(e){store.set("ical-ok",false);if(!still)throw e;return false}
+}
+window.saPlanAusWebUntis=planAusWebUntis;
 async function planAbrufen(still){
-  const url=store.get("ical","");if(!url)return false;
+  const url=store.get("ical","");if(!url)return store.get("plan-quelle","")==="webuntis"&&helferDa()?planAusWebUntis(still):false;
   try{
     let text;
     if(helferDa())text=await ueberHelfer(url);
@@ -853,7 +881,7 @@ async function planAbrufen(still){
     planUebernehmen(text,helferDa()?"WebUntis über den Schulassistenz-Helfer":"WebUntis-Abo");store.set("ical-ok",true);return true;
   }catch(e){store.set("ical-ok",false);if(!still)throw e;return false}
 }
-window.addEventListener("message",e=>{if(e.source===window&&e.data&&e.data.sa==="helfer-da"&&store.get("ical","")&&!plan.__frisch){plan.__frisch=true;planAbrufen(true)}if(e.source===window&&e.data&&e.data.sa==="helfer-da"&&!kalNetz.__frisch){kalNetz.__frisch=true;if(kalQuellen().some(q=>q.url))kalAlleAbrufen()}});
+window.addEventListener("message",e=>{if(e.source===window&&e.data&&e.data.sa==="helfer-da"&&(store.get("ical","")||store.get("plan-quelle","")==="webuntis")&&!plan.__frisch){plan.__frisch=true;planAbrufen(true)}if(e.source===window&&e.data&&e.data.sa==="helfer-da"&&!kalNetz.__frisch){kalNetz.__frisch=true;if(kalQuellen().some(q=>q.url))kalAlleAbrufen()}});
 function aufgabenLesen(t){
   const out=[];
   for(const z of t.split(/\r?\n/)){
@@ -947,7 +975,8 @@ function zeigeStunde(e){
 function zeigePlanEinrichten(){
   const slot=$("#panel-slot");const url=store.get("ical","");const ok=store.get("ical-ok",null);
   slot.innerHTML=`<div class="panel" role="region" aria-label="Stundenplan"><h4>Stundenplan</h4>
-    <p>Füge den Kalender-Link (iCal) aus WebUntis ein: in WebUntis oben rechts auf dein Profil, dann „Freigaben“ bzw. „Abonnement“. Der Link bleibt nur in diesem Browser auf diesem Rechner gespeichert.</p>
+    ${helferDa()?`<div class="hw" style="margin:0 0 10px"><span><b>Ohne Link:</b> Der Helfer liest deinen Stundenplan über deine WebUntis-Anmeldung in diesem Browser (vorige bis übernächste Woche).${store.get("plan-quelle","")==="webuntis"?" Ist an"+(url?", gilt aber erst, wenn unten kein iCal-Link steht":"")+".":""}</span>${store.get("plan-quelle","")==="webuntis"?`<button class="btn ghost small" id="wu-plan-aus">Ausschalten</button>`:`<button class="btn primary small" id="wu-plan-an">Aus WebUntis lesen</button>`}</div>`:""}
+    <p>Oder füge den Kalender-Link (iCal) aus WebUntis ein: in WebUntis oben rechts auf dein Profil, dann „Freigaben“ bzw. „Abonnement“. Der Link bleibt nur in diesem Browser auf diesem Rechner gespeichert.</p>
     <div class="fields"><label style="flex:1 1 100%">iCal-Link<input id="ical" type="url" class="mono" placeholder="https://…webuntis.com/WebUntis/ical_export?…" value="${esc(url)}"></label></div>
     <div class="actions"><button class="btn primary" id="ical-go">Speichern und laden</button>${url?`<a class="btn ghost" id="ical-dl" href="${esc(url)}" target="_blank" rel="noopener">Datei herunterladen</a><button class="btn ghost" id="ical-weg">Link entfernen</button>`:""}<span class="toast" id="ical-toast" role="status"></span></div>
     <p class="note">${helferDa()?"Schulassistenz-Helfer erkannt: Er holt den Plan bei jedem Öffnen der Seite frisch.":`Schulassistenz-Helfer auf dieser Seite nicht erkannt. So holt er den Plan: 1. In der Adresszeile ${/Edg\//.test(navigator.userAgent)?"edge://extensions":"chrome://extensions"} öffnen. 2. Beim Schulassistenz-Helfer auf „Neu laden“ (Kreispfeil) klicken, Version 0.3.1 oder neuer. 3. „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`}</p>
@@ -969,6 +998,11 @@ function zeigePlanEinrichten(){
   dz.addEventListener("dragleave",()=>dz.classList.remove("ueber"));
   dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("ueber");const f=e.dataTransfer.files[0];if(f)nehmen(f)});
   if($("#ical-weg"))$("#ical-weg").addEventListener("click",()=>{store.set("ical","");store.set("ical-ok",null);zeigePlanEinrichten()});
+  if($("#wu-plan-an"))$("#wu-plan-an").addEventListener("click",async()=>{store.set("plan-quelle","webuntis");toast.textContent="Lese WebUntis …";
+    if(url){zeigePlanEinrichten();return}
+    try{await planAusWebUntis(false);zeigePlanEinrichten();$("#ical-toast").textContent=`Geladen: ${plan.events.length} Stunden aus WebUntis.`}
+    catch(e){zeigePlanEinrichten();const g=$("#ical-guard");g.hidden=false;g.textContent=(e&&e.message)||"WebUntis konnte nicht gelesen werden. Bist du in diesem Browser bei WebUntis angemeldet?"}});
+  if($("#wu-plan-aus"))$("#wu-plan-aus").addEventListener("click",()=>{store.set("plan-quelle","");zeigePlanEinrichten()});
   $("#p-close").addEventListener("click",()=>slot.innerHTML="");
   slot.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
@@ -1502,7 +1536,7 @@ function einrPunkte(){
     {id:"helfer",pflicht:false,ok:helferDa(),titel:"Schulassistenz-Helfer (Browser-Erweiterung)",
       hilfe:helferDa()?"Erkannt. Er holt Stundenplan, IServ-Kalender und Fehlzeiten aus WebUntis oder dem IServ-Klassenbuch und hilft im Postfach.":`Nicht erkannt. Am einfachsten: im Datenordner „Neuer-PC-einrichten.cmd“ doppelklicken. Sonst: 1. ${ext} öffnen, „Entwicklermodus“ einschalten. 2. „Entpackte Erweiterung laden“ und den Ordner werkzeuge\\iserv-helfer im Datenordner wählen. 3. Beim Helfer „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`},
     {id:"plan",pflicht:false,ok:plan.events.length>0,titel:"Stundenplan aus WebUntis",
-      hilfe:plan.events.length?`${plan.quelle}.`:"Den persönlichen iCal-Link aus WebUntis einfügen. Er wird nur in diesem Browser gespeichert und muss auf jedem PC neu eingetragen werden.",
+      hilfe:plan.events.length?`${plan.quelle}.`:"Am einfachsten: in der geführten Einrichtung „Stundenplan aus WebUntis“ anhaken, dann liest der Helfer ihn über deine Anmeldung. Sonst den persönlichen iCal-Link aus WebUntis einfügen (nur in diesem Browser gespeichert).",
       knopf:plan.events.length?null:["Stundenplan",()=>{zeigePlanEinrichten();$("#panel-slot").scrollIntoView({block:"start",behavior:"smooth"})}]},
     {id:"iserv",pflicht:false,ok:iservOk,titel:"IServ-Kalender verbunden",
       hilfe:iservOk?"Termine aus IServ werden geladen und gefiltert.":!helferDa()?"Braucht zuerst den Schulassistenz-Helfer.":iserv.length?"Verbindung eingetragen, aber noch keine Termine geladen. In IServ angemeldet? Einmal den IServ-Kalender öffnen, dann hier „Kalender“ → „Kalender hinzufügen“.":"Im Kalender auf „Kalender hinzufügen“ → „IServ verbinden“. Die Verbindung gilt nur für diesen Browser.",

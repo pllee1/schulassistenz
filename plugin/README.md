@@ -38,7 +38,7 @@ Claude legt dabei in deinem Datenordner an:
 
 ## 4. Startseite öffnen und Einrichtungs-Checkliste abarbeiten
 
-Den Schulassistenz-Helfer in **Chrome oder Edge** laden (siehe `werkzeuge/iserv-helfer/Anleitung.md`) und auf sein Symbol klicken: Das öffnet die Startseite. Oben steht die Checkliste **„Einrichtung auf diesem PC“**. Sie zeigt, was noch fehlt, und verschwindet, wenn alles erledigt ist. Unten holt „Einrichtung prüfen“ sie zurück.
+Den Schulassistenz-Helfer in **Chrome oder Edge** laden (siehe `werkzeuge/iserv-helfer/Anleitung.md`) und auf sein Symbol klicken: Das öffnet die Startseite. Beim ersten Start öffnet sich ab Helfer 0.58 die **geführte Einrichtung** von selbst: fünf Schritte mit Tipps (Schule, Anmelden, Ablage, Helfer-Funktionen, Lerngruppen). Sie erkennt die Adressen von IServ, WebUntis und LEB-online beim ersten Besuch, legt den Datenordner samt Grundgerüst an und liest den Stundenplan auf Wunsch direkt aus WebUntis, ganz ohne iCal-Link. Gibt es an deiner Schule schon ein **Schulpaket** (`schulpaket-<schule>.json`, ohne Namen, von einer eingerichteten Kollegin über „Schulpaket erstellen“), ziehst du es in Schritt 1 hinein. Jederzeit wieder über ⚙ › „Geführte Einrichtung“. Daneben steht oben die Checkliste **„Einrichtung auf diesem PC“**. Sie zeigt, was noch fehlt, und verschwindet, wenn alles erledigt ist. Unten holt „Einrichtung prüfen“ sie zurück.
 
 Pflicht:
 1. **Browser:** Chrome oder Edge.
@@ -49,7 +49,7 @@ Pflicht:
 
 Optional:
 6. **Schulassistenz-Helfer** (für IServ und WebUntis): Browser-Erweiterung, die Mails und Messenger-Nachrichten pseudonymisiert an Claude gibt, die Namen in der Antwort wieder einsetzt und für die Fehlzeiten-Ampel der Startseite den Abwesenheiten-Export aus WebUntis holt. Bitte Claude: „Stell mir den Schulassistenz-Helfer bereit“. Dann in `chrome://extensions` den Entwicklermodus einschalten, „Entpackte Erweiterung laden“, den Ordner `iserv-helfer` wählen. Die Kürzellisten bekommt er ab 0.28 automatisch von der Startseite. Für Stundenplan und Kalender auf der Startseite zusätzlich unter „Details“ **„Zugriff auf Datei-URLs zulassen“**.
-7. **Stundenplan:** auf der Startseite unter „Stundenplan“ deinen persönlichen iCal-Link aus WebUntis (o. Ä.) eintragen oder eine `.ics`-Datei hineinziehen. Der Link enthält einen persönlichen Schlüssel: Er bleibt nur in deinem Browser, gib ihn nie an Claude oder andere weiter.
+7. **Stundenplan:** mit Helfer und WebUntis-Anmeldung „Aus WebUntis lesen“ (ab 0.58), sonst auf der Startseite unter „Stundenplan“ deinen persönlichen iCal-Link aus WebUntis (o. Ä.) eintragen oder eine `.ics`-Datei hineinziehen. Der Link enthält einen persönlichen Schlüssel: Er bleibt nur in deinem Browser, gib ihn nie an Claude oder andere weiter.
 8. **Schulkalender:** „IServ verbinden“ oder einen Kalender-Link (`.ics`) ergänzen. Ein Filter zeigt nur Termine, die deine Jahrgänge, Klassen und Fächer betreffen.
 
 Was in Dateien steht, wandert mit dem Datenordner auf andere PCs. **Weiterer PC (Windows):** Wenn der Datenordner dort angekommen ist, `Neuer-PC-einrichten.cmd` im Datenordner doppelklicken. Es richtet Updates ein, verbindet IServ als Laufwerk und führt durch das Laden des Helfers. Auf der Startseite übernimmst du danach mit einem Klick die Einstellungen des anderen PCs (Kalender, Filter, Favoriten, Sitzpläne, WebUntis- und LEB-Zuordnungen, Kürzel für Kolleg:innen). Neu nötig sind dann nur noch die Datenordner-Freigabe im Browser und der iCal-Link, weil er einen persönlichen Schlüssel enthält und nie in eine Datei kommt.

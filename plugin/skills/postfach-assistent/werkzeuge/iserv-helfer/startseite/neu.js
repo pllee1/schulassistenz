@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.58.0", punkte: [
+    "Neu unter ⚙: die „Geführte Einrichtung“. Sie führt in fünf Schritten mit Tipps durch alles, was ein neuer Rechner oder eine Kollegin braucht. Bei dir bleibt alles, wie es ist.",
+    "Mit „Schulpaket erstellen“ gibst du die Adressen und Einstellungen eurer Schule als kleine Datei weiter, ohne Namen. Kolleginnen und Kollegen müssen dann nichts mehr eintippen.",
+    "Der Stundenplan geht jetzt auch ohne iCal-Link: Unter „Stundenplan“ liest der Helfer ihn auf Wunsch über deine WebUntis-Anmeldung.",
+  ] },
   { v: "0.57.1", punkte: [
     "Stichtage in „Als Nächstes“ achten jetzt auf den Jahrgang: „Notenstopp Jahrgang 9“ erscheint nur, wenn du eine Lerngruppe in Jahrgang 9 hast, und Oberstufen-Stichtage kommen ohne LEB-Schritt.",
     "Erkannt werden auch „Eintragen aller Noten“, „Eintragungsstopp“ und „Ausgabe …zeugnisse“. Deine Klasse schlägt der Helfer jetzt aus „Klassenbewertungen“ in LEB-online vor.",

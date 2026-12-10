@@ -39,20 +39,38 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 /* Klick auf das Symbol öffnet die Startseite (ab 0.9). Ist sie schon offen, wird ihr Tab nach vorn geholt.
    Das Helfer-Fenster für Mails gibt es per Rechtsklick auf das Symbol oder auf der Seite. */
 const START_URL = chrome.runtime.getURL("startseite/start.html");
-async function startseiteOeffnen() {
+async function startseiteOeffnen(hash) {
+  const ziel = START_URL + (hash && /^[\w/-]{1,60}$/.test(hash) ? "#" + hash : "");
   try {
-    const offen = chrome.runtime.getContexts ? await chrome.runtime.getContexts({ contextTypes: ["TAB"], documentUrls: [START_URL] }) : [];
-    const t = offen.find(c => c.tabId >= 0);
-    if (t) { const tab = await chrome.tabs.update(t.tabId, { active: true }); if (tab && tab.windowId) chrome.windows.update(tab.windowId, { focused: true }); return; }
+    // Auch Tabs mit Adresszusatz (#heute, #einrichten …) zählen als offene Startseite
+    const offen = chrome.runtime.getContexts ? await chrome.runtime.getContexts({ contextTypes: ["TAB"] }) : [];
+    const t = offen.find(c => c.tabId >= 0 && String(c.documentUrl || "").split("#")[0] === START_URL);
+    if (t) { const tab = await chrome.tabs.update(t.tabId, hash ? { active: true, url: ziel } : { active: true }); if (tab && tab.windowId) chrome.windows.update(tab.windowId, { focused: true }); return; }
   } catch (e) {}
-  chrome.tabs.create({ url: START_URL });
+  chrome.tabs.create({ url: ziel });
 }
 chrome.action.onClicked.addListener(() => startseiteOeffnen());
 chrome.action.setTitle({ title: "Schulassistenz-Startseite öffnen (Rechtsklick: Helfer-Fenster)" });
 chrome.runtime.onMessage.addListener(m => {
   if (m.cmd === "tab") chrome.tabs.create({ url: m.url });
   if (m.cmd === "einstellungen") chrome.runtime.openOptionsPage();
-  if (m.cmd === "startseite") startseiteOeffnen();
+  if (m.cmd === "startseite") startseiteOeffnen(m.hash);
+});
+/* Geführte Einrichtung (ab 0.58): einr-finder.js meldet Adresse und Anmeldung von IServ, WebUntis und LEB-online.
+   Gespeichert wird nur der Anfang der Adresse (https://…) mit Zeit, nichts vom Seiteninhalt. Gültig wird eine Adresse erst,
+   wenn die Lehrkraft sie auf der Startseite bestätigt. */
+chrome.runtime.onMessage.addListener((m, sender) => {
+  if (!m || m.cmd !== "einr-seite") return;
+  if (!sender || !sender.tab || (sender.frameId && sender.frameId !== 0)) return;
+  const typ = ["iserv", "webuntis", "leb"].includes(m.typ) ? m.typ : "";
+  const o = String(m.origin || "");
+  if (!typ || !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(o) || String(sender.origin || o) !== o) return;
+  if (typ === "webuntis" && !/\.webuntis\.com$/i.test(o)) return;
+  chrome.storage.local.get("saAdressen").then(({ saAdressen }) => {
+    const a = saAdressen || {};
+    a[typ] = { origin: o, zeit: Date.now(), angemeldet: m.angemeldet === true };
+    chrome.storage.local.set({ saAdressen: a });
+  });
 });
 /* Umzug von der alten Startseite (Datei) und Werkzeuge, die noch als Datei im Datenordner liegen */
 chrome.runtime.onMessage.addListener((m, sender, antwort) => {

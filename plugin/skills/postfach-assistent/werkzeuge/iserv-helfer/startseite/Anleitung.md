@@ -67,7 +67,8 @@ Die Kachel „Material suchen“ (Reiter Material) macht deine vorhandenen Mater
 
 ## Woche und Stundenplan
 
-- **Stundenplan:** Knopf „Stundenplan“, dann den Kalender-Link (iCal) aus WebUntis einfügen (Profil → Freigaben/Abonnement). Der Link ist ein persönlicher Schlüssel. Er bleibt nur in diesem Browser gespeichert und steht in keiner Datei. Darf der Browser den Plan nicht direkt abrufen, „Datei herunterladen“ klicken und die .ics-Datei ins Feld ziehen (oder als `planung/stundenplan.ics` im Datenordner speichern).
+- **Stundenplan ohne Link (ab Helfer 0.58):** Ist der Helfer da und bist du in WebUntis angemeldet, liest die Startseite deinen Stundenplan direkt aus WebUntis (fünf Wochen, mit Vertretungen und Entfall). Einschalten im Knopf „Stundenplan“ mit „Aus WebUntis lesen“ oder in der geführten Einrichtung, Schritt 4. Der iCal-Link bleibt als zweiter Weg.
+- **Stundenplan per Link:** Knopf „Stundenplan“, dann den Kalender-Link (iCal) aus WebUntis einfügen (Profil → Freigaben/Abonnement). Der Link ist ein persönlicher Schlüssel. Er bleibt nur in diesem Browser gespeichert und steht in keiner Datei. Darf der Browser den Plan nicht direkt abrufen, „Datei herunterladen“ klicken und die .ics-Datei ins Feld ziehen (oder als `planung/stundenplan.ics` im Datenordner speichern).
 - **Wochenansicht:** Montag bis Freitag mit deinen Stunden, Terminen und Fristen aus `planung/aufgaben.md`. Am Wochenende zeigt sie schon die kommende Woche. Klick auf eine Stunde: Lerngruppe zuordnen (einmal je Kurs), dann direkt Live-Beobachtung, Stunde planen oder Akten.
 - **Termine:** Die Wochenansicht zeigt neben den Stunden alle Termine: aus der Aufgabenliste (`planung/aufgaben.md`) und aus weiteren Kalendern. Ganztägige Termine stehen oben.
 - **Kalender:** Knopf „Kalender“ klappt eine Monatsansicht auf (und wieder zu). Je Tag: Zahl der Stunden, Termine, Fristen. Klick auf einen Tag zeigt alles dazu; dort kannst du auch einen Termin eintragen. Er landet in `planung/aufgaben.md`, die auch der Wochenplaner liest. Die farbigen Punkte oben blenden einzelne Kalender aus und ein.
@@ -129,6 +130,11 @@ Keine Schülernamen in diese Dateien schreiben.
 Neue Skills des Plugins bringen ihren Knopf in `kacheln.js` mit. Er steht 14 Tage mit „neu“ da. Nach einem Update einfach die Seite neu laden (F5).
 
 ## Einrichtung auf einem neuen PC
+
+**Geführte Einrichtung (ab Helfer 0.58):** Beim allerersten Start öffnet sich die Einrichtung von selbst, später jederzeit über ⚙ › „Geführte Einrichtung“ oder den Hinweis oben. Fünf Schritte: 1 Schule (Adressen von IServ, WebUntis und LEB-online), 2 Anmelden (der Helfer erkennt die Seiten beim ersten Besuch und fragt nur „Stimmt das?“; auf den Seiten erscheint ein kleiner Kasten „Zurück zur Einrichtung“), 3 Ablage (Datenordner anlegen samt Grundgerüst, Ordner für Schülerdaten auf IServ, Freigabe der Schulleitung), 4 Helfer-Funktionen (alle lesenden Schalter an einem Ort; Schreibendes bleibt aus), 5 Lerngruppen (Vorschläge aus dem Stundenplan). Zu jedem Schritt zeigt ein Tipp, wo es weitergeht; „Keine Tipps“ blendet sie aus.
+
+**Schulpaket:** Eine Kollegin, die schon eingerichtet ist, erstellt in Schritt 5 „Schulpaket erstellen“ eine Datei `schulpaket-<schule>.json` mit Adressen, Ordnernamen, Ferien und empfohlenen Schaltern, ohne Namen und ohne persönliche Links. Andere ziehen sie in Schritt 1 hinein und müssen fast nichts mehr eintragen. Die Startseite prüft die Datei streng und übernimmt nur, was sie kennt.
+
 
 **Am schnellsten (ab Helfer 0.28, Windows):** Sobald OneDrive den Datenordner auf den neuen PC geholt hat, dort `Neuer-PC-einrichten.cmd` doppelklicken. Es richtet die automatischen Updates ein, verbindet IServ als Laufwerk (Adressen aus deinem Profil, das Passwort fragt Windows ab), öffnet die Erweiterungsseite von Chrome und legt den Pfad zum Helfer in die Zwischenablage. Danach: Helfer laden, auf das Helfer-Symbol klicken, „Datenordner verbinden“ und bei „Einstellungen von deinem anderen PC gefunden“ auf **Übernehmen** klicken. Dann kommen Kalender, Filter, Favoriten, Sitzpläne, WebUntis- und LEB-Zuordnungen, dein Name und die Kürzel für Kolleg:innen mit. Nur den Stundenplan-Link aus WebUntis trägst du einmal neu ein, weil er einen persönlichen Schlüssel enthält und deshalb nie in eine Datei kommt.
 
