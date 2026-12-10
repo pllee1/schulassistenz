@@ -406,6 +406,14 @@ kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border
 .sich-hinweis p{margin:0;flex:1 1 300px}.hw span{flex:1 1 300px}
 .ansicht{display:grid;gap:16px;min-width:0}
 body.live-an .ansicht{display:none}
+.hw.live-offen{display:grid;gap:6px;background:var(--live-soft);color:var(--ink);border-left:4px solid var(--live)}
+.hw.live-offen .lo-t{color:var(--live)}
+.lo-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.hw .lo-text{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.lo-hilfe{font-size:12.5px;color:var(--muted)}
+body.live-an #live-offen{display:none}
+.r-weiter{margin:0;color:var(--ink)}
+#r-gesichert{white-space:nowrap}
 .karte{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
 h2.t,.tag-kopf h2,.wz-kopf h2,.lg-kopf h2{font-family:var(--f-display);font-weight:700;font-size:22px;margin:0}
 /* Heute */

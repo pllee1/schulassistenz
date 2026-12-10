@@ -1786,23 +1786,49 @@ const notenWertText=(st,sk)=>sk==="np"?st+" NP":"Note "+st;
 const symText=(kat,st,sk,art)=>kat==="NO"?`${art||"Note"} ${sk==="np"?st+" P":st}`:kat==="A"?(st==="spät"?`zu spät ${sk} min`:st):kat==="N"?"Notiz":kat==="MM"?mmText(st,sk):kat==="!"||kat==="*"?kat:kat+st;
 const wasAkte=e=>e.kat==="NO"?`${e.art||"Sonstige Leistung"}: ${notenWertText(e.st,e.sk)}`:e.kat==="MM"&&e.sk==="symw"?`MM ≈${SYMW[Math.round(parseFloat(String(e.st).replace(",",".")))]||"o"} (Regler ${e.st})`:e.kat==="A"?(e.st==="spät"?`Anwesenheit: zu spät (${e.sk} min)`:e.st==="krank"?"Anwesenheit: fehlt (krank)":"Anwesenheit: fehlt"):e.kat==="N"?"Notiz":e.kat==="!"?"Auffälligkeit":e.kat==="*"?"Stärke/Fortschritt":e.kat==="MM"&&e.sk==="note"?"MM Note "+e.st:e.kat==="MM"&&e.sk==="np"?`MM ${e.st} NP`:`${e.kat} ${e.st}`;
 let R=null;
-async function rasterStarten(gid,stunde){
+async function rasterStarten(gid,stunde,opt){
   const sec=$("#raster");
   if(ordner.zustand!=="an"){sec.hidden=false;sec.innerHTML=`<div class="r-kopf"><h2>Live-Beobachtung</h2><span class="sp"></span><button class="btn ghost small" id="r-zu">Schließen</button></div><p>Für das Raster braucht die Seite deinen Datenordner. Bitte unter „Lerngruppen“ „Datenordner verbinden“ bzw. „Akten anzeigen“ klicken.</p>`;$("#r-zu").addEventListener("click",()=>sec.hidden=true);sec.scrollIntoView({block:"start",behavior:"smooth"});return}
   const g=ordner.gruppen.find(x=>x.id===gid);
   if(!g){sec.hidden=false;sec.innerHTML=`<div class="r-kopf"><h2>Live-Beobachtung</h2><span class="sp"></span><button class="btn ghost small" id="r-zu">Schließen</button></div><p>Die Lerngruppe „${esc(gid)}“ gibt es im Datenordner nicht. Lege sie unter „Lerngruppen“ mit „+ Neue Lerngruppe“ an.</p>`;$("#r-zu").addEventListener("click",()=>sec.hidden=true);return}
   const fach=((g.gruppeText.match(/^fach:\s*(.+)$/m)||[])[1]||"").trim();
-  const heute=heuteISO();const schluessel=`live-${gid}-${heute}`;
+  // opt.tag: unterbrochene Beobachtung eines früheren Tages fortsetzen (Einträge behalten ihr Datum)
+  const heute=opt&&/^\d{4}-\d{2}-\d{2}$/.test(opt.tag||"")?opt.tag:heuteISO();const schluessel=`live-${gid}-${heute}`;
+  if(R&&R.schluessel!==schluessel)rasterSpeichernEntwurf();
   const entwurf=store.get(schluessel,null);
   const namen=await namenLesen(gid);
   const zaehl=a=>(a.text.match(/\|\s*Beobachtung\s*\|/g)||[]).length;
   const fokus=[...g.akten].sort((a,b)=>zaehl(a)-zaehl(b)||a.kuerzel.localeCompare(b.kuerzel,"de",{numeric:true})).slice(0,Math.min(5,Math.floor(g.akten.length/4))).map(a=>a.kuerzel);
   const zeit=stunde&&stunde.start?hhmm(stunde.start):hhmm(new Date());
-  R={gid,fach,heute,schluessel,namen,fokus,zeit,eintraege:entwurf?entwurf.eintraege:[],wahl:null,anordnen:false,
-     reihenfolge:store.get(`sitzplan-${gid}`,null),skala:store.get(`skala-${gid}`,null)||skalaStandard(gid,g.gruppeText),namenZeigen:store.get("namen-zeigen",true),ansicht:store.get("live-ansicht","liste"),notizen:{},spaetOffen:null,noteOffen:null,regler:{},bewegt:{},eingabe:store.get("live-eingabe","beides"),sort:store.get("live-sort","sitzplan"),ende:false};
-  rasterZeichnen();sec.hidden=false;sec.scrollIntoView({block:"start",behavior:"smooth"});
+  const skala=store.get(`skala-${gid}`,null)||skalaStandard(gid,g.gruppeText);
+  // Unterbrochene Stunde: alles wiederherstellen (Einträge, angefangene Notizen, Regler, Anwesenheit, Beginn, Freigabe-Schritt)
+  const e=entwurf&&Array.isArray(entwurf.eintraege)?entwurf:null,reglerGilt=e&&(!e.skala||e.skala===skala);
+  R={gid,fach,heute,schluessel,namen,fokus,zeit:(e&&e.zeit)||zeit,eintraege:e?e.eintraege:[],wahl:null,anordnen:false,
+     reihenfolge:store.get(`sitzplan-${gid}`,null),skala,namenZeigen:store.get("namen-zeigen",true),ansicht:store.get("live-ansicht","liste"),notizen:(e&&e.notizen)||{},rNotiz:(e&&e.rNotiz)||"",spaetOffen:null,noteOffen:null,regler:reglerGilt&&e.regler||{},bewegt:reglerGilt&&e.bewegt||{},eingabe:store.get("live-eingabe","beides"),sort:store.get("live-sort","sitzplan"),ende:!!(e&&e.ende),gesichert:e&&e.gesichert||0,fremd:""};
+  R.fortgesetzt=!!(e&&entwurfHatWas(e));
+  rasterZeichnen();if(typeof window.liveOffenZeigen==="function")window.liveOffenZeigen();sec.hidden=false;sec.scrollIntoView({block:"start",behavior:"smooth"});
 }
-function rasterSpeichernEntwurf(){store.set(R.schluessel,{eintraege:R.eintraege})}
+/* Entwurf der Stunde im Browser (localStorage), laufend gesichert: Einträge, angefangene Notizen, Regler, Beginn, Freigabe-Schritt.
+   Nur Kürzel; Namen stehen nie im Entwurf. tab: welches Fenster zuletzt gesichert hat (zwei offene Fenster, Checkliste Punkt 25). */
+const LIVE_TAB=Math.random().toString(36).slice(2,10);
+const entwurfHatWas=v=>!!v&&((v.eintraege||[]).length>0||Object.values(v.notizen||{}).some(t=>String(t||"").trim())||Object.values(v.bewegt||{}).some(Boolean)||!!String(v.rNotiz||"").trim());
+let entwurfT=null;
+function rasterSpeichernEntwurf(extra){
+  clearTimeout(entwurfT);entwurfT=null;if(!R)return;
+  const notizen={};for(const [k,t] of Object.entries(R.notizen||{}))if(String(t||"").trim())notizen[k]=t;
+  const v={eintraege:R.eintraege,zeit:R.zeit,notizen,rNotiz:R.rNotiz||"",regler:R.regler,bewegt:R.bewegt,skala:R.skala,ende:!!R.ende,gesichert:Date.now(),tab:LIVE_TAB,...(extra||{})};
+  store.set(R.schluessel,entwurfHatWas(v)||R.ende?v:null);R.gesichert=v.gesichert;R.fortgesetzt=false;
+  const s=$("#r-gesichert");if(s)s.textContent=`gesichert ${hhmm(new Date())}`;
+}
+const rasterEntwurfBald=()=>{clearTimeout(entwurfT);entwurfT=setTimeout(rasterSpeichernEntwurf,400)};
+/* Unterbrechen: Fenster schließen, alles bleibt gesichert. Rückgabe für die Meldung auf der Startseite. */
+function liveUnterbrechen(){
+  const sec=$("#raster");let info=null;
+  if(R){rasterSpeichernEntwurf({unterbrochen:Date.now()});const v=store.get(R.schluessel,null);info={gid:R.gid,n:R.eintraege.length,gespeichert:!!v};R=null}
+  sec.hidden=true;sec.innerHTML="";
+  return info;
+}
+window.addEventListener("pagehide",()=>{if(R)rasterSpeichernEntwurf({unterbrochen:Date.now()})});
 function kinderListe(){
   const g=ordner.gruppen.find(x=>x.id===R.gid);let ks=g.akten.map(a=>a.kuerzel);
   if(R.sort&&R.sort!=="sitzplan"&&!R.anordnen)return sortiereKuerzel(ks,R.namen,R.sort);
@@ -1862,7 +1888,7 @@ function rasterZeichnen(){
   if(R.ende)return rasterUebersicht();
   const liste=R.ansicht==="liste"&&!R.anordnen;
   const hatNamen=Object.keys(R.namen).some(k=>R.namen[k].vor||R.namen[k].nach);
-  sec.innerHTML=`<div class="r-kopf"><h2>${liveGruppen().length>1?`<select id="r-gruppe" class="r-wahl" aria-label="Lerngruppe wechseln">${liveGruppen().map(g=>`<option value="${esc(g)}"${g===R.gid?" selected":""}>${esc(g)}</option>`).join("")}</select>`:esc(R.gid)}</h2><span class="uhr">${esc(R.fach)} · ${datumDE(R.heute)} · ${esc(R.zeit)} · ${R.eintraege.length} Einträge</span><span class="sp"></span>
+  sec.innerHTML=`<div class="r-kopf"><h2>${liveGruppen().length>1?`<select id="r-gruppe" class="r-wahl" aria-label="Lerngruppe wechseln">${liveGruppen().map(g=>`<option value="${esc(g)}"${g===R.gid?" selected":""}>${esc(g)}</option>`).join("")}</select>`:esc(R.gid)}</h2><span class="uhr">${esc(R.fach)} · ${R.heute===heuteISO()?"heute":datumDE(R.heute)} · ab ${esc(R.zeit)} · ${R.eintraege.length} Einträge · <span id="r-gesichert">${R.gesichert?"gesichert "+hhmm(new Date(R.gesichert)):"wird laufend gesichert"}</span></span><span class="sp"></span>
       ${hatNamen?`<button class="btn ghost small" id="r-namen">${R.namenZeigen?"Namen ausblenden":"Namen zeigen"}</button>`:""}
       ${hatNamen&&R.namenZeigen?`<button class="btn ghost small" id="r-tausch" title="Wenn Vor- und Nachname in deinen Kürzellisten in den falschen Spalten stehen. Gilt für alle Listen, nur auf diesem Rechner. Die Dateien bleiben unverändert." aria-pressed="${store.get("namen-tausch",false)}">Vor-/Nachname tauschen</button>`:""}
       <label class="r-skala">Mitarbeit als <select id="r-skala">${Object.entries(SKALEN).map(([k,v])=>`<option value="${k}"${R.skala===k?" selected":""}>${v.name}</option>`).join("")}</select></label>
@@ -1870,7 +1896,10 @@ function rasterZeichnen(){
       <label class="r-skala">Reihenfolge <select id="r-sort">${[["sitzplan","Sitzplan"],...SORT_OPT].map(([k,v])=>`<option value="${k}"${R.sort===k?" selected":""}>${v}</option>`).join("")}</select></label>
       <button class="btn ghost small" id="r-ansicht" title="Zwischen Liste und Sitzplan-Raster wechseln">${R.ansicht==="liste"?"Als Raster":"Als Liste"}</button>
       <button class="btn ghost small" id="r-ordnen">${R.anordnen?"Anordnen fertig":"Sitzplan anordnen"}</button>
+      <button class="btn ghost small" id="r-pause" title="Schließt die Beobachtung (Esc). Einträge, angefangene Notizen, Regler und Anwesenheit bleiben gesichert. Weitermachen über „Weitermachen“ oben auf der Startseite oder „● Live-Beobachtung“.">Unterbrechen</button>
       <button class="btn primary small" id="r-ende">Stunde beenden</button></div>
+    ${R.fremd?`<div class="hinweis-warn" role="alert">${esc(R.fremd)} <button class="btn ghost small" id="r-fremd-laden">Stand aus dem anderen Fenster laden</button></div>`:""}
+    ${R.fortgesetzt?`<p class="note r-weiter" role="status">Weiter, wo du aufgehört hast: ${R.eintraege.length} ${R.eintraege.length===1?"Eintrag":"Einträge"}${Object.keys(R.notizen).length?", angefangene Notizen":""}${reglerOffen()?`, ${reglerOffen()} verschobene Regler`:""} sind wieder da.</p>`:""}
     ${hatNamen?"":`<p class="note">Keine Namen gefunden. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein":`Trag sie in kuerzellisten/Kuerzelliste-${esc(R.gid)} ein (Spalten Vorname, Nachname, Kürzel)`}, dann erscheinen sie hier. Sie gehen nie an Claude.</p>`}
     <div class="r-leiste" id="r-leiste">
       ${liste?`<span class="wer">Notizen direkt in der Zeile des Kindes</span><span class="sp" style="flex:1"></span>`:`<span class="wer" id="r-wer">Kind antippen</span>
@@ -1891,7 +1920,7 @@ function rasterZeichnen(){
     box.innerHTML=kinderListe().map(k=>{const idx=R.eintraege.map((e,i)=>e.k===k?i:-1).filter(i=>i>=0);const aktiv=R.ersetze!=null&&R.eintraege[R.ersetze].k===k;
       const anw=R.eintraege.find(e=>e.k===k&&e.kat==="A"&&e.st!=="spät"),spaet=R.eintraege.find(e=>e.k===k&&e.kat==="A"&&e.st==="spät");
       return `<div class="r-zeile${aktiv?" aktiv":""}${anw?" abw":""}" data-k="${esc(k)}"><div class="r-wer2"><span class="k">${esc(k)}</span><span class="n" data-nm-g="${esc(R.gid)}" data-nm-k="${esc(k)}">${esc(anzeigeName(k))}</span>${R.fokus.includes(k)&&!anw?`<span class="r-fok">Fokus</span>`:""}</div><div class="r-anw" role="group" aria-label="Anwesenheit ${esc(k)}"><button class="r-anw-b" data-k="${esc(k)}" data-a="krank" aria-pressed="${anw&&anw.st==="krank"?"true":"false"}" title="Kind ist krank (nochmal antippen hebt auf)">krank</button><button class="r-anw-b" data-k="${esc(k)}" data-a="fehlt" aria-pressed="${anw&&anw.st==="fehlt"?"true":"false"}" title="Kind fehlt, Grund unbekannt (nochmal antippen hebt auf)">fehlt</button><button class="r-anw-b" data-k="${esc(k)}" data-a="spät" aria-pressed="${spaet?"true":"false"}" title="Verspätung mit Minuten eintragen">zu spät</button>${R.spaetOffen===k?`<span class="r-min"><input type="number" min="1" max="120" class="r-min-in" data-k="${esc(k)}" value="${spaet?spaet.sk:spaetVorschlag()}" aria-label="Minuten Verspätung ${esc(k)}"> min <button class="btn ghost small r-min-ok" data-k="${esc(k)}" aria-label="Verspätung speichern">✓</button></span>`:""}</div><div class="r-knoepfe">${R.eingabe!=="knoepfe"?reglerHTML(k):""}${knoepfeGruppen(sy,k,`<button class="sym no r-note-b" data-k="${esc(k)}" aria-pressed="${R.noteOffen===k}" title="Note eintragen (Mitarbeit, Test, Abfrage, Referat …)">Note</button>`)}</div>${R.noteOffen===k?noteFormHTML(k):""}<div class="r-heute">${idx.length?idx.map(chipHTML).join(""):`<span class="r-leer">noch nichts</span>`}${aktiv?`<small class="r-tipp">Neues Symbol wählen oder Notiz bestätigen</small>`:""}</div><div class="r-notizzeile"><input class="r-notiz2" data-k="${esc(k)}" placeholder="Notiz zu ${esc(k)} (keine Namen), Enter speichert" autocomplete="off" aria-label="Notiz zu ${esc(k)}" value="${esc(R.notizen[k]||"")}"><button class="btn ghost small r-ok" data-k="${esc(k)}" aria-label="Notiz zu ${esc(k)} speichern" title="Notiz als Eintrag speichern">✓</button></div></div>`}).join("");
-    box.querySelectorAll(".r-notiz2").forEach(f=>{f.addEventListener("input",()=>{R.notizen[f.dataset.k]=f.value});f.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();rasterNotizBestaetigen(f.dataset.k)}})});
+    box.querySelectorAll(".r-notiz2").forEach(f=>{f.addEventListener("input",()=>{R.notizen[f.dataset.k]=f.value;rasterEntwurfBald()});f.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();rasterNotizBestaetigen(f.dataset.k)}})});
     box.querySelectorAll(".r-ok").forEach(b=>b.addEventListener("click",()=>rasterNotizBestaetigen(b.dataset.k)));
     reglerVerdrahten(box,x=>x.dataset.k);
     box.querySelectorAll(".r-zeile.abw").forEach(z=>z.querySelectorAll(".r-knoepfe button,.r-knoepfe input,.r-notiz2,.r-ok").forEach(x=>x.disabled=true));
@@ -1928,7 +1957,7 @@ function rasterZeichnen(){
    m.querySelectorAll(".r-chip-x").forEach(b=>b.addEventListener("click",()=>{R.eintraege.splice(+b.dataset.x,1);R.ersetze=null;rasterSpeichernEntwurf();rasterZeichnen()}));
    $("#r-wer").textContent=R.wahl?`${R.wahl}${anzeigeName(R.wahl)?" · "+anzeigeName(R.wahl):""}`:"Kind antippen";
    const nOk=()=>{if(!R.wahl){$("#r-guard").hidden=false;$("#r-guard").textContent="Erst ein Kind antippen, dann die Notiz bestätigen.";return}const k=R.wahl;rasterNotizBestaetigen(k)};
-   $("#r-notiz").value=R.rNotiz||"";$("#r-notiz").addEventListener("input",e=>{R.rNotiz=e.target.value});
+   $("#r-notiz").value=R.rNotiz||"";$("#r-notiz").addEventListener("input",e=>{R.rNotiz=e.target.value;rasterEntwurfBald()});
    $("#r-notiz-ok").disabled=!R.wahl;$("#r-notiz-ok").addEventListener("click",nOk);
    $("#r-notiz").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();nOk()}});
    reglerVerdrahten($("#r-leiste"),()=>R.wahl);$("#r-leiste").querySelectorAll(".r-rg").forEach(x=>x.disabled=!R.wahl||abwesend(R.wahl));
@@ -1943,10 +1972,12 @@ function rasterZeichnen(){
   $("#r-ordnen").addEventListener("click",()=>{R.anordnen=!R.anordnen;R.halte=null;R.wahl=null;rasterZeichnen()});
   if($("#r-tausch"))$("#r-tausch").addEventListener("click",async()=>{store.set("namen-tausch",!store.get("namen-tausch",false));R.namen=await namenLesen(R.gid);rasterZeichnen()});
   if($("#r-namen"))$("#r-namen").addEventListener("click",()=>{R.namenZeigen=!R.namenZeigen;store.set("namen-zeigen",R.namenZeigen);rasterZeichnen()});
-  $("#r-ende").addEventListener("click",()=>{const n=reglerOffen();if(n&&!R.endeTrotz){R.endeTrotz=true;$("#r-guard").hidden=false;$("#r-guard").textContent=`${n} verschobene Regler sind noch nicht eingetragen. Erst „Regler eintragen“ drücken, oder nochmal „Stunde beenden“, um sie zu verwerfen.`;return}R.endeTrotz=false;R.bewegt={};R.ende=true;rasterZeichnen()});
+  $("#r-ende").addEventListener("click",()=>{const n=reglerOffen();if(n&&!R.endeTrotz){R.endeTrotz=true;$("#r-guard").hidden=false;$("#r-guard").textContent=`${n} verschobene Regler sind noch nicht eingetragen. Erst „Regler eintragen“ drücken, oder nochmal „Stunde beenden“, um sie zu verwerfen.`;return}R.endeTrotz=false;R.bewegt={};R.ende=true;R.fortgesetzt=false;rasterSpeichernEntwurf();rasterZeichnen()});
+  $("#r-pause").addEventListener("click",()=>window.liveUnterbrechenMitMeldung());
+  if($("#r-fremd-laden"))$("#r-fremd-laden").addEventListener("click",()=>{const gid=R.gid,tag=R.heute;R=null;rasterStarten(gid,null,{tag})});
   $("#r-eingabe").addEventListener("change",e=>{R.eingabe=e.target.value;store.set("live-eingabe",R.eingabe);R.ersetze=null;rasterZeichnen()});
   $("#r-sort").addEventListener("change",e=>{R.sort=e.target.value;store.set("live-sort",R.sort);rasterZeichnen()});
-  $("#r-skala").addEventListener("change",e=>{R.regler={};R.bewegt={};R.skala=e.target.value;store.set(`skala-${R.gid}`,R.skala);R.wahl=null;rasterZeichnen()});
+  $("#r-skala").addEventListener("change",e=>{R.regler={};R.bewegt={};R.skala=e.target.value;store.set(`skala-${R.gid}`,R.skala);R.wahl=null;rasterSpeichernEntwurf();rasterZeichnen()});
 }
 /* Noten in der Live-Beobachtung (Test, Abfrage, Referat …), Skala der Lerngruppe: Punkte bei NP, sonst Noten 1–6 */
 const NOTEN_ARTEN=["Mitarbeit","Test","Abfrage","Referat","Hausaufgabe","Protokoll","Sonstige Leistung"];
@@ -1998,11 +2029,11 @@ function reglerKnopfAktualisieren(){const b=$("#r-rg-alle");if(!b)return;const n
 // Regler bleiben stehen, wo sie hingeschoben wurden. Erst „Regler eintragen“ übernimmt alle verschobenen Werte auf einmal.
 function reglerVerdrahten(box,kFn){
   box.querySelectorAll(".r-rg").forEach(inp=>inp.addEventListener("input",()=>{const k=kFn(inp);if(!k||abwesend(k))return;R.regler[k]=+inp.value;R.bewegt[k]=true;
-    const sp=inp.closest(".r-regler");sp.querySelector(".r-rg-z").value=reglerZahl(R.skala,+inp.value);sp.querySelector(".r-rg-z").classList.remove("falsch");sp.querySelector(".r-rg-t").textContent=reglerHinweis(R.skala,+inp.value);sp.classList.add("bewegt");reglerKnopfAktualisieren()}));
+    const sp=inp.closest(".r-regler");sp.querySelector(".r-rg-z").value=reglerZahl(R.skala,+inp.value);sp.querySelector(".r-rg-z").classList.remove("falsch");sp.querySelector(".r-rg-t").textContent=reglerHinweis(R.skala,+inp.value);sp.classList.add("bewegt");reglerKnopfAktualisieren();rasterEntwurfBald()}));
   box.querySelectorAll(".r-rg-z").forEach(f=>{const sp=f.parentElement,rg=sp.querySelector(".r-rg");
     f.addEventListener("focus",()=>f.select());
     f.addEventListener("input",()=>{const k=kFn(f);if(!k||abwesend(k))return;const v=reglerParse(R.skala,f.value);f.classList.toggle("falsch",v==null&&f.value.trim()!=="");if(v==null)return;
-      R.regler[k]=v;R.bewegt[k]=true;rg.value=v;sp.querySelector(".r-rg-t").textContent=reglerHinweis(R.skala,v);sp.classList.add("bewegt");reglerKnopfAktualisieren()});
+      R.regler[k]=v;R.bewegt[k]=true;rg.value=v;sp.querySelector(".r-rg-t").textContent=reglerHinweis(R.skala,v);sp.classList.add("bewegt");reglerKnopfAktualisieren();rasterEntwurfBald()});
     // Enter trägt die Zahl für dieses Kind sofort ein
     f.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;ev.preventDefault();const k=kFn(f);if(!k)return;if(abwesend(k))return abwesendHinweis(k);
       const v=reglerParse(R.skala,f.value);if(v==null){$("#r-guard").hidden=false;$("#r-guard").textContent=R.skala==="note"?"Bitte eine Note von 1 bis 6 eintippen, z. B. 2,5 oder 2-.":R.skala==="np"?"Bitte Punkte von 0 bis 15 eintippen.":"Bitte eine Zahl von −2 bis 2 oder ++, +, o, -, -- eintippen.";return}
@@ -2033,7 +2064,7 @@ function notizPruefen(t){
 function rasterUebersicht(){
   const sec=$("#raster");
   const zeilen=R.eintraege.map((e,i)=>`<tr class="${e.kat==="!"&&!e.text?"fehlt":""}"><td class="m">${esc(e.zeit)}</td><td class="m">${esc(e.k)}</td><td>${esc(anzeigeName(e.k))}</td><td class="m">${esc(e.kat==="A"||e.kat==="NO"?symText(e.kat,e.st,e.sk,e.art):e.kat==="N"?"Notiz":e.kat==="!"?"!":e.kat==="*"?"*":e.kat==="MM"?"MM "+mmText(e.st,e.sk):e.kat+" "+e.st)}</td><td class="r-sit"><textarea data-i="${i}" rows="1" placeholder="${e.kat==="!"?"Bitte beobachtbar beschreiben":e.kat==="N"?"Notiz":"Situation (optional)"}">${esc(e.text)}</textarea></td><td><button class="btn ghost small" data-weg="${i}" aria-label="Eintrag löschen">✕</button></td></tr>`).join("");
-  sec.innerHTML=`<div class="r-kopf"><h2>${esc(R.gid)} · Freigabe</h2><span class="uhr">${R.eintraege.length} Einträge</span><span class="sp"></span><button class="btn ghost small" id="r-zurueck">Zurück zur Beobachtung</button></div>
+  sec.innerHTML=`<div class="r-kopf"><h2>${esc(R.gid)} · Freigabe${R.heute!==heuteISO()?" · "+datumDE(R.heute):""}</h2><span class="uhr">${R.eintraege.length} Einträge</span><span class="sp"></span><button class="btn ghost small" id="r-zurueck">Zurück zur Beobachtung</button><button class="btn ghost small" id="r-pause" title="Schließt die Freigabe (Esc). Alles bleibt gesichert, später geht es hier weiter.">Unterbrechen</button></div>
     <div class="actions"><button class="btn primary" id="r-speichern"${R.eintraege.length?"":" disabled"}>Freigeben und in Akten speichern</button><button class="btn ghost" id="r-verwerfen">Verwerfen</button><span class="toast" id="r-toast" role="status"></span></div>
     <div class="guard" id="r-guard" hidden></div>
     ${R.eintraege.length?`<div class="r-tab-wrap"><table class="r-tab"><thead><tr><th>Zeit</th><th>Kürzel</th><th>Name (nur hier)</th><th>Was</th><th>Situation</th><th></th></tr></thead><tbody>${zeilen}</tbody></table></div>`:`<p>Keine Einträge in dieser Stunde.</p>`}
@@ -2044,9 +2075,10 @@ function rasterUebersicht(){
   sec.querySelectorAll("textarea[data-i]").forEach(inp=>{hoch(inp);inp.addEventListener("input",()=>{hoch(inp);R.eintraege[+inp.dataset.i].text=inp.value.replace(/\s*\n\s*/g," ").trim();rasterSpeichernEntwurf()});
     inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey)ev.preventDefault()})});
   sec.querySelectorAll("[data-weg]").forEach(b=>b.addEventListener("click",()=>{R.eintraege.splice(+b.dataset.weg,1);rasterSpeichernEntwurf();rasterUebersicht()}));
-  $("#r-zurueck").addEventListener("click",()=>{R.ende=false;rasterZeichnen()});
+  $("#r-zurueck").addEventListener("click",()=>{R.ende=false;rasterSpeichernEntwurf();rasterZeichnen()});
+  $("#r-pause").addEventListener("click",()=>window.liveUnterbrechenMitMeldung());
   $("#r-verwerfen").addEventListener("click",()=>{if($("#r-verwerfen").dataset.sicher!=="1"){$("#r-verwerfen").dataset.sicher="1";$("#r-verwerfen").textContent="Wirklich verwerfen?";return}
-    store.set(R.schluessel,null);R=null;sec.hidden=true;sec.innerHTML=""});
+    store.set(R.schluessel,null);R=null;sec.hidden=true;sec.innerHTML="";if(window.liveOffenZeigen)window.liveOffenZeigen()});
   $("#r-speichern").addEventListener("click",async()=>{
     const g=$("#r-guard");
     const offen=R.eintraege.filter(e=>e.kat==="!"&&!e.text);if(offen.length){g.hidden=false;g.textContent=`${offen.length} „!“-Einträge ohne Beschreibung. Bitte ergänzen oder löschen.`;return}
@@ -2067,7 +2099,7 @@ function rasterUebersicht(){
       }
       const n=R.eintraege.length,kinder=Object.keys(proKind).length;
       store.set(R.schluessel,null);await ordnerLesen(root);renderOrdner();
-      const gid=R.gid;R=null;
+      const gid=R.gid;R=null;if(window.liveOffenZeigen)window.liveOffenZeigen();
       sec.innerHTML=`<div class="r-kopf"><h2>${esc(gid)} gespeichert</h2><span class="sp"></span><button class="btn ghost small" id="r-zu">Schließen</button></div><p>${n} Einträge bei ${kinder} Kindern in den Akten ergänzt.</p><div class="actions"><button class="btn ghost" id="r-auswerten">Mit Claude auswerten</button></div>`;
       $("#r-zu").addEventListener("click",()=>{sec.hidden=true;sec.innerHTML=""});
       $("#r-auswerten").addEventListener("click",()=>{sec.hidden=true;auswertenMitClaude(gid)});

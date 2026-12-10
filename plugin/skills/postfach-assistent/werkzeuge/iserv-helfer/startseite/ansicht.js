@@ -34,7 +34,8 @@ function adresseLesen(){
 }
 function geheZu(hash){if(location.hash!=="#"+hash)location.hash=hash;else anwenden()}
 function anwenden(){
-  if(!$("#raster").hidden&&!location.hash.startsWith("#live"))$("#raster").hidden=true;
+  // Wer die Live-Beobachtung über die Navigation oder „Zurück“ im Browser verlässt, unterbricht sie: alles bleibt gesichert.
+  if(!$("#raster").hidden&&!location.hash.startsWith("#live"))liveUnterbrechenMitMeldung();
   const v=adresseLesen()||store.get("ansicht","heute");
   store.set("ansicht",v==="werkzeuge"&&$("#q").value?store.get("ansicht","heute"):v);
   ansichtZeigen(v);
@@ -56,7 +57,57 @@ dialog.addEventListener("mousedown",e=>{if(e.target===dialog){const b=slot.query
 const sv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(o){if(this===slot)return;return sv.call(this,o)};
 
 /* ---------- Live-Beobachtung: eigene Ansicht ---------- */
-new MutationObserver(()=>{const an=!$("#raster").hidden;document.body.classList.toggle("live-an",an);if(an){slot.innerHTML="";window.scrollTo({top:0})}}).observe($("#raster"),{attributes:true,attributeFilter:["hidden"]});
+new MutationObserver(()=>{const an=!$("#raster").hidden;document.body.classList.toggle("live-an",an);if(an){slot.innerHTML="";window.scrollTo({top:0})}else liveOffenZeigen()}).observe($("#raster"),{attributes:true,attributeFilter:["hidden"]});
+
+/* ---------- Live-Beobachtung unterbrechen und später weitermachen (ab Helfer 0.55, Pauls Wunsch 10.12.2026) ----------
+   Entwürfe liegen je Lerngruppe und Tag im Browser (live-<gruppe>-<JJJJ-MM-TT>, nur Kürzel). Unterbrochene erscheinen oben mit „Weitermachen“,
+   auch von früheren Tagen (die Einträge behalten dann ihr Datum). Erst „Stunde beenden“ › „Freigeben“ schreibt in die Akten. */
+function liveEntwuerfe(){
+  const out=[];
+  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i)||"";const m=key.match(/^sa-live-(.+)-(\d{4}-\d{2}-\d{2})$/);if(!m||!gruppeVon(m[1]))continue;
+    let v=null;try{v=JSON.parse(localStorage.getItem(key))}catch(e){continue}   // kaputter Eintrag: überspringen, die übrigen bleiben nutzbar
+    if(!v||!Array.isArray(v.eintraege)||!(entwurfHatWas(v)||v.ende))continue;
+    out.push({gid:m[1],tag:m[2],schluessel:`live-${m[1]}-${m[2]}`,n:v.eintraege.length,zeit:v.zeit||"",am:v.unterbrochen||v.gesichert||0,ende:!!v.ende,notizen:Object.keys(v.notizen||{}).length,regler:Object.values(v.bewegt||{}).filter(Boolean).length})}
+  return out.sort((a,b)=>b.tag.localeCompare(a.tag)||b.am-a.am);
+}
+const tagText=t=>t===heuteISO()?"heute":`am ${WT[new Date(t+"T12:00").getDay()]}, ${datumDE(t)}`;
+function liveOffenZeigen(){
+  const h=$("#hinweise");if(!h)return;let box=$("#live-offen");
+  const l=liveEntwuerfe().filter(x=>!(typeof R!=="undefined"&&R&&R.schluessel===x.schluessel&&!$("#raster").hidden));
+  if(!l.length){if(box)box.remove();return}
+  if(!box){box=document.createElement("div");box.id="live-offen";box.className="hw live-offen";box.setAttribute("role","region");box.setAttribute("aria-label","Unterbrochene Live-Beobachtung");h.prepend(box)}
+  box.innerHTML=`<b class="lo-t">● ${l.length===1?"Unterbrochene Live-Beobachtung":l.length+" unterbrochene Live-Beobachtungen"}</b>`+l.map(x=>{
+    const was=[`${x.n} ${x.n===1?"Eintrag":"Einträge"}`,x.notizen?`${x.notizen} angefangene ${x.notizen===1?"Notiz":"Notizen"}`:"",x.regler?`${x.regler} verschobene Regler`:"",x.ende?"bei der Freigabe":""].filter(Boolean).join(", ");
+    const am=x.am?new Date(x.am):null,amText=am?(isoTag(am)===x.tag?` · zuletzt ${hhmm(am)}`:` · zuletzt ${datumDE(isoTag(am))} ${hhmm(am)}`):"";
+    return `<div class="lo-zeile"><span class="lo-text"><b>${esc(x.gid)}</b> ${esc(tagText(x.tag))}${x.zeit?" ab "+esc(x.zeit):""}${esc(amText)} · ${esc(was)}</span><button class="btn live-btn small" data-weiter="${esc(x.schluessel)}" data-g="${esc(x.gid)}" data-t="${esc(x.tag)}" title="Beobachtung mit allen Einträgen, Notizen, Reglern und Anwesenheiten wieder öffnen">Weitermachen</button></div>`}).join("")
+    +`<small class="lo-hilfe">Alles ist im Browser gesichert. In die Akten kommt es erst mit „Stunde beenden“ und „Freigeben“; dort kannst du auch verwerfen.</small>`;
+  box.querySelectorAll("[data-weiter]").forEach(b=>b.addEventListener("click",()=>{store.set("letzte-gruppe",b.dataset.g);rasterStarten(b.dataset.g,null,{tag:b.dataset.t})}));
+}
+function liveUnterbrechenMitMeldung(){
+  const i=liveUnterbrechen();liveOffenZeigen();
+  if(i&&i.gespeichert)toast(`Live-Beobachtung ${i.gid} unterbrochen. Alles ist gesichert, „Weitermachen“ steht oben.`);
+  if(S.v==="heute")renderHeute();else if(S.v==="gruppen"&&S.gid)gruppeZeigen(S.gid,S.reiter,true);
+}
+window.liveOffenZeigen=liveOffenZeigen;window.liveUnterbrechenMitMeldung=liveUnterbrechenMitMeldung;
+const liveHeuteOffen=gid=>liveEntwuerfe().some(x=>x.gid===gid&&x.tag===heuteISO());
+// Esc schließt die Live-Beobachtung (= unterbrechen), außer beim Tippen; offene Felder (Note, Minuten) schließen sich zuerst selbst.
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||$("#raster").hidden||e.defaultPrevented)return;
+  if(e.target&&e.target.matches&&e.target.matches("input,textarea,select,[contenteditable]"))return;
+  if(!dialog.hidden||$(".nm-edit"))return;
+  e.preventDefault();liveUnterbrechenMitMeldung();
+});
+// Zweites Fenster mit derselben Stunde: nicht still überschreiben (Checkliste Punkt 25)
+window.addEventListener("storage",e=>{
+  if(!e.key||!e.key.startsWith("sa-live-"))return;
+  if($("#raster").hidden){liveOffenZeigen();return}
+  if(typeof R==="undefined"||!R||e.key!=="sa-"+R.schluessel)return;
+  let v=null;try{v=JSON.parse(e.newValue)}catch(err){v=null}   // unlesbar = wie gelöscht behandeln
+  if(v&&v.tab===LIVE_TAB)return;
+  R.fremd=v?"Diese Stunde ist auch in einem anderen Fenster offen und wurde dort gerade geändert. Arbeite bitte nur in einem Fenster weiter, sonst überschreiben sich die Einträge."
+           :"In einem anderen Fenster wurde diese Stunde gerade gespeichert oder verworfen. Was du hier weiter einträgst, beginnt einen neuen Entwurf.";
+  rasterZeichnen();
+});
 
 /* ---------- Lerngruppe ---------- */
 const _zeigeGruppe=zeigeGruppe,_zeigeNoten=zeigeNoten,_kl=kuerzellisteBearbeiten,_fz=window.saFehlzeiten&&window.saFehlzeiten.zeigen;
@@ -81,7 +132,7 @@ function gruppeZeigen(gid,reiter,ausAdresse){
     inhaltLeer(ordner.zustand==="an"?"Noch keine Lerngruppe angelegt. Links mit „+ Neue Lerngruppe“ beginnen.":"Sobald links dein Datenordner verbunden ist, stehen hier deine Lerngruppen mit Akten, Noten, Fehlzeiten und Namen.");return}
   const feld=n=>((g.gruppeText.match(new RegExp("^"+n+":\\s*(.+)$","mi"))||[])[1]||"").trim();
   const info=[feld("fach")+(feld("kurs")?" "+feld("kurs"):""),`${g.akten.length} Kinder`,g.offen?`${g.offen} offene ${g.offen===1?"Punkt":"Punkte"}`:""].filter(Boolean).join(" · ");
-  kopf.innerHTML=`<h2>${esc(g.id)}</h2><span class="info">${esc(info)}</span><span class="sp"></span><button class="btn live-btn" id="lg-live">● Live-Beobachtung</button><button class="btn primary" id="lg-leb" title="Noten für LEB-online auswählen und eintragen lassen; speichern tust du in LEB-online selbst">Nach LEB-online</button>`;
+  kopf.innerHTML=`<h2>${esc(g.id)}</h2><span class="info">${esc(info)}</span><span class="sp"></span><button class="btn live-btn" id="lg-live"${liveHeuteOffen(g.id)?' title="Die Beobachtung von heute ist unterbrochen. Alles ist noch da."':""}>${liveHeuteOffen(g.id)?"● Weitermachen":"● Live-Beobachtung"}</button><button class="btn primary" id="lg-leb" title="Noten für LEB-online auswählen und eintragen lassen; speichern tust du in LEB-online selbst">Nach LEB-online</button>`;
   $("#lg-live").addEventListener("click",()=>{store.set("letzte-gruppe",g.id);rasterStarten(g.id,null)});
   if(typeof skalaStandard==="function"&&skalaStandard(g.id,g.gruppeText)==="np")$("#lg-leb").hidden=true;
   $("#lg-leb").addEventListener("click",async()=>{S.notenOpt={leb:store.get("leb-quelle-"+g.id,null)};if(S.reiter==="noten")await reiterZeigen();else await gruppeZeigen(g.id,"noten");
@@ -143,7 +194,7 @@ function renderHeute(){
     const akt=r.querySelector(".akt");
     const knopf=(text,cls,fn,tipp)=>{const b=document.createElement("button");b.className="btn small "+cls;b.textContent=text;if(tipp)b.title=tipp;b.addEventListener("click",fn);akt.appendChild(b)};
     if(g&&!aus){
-      if(!vorbei)knopf("● Live-Beobachtung",laeuft||naechste?"live-btn":"ghost",()=>{store.set("letzte-gruppe",g.id);rasterStarten(g.id,e)});
+      if(!vorbei||liveHeuteOffen(g.id))knopf(liveHeuteOffen(g.id)?"● Weitermachen":"● Live-Beobachtung",laeuft||naechste?"live-btn":"ghost",()=>{store.set("letzte-gruppe",g.id);rasterStarten(g.id,e)});
       knopf("Gruppe","ghost",()=>gruppeZeigen(g.id,store.get("lg-reiter","akten")),"Akten, Noten, Fehlzeiten und Namen von "+g.id);
     }else if(!aus)knopf(gid?"Stunde":"Lerngruppe zuordnen","ghost",()=>zeigeStunde(e),"Welche Lerngruppe ist das? Die Zuordnung gilt für alle Stunden mit diesem Titel.");
     box.appendChild(r);
@@ -187,7 +238,7 @@ function hinweisePruefen(){
 }
 new MutationObserver(hinweisePruefen).observe($("#einr"),{childList:true,attributes:true});
 if(sich)new MutationObserver(hinweisePruefen).observe(sich,{attributes:true,attributeFilter:["hidden"]});
-const _ro=renderOrdner;renderOrdner=function(){_ro();setTimeout(()=>{hinweisePruefen();if(S.v==="gruppen")gruppeZeigen(S.gid,S.reiter,true);if(S.v==="heute")renderHeute();if(S.v==="einstellungen")renderEinst()},0)};
+const _ro=renderOrdner;renderOrdner=function(){_ro();setTimeout(()=>{hinweisePruefen();liveOffenZeigen();if(S.v==="gruppen")gruppeZeigen(S.gid,S.reiter,true);if(S.v==="heute")renderHeute();if(S.v==="einstellungen")renderEinst()},0)};
 
 /* ---------- Suche: findet auch Lerngruppen und Kürzel ---------- */
 function suchZiele(roh){

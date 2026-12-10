@@ -41,6 +41,8 @@
     "Namen ausblenden":"Zeigt wieder nur Kürzel.",
     "Starten":"Startet die Live-Beobachtung für die gewählte Lerngruppe.",
     "Live-Beobachtung":"Notizen und Noten während der Stunde, direkt in die Akten.",
+    "Unterbrechen":"Schließt die Live-Beobachtung. Alles bleibt gesichert; mit „Weitermachen“ oben geht es später genau dort weiter.",
+    "Weitermachen":"Öffnet die unterbrochene Live-Beobachtung wieder, mit allen Einträgen, Notizen, Reglern und Anwesenheiten.",
     "Stunde beenden":"Beendet die Beobachtung. Danach kannst du die Notizen prüfen und in die Akten speichern.",
     "In Akten speichern":"Schreibt die bestätigten Notizen in die Akten.",
     "Freigeben und in Akten speichern":"Übernimmt die Einträge und schreibt sie in die Akten.",
