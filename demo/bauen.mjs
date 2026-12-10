@@ -23,7 +23,7 @@ let html = fs.readFileSync(path.join(helfer, "startseite", "start.html"), "utf8"
 const anker = '<script src="../startseite-bruecke.js"></script>';
 if (!html.includes(anker)) throw new Error("start.html: Brücken-Skript nicht gefunden, demo-modus.js kann nicht eingesetzt werden.");
 html = html.replace(anker, `<script src="demo-modus.js"></script>\n${anker}`)
-  .replace("<title>Schulassistenz</title>", "<title>Schulassistenz · Demo</title>");
+  .replace("<title>Schulassistenz</title>", `<title>Schulassistenz · Demo</title>\n<meta name="claude:search" content="Vorführfassung einer Startseite für Lehrkräfte mit erfundenen Daten: Tagesplan, Lerngruppen, Noten, Fehlzeiten-Ampel, Konferenz-Mappe und Werkzeuge im dunklen Heft-Design. Zum Durchklicken bei einer Vorstellung im Kollegium.">`);
 fs.writeFileSync(path.join(ziel, "startseite", "demo.html"), html);
 fs.rmSync(path.join(ziel, "startseite", "start.html"));
 
@@ -42,6 +42,7 @@ for (const f of fs.readdirSync(path.join(ziel, "werkzeuge")).filter(n => n.endsW
 const weiter = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schulassistenz · Demo</title>
+<meta name="claude:search" content="Vorführfassung einer Startseite für Lehrkräfte mit erfundenen Daten: Tagesplan, Lerngruppen, Noten, Fehlzeiten-Ampel, Konferenz-Mappe und Werkzeuge im dunklen Heft-Design. Zum Durchklicken bei einer Vorstellung im Kollegium.">
 <style>html,body{margin:0;background:#191816;color:#efe8da;font:16px/1.5 "Segoe UI",system-ui,sans-serif}main{max-width:560px;margin:15vh auto;padding:0 20px}a{color:#8fb3e8}</style>
 <script src="startseite/weiter.js"></script></head>
 <body><main><h1>Schulassistenz · Demo</h1><p>Die Demo öffnet sich gleich. Falls nicht: <a href="startseite/demo.html#heute">Demo öffnen</a>.</p></main></body></html>
