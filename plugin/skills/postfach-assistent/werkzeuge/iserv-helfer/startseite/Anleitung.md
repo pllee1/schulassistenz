@@ -1,6 +1,6 @@
 # Startseite von schulassistenz
 
-Eine Seite mit Knöpfen für alle Aufgaben des Plugins. Sie läuft im Browser, lädt nichts aus dem Internet nach und schickt nichts weg. Erst wenn du auf „In Claude öffnen“ klickst, öffnet sich Claude mit dem fertigen Auftrag.
+Eine Seite mit Knöpfen für alle Aufgaben des Plugins. Sie läuft im Browser, lädt nichts aus dem Internet nach und schickt nichts weg. Erst wenn du auf „In der KI öffnen“ klickst, öffnet sich Claude mit dem fertigen Auftrag.
 
 ## Öffnen
 
@@ -37,7 +37,7 @@ Seit Helfer 0.23 hat die Startseite drei Bereiche und ein Zahnrad. Jede Funktion
 - **Fenster** (Auftrag an Claude, Termine, Sicherung …) erscheinen mittig über der Seite. In der Lerngruppe erscheinen sie im Inhaltsbereich; nach „Schließen“ ist der Reiter wieder da.
 - **Namen ändern:** Doppelklick auf einen Namen (Akten mit „Namen einblenden“, Noten, Live-Beobachtung) öffnet ein kleines Feld. Enter speichert in der Kürzelliste, Esc bricht ab. Namen stehen nur dort, deshalb ist der neue Name danach überall zu sehen. Die Kürzel ändern sich nicht.
 - **Tastatur:** `/` Suche, `Esc` Fenster schließen, `Alt`+`1`/`2`/`3` Heute, Lerngruppen, Werkzeuge, `Alt`+`0` Einrichtung & Daten. Die Zurück-Taste des Browsers springt zur vorigen Ansicht; die Seite öffnet beim nächsten Mal dort, wo du warst.
-- **Blau „mit Claude“:** öffnet ein Feld für Lerngruppe, Kürzel oder Thema, zeigt den Auftrag und öffnet Claude. Steht im Kürzelfeld etwas, das wie ein Name aussieht, bleibt der Knopf gesperrt.
+- **Blau „mit KI“:** öffnet ein Feld für Lerngruppe, Kürzel oder Thema, zeigt den Auftrag und öffnet Claude. Steht im Kürzelfeld etwas, das wie ein Name aussieht, bleibt der Knopf gesperrt.
 - **Werkzeuge auf diesem PC:** Pseudonymisierer und Abschluss-Check öffnen sich als eigene Seite des Helfers. Sie sind abgeschottet: kein Netz, kein Zugriff auf andere Daten.
 
 ## Live-Beobachtung im Raster
@@ -51,7 +51,7 @@ Braucht den verbundenen Datenordner. Das Raster zeigt jedes Kind der Lerngruppe 
 - **Rückgängig** nimmt den letzten Eintrag zurück. Der Entwurf wird laufend im Browser gesichert, auch wenn das Fenster zugeht.
 - **Sitzplan anordnen:** ein Kind antippen, dann den Platz, vor den es soll. Die Reihenfolge bleibt je Lerngruppe gespeichert.
 - **Stunde beenden:** Übersicht zum Prüfen. Situationen ergänzen, Einträge löschen, `!` braucht eine Beschreibung. „Freigeben und in Akten speichern“ schreibt je Kind eine Zeile in die Akte (nur Kürzel): Mitarbeit und Noten unter „Leistungen“, alles andere unter „Arbeits- und Sozialverhalten“.
-- **Mit Claude auswerten:** gibt Claude nur Kürzel und Beobachtungszeilen, z. B. für mündliche Noten.
+- **Mit KI auswerten:** gibt Claude nur Kürzel und Beobachtungszeilen, z. B. für mündliche Noten.
 
 ## Material suchen (Materiallager)
 
@@ -60,7 +60,7 @@ Die Kachel „Material suchen“ (Reiter Material) macht deine vorhandenen Mater
 - Filter für Fach, Jahrgang und Art; „nur Wissensbasis“ zeigt die Quellen der Einheiten (Ordner `90_Quellen`, Buchseiten, Literatur).
 - „Ansehen“ öffnet PDFs und Bilder im Browser, Word- und PowerPoint-Dateien kommen als Kopie; zum Bearbeiten „Pfad kopieren“ und im Explorer öffnen.
 - „Weiterverwenden“ gibt Claude Titel und Pfad mit, z. B. für eine Fassung auf anderem Niveau.
-- „Für Claude speichern“ legt `materiallager/bestand.csv` im Datenordner an, damit Claude den Bestand ohne Suchen kennt. Nach größeren Änderungen „Neu einlesen“.
+- „Für die KI speichern“ legt `materiallager/bestand.csv` im Datenordner an, damit Claude den Bestand ohne Suchen kennt. Nach größeren Änderungen „Neu einlesen“.
 - Auch das Suchfeld oben zeigt Treffer aus dem Materiallager.
 - Übersprungen werden immer der Datenordner und Ordner mit Schülerdaten (Anträge, Elternbriefe, Noten, Korrektur, Zeugnis, Protokolle …). Eigene Ausnahmen in `meine-einstellungen.js` unter `materiallager.ausschliessen`.
 - Der Ordnerzugriff gilt nur in diesem Browser und muss an jedem PC einmal erteilt werden.
@@ -96,7 +96,7 @@ Kachel „Fehlzeiten-Ampel“ (Verwaltung) oder rechts unter „Fehlzeiten“. F
 - **„Eltern informiert …“** trägt das Datum in die Akte ein (Bereich Termine). Ab dann zählt die Schwelle neu.
 - **„In die Akten übernehmen …“** zeigt je Kind eine Zeile mit der Zahl der **ganzen Fehltage** (davon unentschuldigt/entschuldigt/offen) und schreibt sie nach deiner Bestätigung in die Akte, Bereich Termine, z. B. `2026-11-21 | Beleg | Fehlzeiten-Stand 21.11.2026 (seit 22.09.2026): 9 ganze Fehltage (unentschuldigt 3, entschuldigt 6) | Quelle: IServ-Klassenbuch (Startseite, Fehlzeiten) | bestätigt`. Einzelne Stunden und Verspätungen zählen nicht. Das IServ-Klassenbuch liefert die Fehltage selbst; bei WebUntis gilt ein Tag als ganz, wenn das Kind an dem Tag so viele Stunden fehlt wie das Kind mit den meisten Fehlstunden an diesem Tag (mindestens 4). Steht dieselbe Zeile schon in der Akte, wird sie nicht doppelt geschrieben.
 - **Vermerke aus dem IServ-Klassenbuch** (Statistik › Vermerke, Excel oder CSV, auch je Kind): einfach mit einlesen oder über „Aus dem IServ-Klassenbuch holen“ mitnehmen. Unter der Ampel erscheint eine Liste „Vermerke aus dem Klassenbuch“. Namen von Kindern in den Texten sind schon durch Kürzel ersetzt (aus allen Kürzellisten; ein mehrdeutiger Vorname wird zu „[Name]“). Steht noch etwas wie „Frau Müller“ darin, ist das Feld gelb markiert. Jeder Text lässt sich ändern oder abwählen. „Ausgewählte in die Akten“ schreibt in den Bereich Arbeits- und Sozialverhalten, wahlweise je Kind eine Zeile mit Anzahl (`Vermerke im Klassenbuch 24.09.–01.10.2026: Hausaufgaben vergessen (2×)`) oder jeden Vermerk einzeln. Mit Wertung: `6 Vermerke (6 negativ) im Klassenbuch 23.09.–04.11.2026: Hausaufgaben vergessen (5×); Keine Sportsachen`. Gelesen werden die Spalten des Schülervermerke-Exports: Wertung, Schüler, Datum („04.11.2026 - 2. Stunde“), Kategorie, Bemerkung. Lehrkraft und Stunde werden nicht übernommen. Der IServ-Export hat kein Fach; steht eine Fach-Spalte in der Datei, kommt das Fach vorn mit (`De – Hausaufgaben vergessen`). Die „Schülerübersicht nach Wertung“ (nur Zahlen) wird übersprungen.
-- **„Stand speichern“** legt `ausgaben/fehlzeiten/fehlzeiten-<gruppe>.tsv` an, nur mit Kürzeln (beim IServ-Klassenbuch mit zusätzlicher Spalte Fehltage). Die liest auch Claude („Mit Claude abgleichen“). Abwesenheitsgründe, Texte und die Externe Id werden nie gespeichert.
+- **„Stand speichern“** legt `ausgaben/fehlzeiten/fehlzeiten-<gruppe>.tsv` an, nur mit Kürzeln (beim IServ-Klassenbuch mit zusätzlicher Spalte Fehltage). Die liest auch Claude („Mit KI abgleichen“). Abwesenheitsgründe, Texte und die Externe Id werden nie gespeichert.
 - **Ferien:** Damit Ferien nicht als Schultage zählen, in `meine-einstellungen.js` eintragen, z. B. `ferien: [["2026-12-23", "2027-01-08"]]`.
 
 ## Kürzel verknüpfen
@@ -109,7 +109,7 @@ Tragen Klassenarbeiten statt des Namens einen Schüler-Code (z. B. KV001), ergä
 
 ## Akten anzeigen (Edge oder Chrome)
 
-Rechts „Datenordner verbinden“ und den Ordner wählen, in dem die Startseite liegt. Die Seite liest dann die Lernstandsakten und zeigt je Lerngruppe die Zahl der Akten und der offenen Punkte. Klick auf eine Lerngruppe zeigt die Akten, „Mit Claude besprechen“ öffnet einen Auftrag dazu. Die Seite liest nur, sie ändert nichts. Der Browser fragt einmal je Sitzung nach („Akten anzeigen“).
+Rechts „Datenordner verbinden“ und den Ordner wählen, in dem die Startseite liegt. Die Seite liest dann die Lernstandsakten und zeigt je Lerngruppe die Zahl der Akten und der offenen Punkte. Klick auf eine Lerngruppe zeigt die Akten, „Mit KI besprechen“ öffnet einen Auftrag dazu. Die Seite liest nur, sie ändert nichts. Der Browser fragt einmal je Sitzung nach („Akten anzeigen“).
 
 Lernstandsakten gibt es erst, wenn die Schulleitung der Verarbeitung von Schülerdaten zugestimmt hat.
 
@@ -230,7 +230,7 @@ Liegen die Schülerdaten auf IServ, bietet die Startseite oben „Automatische D
 
 ## Akten-Einträge von Claude (Akten-Eingang, ab Helfer 0.48)
 Die Claude-App kann Netzlaufwerke wie das IServ-Laufwerk nicht freigeben. Claude legt bestätigte Akten-Einträge (z. B. nach einer Klausurkorrektur) deshalb als Datei in deinem Datenordner ab: `akten-eingang/`.
-- Die Startseite zeigt oben „Claude hat … Akten-Einträge abgelegt“. **Übernehmen** trägt sie in die Akten auf IServ ein; was schon wörtlich drinsteht, wird übersprungen. Danach wird die Datei gelöscht (`akten-eingang/protokoll.md` hält nur Datum, Datei und Anzahl fest).
+- Die Startseite zeigt oben „Die KI hat … Akten-Einträge abgelegt“. **Übernehmen** trägt sie in die Akten auf IServ ein; was schon wörtlich drinsteht, wird übersprungen. Danach wird die Datei gelöscht (`akten-eingang/protokoll.md` hält nur Datum, Datei und Anzahl fest).
 - **Einträge ansehen** zeigt vorher genau, was eingetragen wird. **Verwerfen** (zweimal klicken) löscht die Datei, ohne etwas einzutragen.
 - Eine Datei mit Fehlern (Lerngruppe oder Kürzel gibt es nicht) wird nicht übernommen; bitte Claude, sie zu berichtigen.
 - Damit Claude die richtigen Kürzel und Schüler-Codes kennt, schreibt die Seite `akten-eingang/lerngruppen.md` (nur Kürzel und Code → Kürzel, keine Namen, kein Akteninhalt).
@@ -254,7 +254,7 @@ Schuleigene Arbeitspläne, Vorlagen und Material der Fachgruppen liegen oft in d
 
 1. **Startseite:** In `meine-einstellungen.js` eintragen:
    `schulordner: { web: "https://<eure-iserv-adresse>/webdav/Groups", laufwerk: "S:\\" },`
-   Schulassistenz-Helfer ab 0.5 nötig (in `chrome://extensions` aktualisieren), Startseite neu laden. Unter „Material suchen“ dann „Gruppenordner wählen“ (Klassen- und Kursgruppen sind abgewählt, weil dort Abgaben von Schülerinnen und Schülern liegen) und „Schulserver einlesen“. Treffer tragen das Zeichen „Schulserver“; der Filter „Quelle“ trennt dein Material vom Schulserver. „Für Claude speichern“ legt zusätzlich `materiallager/bestand-schulserver.csv` an.
+   Schulassistenz-Helfer ab 0.5 nötig (in `chrome://extensions` aktualisieren), Startseite neu laden. Unter „Material suchen“ dann „Gruppenordner wählen“ (Klassen- und Kursgruppen sind abgewählt, weil dort Abgaben von Schülerinnen und Schülern liegen) und „Schulserver einlesen“. Treffer tragen das Zeichen „Schulserver“; der Filter „Quelle“ trennt dein Material vom Schulserver. „Für die KI speichern“ legt zusätzlich `materiallager/bestand-schulserver.csv` an.
 2. **Claude:** Explorer › „Dieser PC“ rechtsklicken › „Netzlaufwerk verbinden“, Laufwerk **S:**, Ordner `https://<eure-iserv-adresse>/webdav/Groups`, „Verbindung bei Anmeldung wiederherstellen“ anhaken, mit IServ-Daten anmelden (wie beim Laufwerk für die Schülerdaten). In der Claude-App nur die Gruppenordner freigeben, die Claude lesen soll, z. B. `S:\Fachgruppe-NaWi` und `S:\Lehrer`. Klassen- und Kursgruppen nicht freigeben. Im Profil steht das unter `ablage.schulserver`.
 3. **Auf jedem PC** einmal: Netzlaufwerk verbinden und in der Claude-App freigeben; auf der Startseite „Gruppenordner wählen“ und „Schulserver einlesen“.
 

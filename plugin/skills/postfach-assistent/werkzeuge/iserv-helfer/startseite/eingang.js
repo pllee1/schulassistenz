@@ -106,7 +106,7 @@ async function abarbeiten(namen,fragen){
       const r=await uebernehmen(datei);
       await d.removeEntry(datei.name);await protokollieren(datei.name,r);
       summe.neu+=r.neu;summe.doppelt+=r.doppelt;summe.akten+=r.akten;n++}
-    EG.meldung=n?`Von Claude übernommen: ${summe.neu} ${summe.neu===1?"Eintrag":"Einträge"} in ${summe.akten} ${summe.akten===1?"Akte":"Akten"}${summe.doppelt?`, ${summe.doppelt} standen schon drin`:""}.`:"";
+    EG.meldung=n?`Von der KI übernommen: ${summe.neu} ${summe.neu===1?"Eintrag":"Einträge"} in ${summe.akten} ${summe.akten===1?"Akte":"Akten"}${summe.doppelt?`, ${summe.doppelt} standen schon drin`:""}.`:"";
     if(n){try{await ordnerLesen(ordnerHandle);renderOrdner()}catch{}}
   }catch(e){EG.fehler=(e&&e.message)||"Übernehmen hat nicht geklappt."}
   finally{EG.laeuft=false}
@@ -124,7 +124,7 @@ let letzteUebersicht="";
 async function uebersichtSchreiben(){
   if(ordner.zustand!=="an"||!ordner.gruppen.length||!await schreibRecht(false))return;
   const teile=["---","art: akten-eingang-uebersicht",`stand: ${heuteISO()}`,"---",
-    "# Lerngruppen und Kürzel (für Claude)","Von der Startseite geschrieben, ohne Namen und ohne Akteninhalt. Nicht von Hand ändern.",
+    "# Lerngruppen und Kürzel (für die KI)","Von der Startseite geschrieben, ohne Namen und ohne Akteninhalt. Nicht von Hand ändern.",
     "Akten-Einträge als Datei in diesen Ordner legen (Format siehe Skill lernstandsakte). Die Startseite trägt sie auf IServ ein.",""];
   for(const g of ordner.gruppen){
     const ka=g.akten.filter(a=>/^[A-Za-zÄÖÜ]{1,4}\d{1,4}$/.test(a.kuerzel)).map(a=>a.kuerzel).sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
@@ -149,7 +149,7 @@ css.textContent=`#eingang-box{background:var(--surface);border:1px solid var(--l
 .eg-datei pre{margin:0;max-height:260px;overflow:auto;background:var(--bg);border-radius:6px;padding:6px 8px;font-size:12px;white-space:pre-wrap}
 .eg-datei .warn{color:var(--warn);font-size:12.5px}`;
 document.head.appendChild(css);
-const box=document.createElement("section");box.id="eingang-box";box.hidden=true;box.setAttribute("aria-label","Akten-Einträge von Claude");
+const box=document.createElement("section");box.id="eingang-box";box.hidden=true;box.setAttribute("aria-label","Akten-Einträge von der KI");
 {const h=document.getElementById("hinweise"),vor=document.getElementById("einr");if(h)h.appendChild(box);else if(vor)vor.after(box);else document.querySelector(".wrap").prepend(box)}
 
 function vorschau(datei){
@@ -162,14 +162,14 @@ function anzeigen(){
   if(d.length){
     const ok=d.filter(x=>!x.fehler.length),n=ok.reduce((s,x)=>s+x.anzahl,0);
     const bereit=typeof sdZustand==="undefined"||sdZustand==="an";
-    if(ok.length)html.push(`<p><b>Claude hat ${n} ${n===1?"Akten-Eintrag":"Akten-Einträge"} abgelegt.</b> ${ok.map(x=>esc(x.quelle||x.name)).join(" · ")}</p>`);
-    else html.push(`<p><b>${d.length===1?"Eine Datei":d.length+" Dateien"} von Claude ${d.length===1?"kann":"können"} nicht übernommen werden.</b></p>`);
+    if(ok.length)html.push(`<p><b>Die KI hat ${n} ${n===1?"Akten-Eintrag":"Akten-Einträge"} abgelegt.</b> ${ok.map(x=>esc(x.quelle||x.name)).join(" · ")}</p>`);
+    else html.push(`<p><b>${d.length===1?"Eine Datei":d.length+" Dateien"} von der KI ${d.length===1?"kann":"können"} nicht übernommen werden.</b></p>`);
     if(ok.length)html.push(`<p class="note">Sie liegen in <span class="path">${esc(pfad(ORDNER+"/"))}</span> und kommen erst mit „Übernehmen“ in die Akten${typeof sdDav==="function"&&sdDav()?" auf IServ":""}. Was schon wörtlich drinsteht, wird übersprungen.</p>`);
     if(!bereit)html.push(`<p class="note">Erst den Schülerdaten-Ordner verbinden bzw. bei IServ anmelden (Lerngruppen), dann übernehmen.</p>`);
     html.push(`<div class="zeile">${ok.length&&bereit?`<button class="btn primary small" id="eg-alle">Übernehmen (${n})</button>`:""}<button class="btn ghost small" id="eg-zeigen">${EG.offen?"Einträge ausblenden":"Einträge ansehen"}</button></div>`);
     if(EG.offen||d.some(x=>x.fehler.length))for(const [i,x] of d.entries()){
       html.push(`<div class="eg-datei"><b>${esc(x.name)}</b>${x.quelle?`<span class="note">${esc(x.quelle)}</span>`:""}
-        ${x.fehler.length?`<span class="warn">Wird nicht übernommen: ${esc(x.fehler.slice(0,4).join("; "))}${x.fehler.length>4?" …":""}. Bitte Claude bitten, die Datei zu berichtigen.</span>`:""}
+        ${x.fehler.length?`<span class="warn">Wird nicht übernommen: ${esc(x.fehler.slice(0,4).join("; "))}${x.fehler.length>4?" …":""}. Bitte die KI bitten, die Datei zu berichtigen.</span>`:""}
         ${EG.offen?`<pre>${esc(vorschau(x))}</pre>`:""}
         <div class="zeile">${!x.fehler.length&&bereit?`<button class="btn ghost small" data-eg-nimm="${i}">Nur diese übernehmen</button>`:""}<button class="btn ghost small" data-eg-weg="${i}">Verwerfen</button></div></div>`)}
   }

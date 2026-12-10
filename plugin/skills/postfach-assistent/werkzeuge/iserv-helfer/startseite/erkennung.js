@@ -301,7 +301,7 @@ function zeigen(){
       <td>${t.schritt&&t.schritt.text?esc(t.schritt.text):""}${k?`<br><button class="btn ghost small" data-erk="${i}">${esc(k.titel)}</button>`:""}${t.schritt&&t.schritt.leb&&typeof window.saLebOeffnen==="function"?` <button class="btn ghost small" data-erk-leb="${i}">Nach LEB-online</button>`:""}</td></tr>`});
   const sichtbar=liste.filter(passt);
   slot.innerHTML=`<div class="panel"><h4>Termine erkennen (Probe)</h4>
-    <p class="note">Nur Ansicht: Termine aus den eingeschalteten Kalendern${(ordner.aufgaben||[]).length?" und aus aufgaben.md":""} werden einer Art zugeordnet, mit deiner Lerngruppe verknüpft und bekommen einen Vorschlag für den nächsten Schritt. Gespeichert oder an Claude geschickt wird nichts.</p>
+    <p class="note">Nur Ansicht: Termine aus den eingeschalteten Kalendern${(ordner.aufgaben||[]).length?" und aus aufgaben.md":""} werden einer Art zugeordnet, mit deiner Lerngruppe verknüpft und bekommen einen Vorschlag für den nächsten Schritt. Gespeichert oder an die KI geschickt wird nichts.</p>
     <div class="fields">
       <label style="flex:0 1 340px">Zeitraum<select id="erk-zr">
         ${[["2-8","2 Wochen zurück bis 8 Wochen voraus"],["0-4","nächste 4 Wochen"],["4-12","4 Wochen zurück bis 12 Wochen voraus"],["20-40","ganzes Schuljahr (soweit geladen)"]].map(([v,l])=>`<option value="${v}"${v===zr?" selected":""}>${l}</option>`).join("")}</select></label>
@@ -311,7 +311,7 @@ function zeigen(){
     <p class="note" style="margin:8px 0">${liste.length} Termine aus ${kalZahl} Kalender${kalZahl===1?"":"n"}, davon ${erkannt} erkannt. ${Object.entries(zaehl).sort((a,b)=>b[1]-a[1]).map(([n,z])=>`<span class="chip"><b>${z}</b> ${esc(n)}</span>`).join(" ")}</p>
     ${kalZahl?"":`<p class="note">Noch keine Termine geladen. Bitte erst im Kalender (Knopf „Kalender“ oben) IServ verbinden oder aktualisieren.</p>`}
     <div class="r-tab-wrap erk-tab" id="erk-tab" style="height:${Math.max(200,+store.get("erk-hoehe",460)||460)}px"><table class="r-tab"><thead><tr><th>Wann</th><th>Termin</th><th>Erkannt als</th><th>Bezug</th><th>Nächster Schritt</th></tr></thead><tbody>${zeilen.join("")}</tbody></table></div>
-    <p class="note" style="margin-top:8px">Liste scrollt in sich; an der Ecke unten rechts ziehen, um sie größer oder kleiner zu machen (bleibt gespeichert). Falsch erkannt oder fehlt eine Art? Sag Claude, welcher Termin (Art und Titelmuster reichen, keine Namen), dann wird die Erkennung angepasst.</p>
+    <p class="note" style="margin-top:8px">Liste scrollt in sich; an der Ecke unten rechts ziehen, um sie größer oder kleiner zu machen (bleibt gespeichert). Falsch erkannt oder fehlt eine Art? Sag der KI, welcher Termin (Art und Titelmuster reichen, keine Namen), dann wird die Erkennung angepasst.</p>
     <div class="actions"><button class="btn ghost" id="erk-zu">Schließen</button></div></div>`;
   $("#erk-zr").addEventListener("change",e=>{store.set("erk-zeitraum",e.target.value);zeigen();nxBald()});
   $("#erk-alle").addEventListener("change",e=>{store.set("erk-alle",e.target.checked);zeigen()});
@@ -387,13 +387,31 @@ function fzZeile(gid){
   const st=f.stand?`Stand ${datumDE(f.stand).slice(0,6)}${alt>1?` (${alt} Tage alt)`:alt===1?" (gestern)":" (heute)"}`:"Stand unbekannt";
   return {ok:alt<=1&&!f.offen,text:`${st} · ${f.offen?`${f.offen} ${f.offen===1?"Kind":"Kinder"} mit offener Entschuldigung`:"keine offenen Entschuldigungen"}`};
 }
+/* ILE PLUS (ab 0.56, nur bei eingeschaltetem Schalter): Karte „ILE PLUS offen“ (vorgemerkt, noch nicht in LEB gespeichert),
+   wenn etwas älter als eine Woche ist oder ein Zeugnis-/Konferenztermin bzw. Bewertungsstopp in zwei Wochen kommt;
+   Karte „Fördermaßnahme … überprüfen“ ab einer Woche vor dem Überprüfungstermin (Ende laut LEB, sonst Beginn + 6 Wochen). */
+let ileMerkNx=[];
+try{chrome.storage.local.get("saLebIle").then(v=>{ileMerkNx=(v.saLebIle&&v.saLebIle.eintraege)||[];nxBald()}).catch(()=>{});
+  chrome.storage.onChanged.addListener((c,a)=>{if(a==="local"&&c.saLebIle){ileMerkNx=(c.saLebIle.newValue&&c.saLebIle.newValue.eintraege)||[];nxBald()}})}catch{}
+function ileKarten(roh){
+  if(typeof ileAn!=="function"||!ileAn())return [];
+  const heute=isoTag(new Date()),tg=iso=>Math.round((new Date(iso+"T12:00")-new Date(heute+"T12:00"))/864e5),out=[];
+  const w=ileMerkNx.filter(ileWartet);
+  if(w.length){const alt=w.map(x=>x.datum||isoTag(new Date(x.angelegt||Date.now()))).sort()[0];
+    const bald=roh.find(t=>t.art&&/^(konf-zeugnis|notenschluss)$/.test(t.art.id)&&t.tage>=0&&t.tage<=14);
+    if(bald||tg(alt)<=-7){const kinder={};w.forEach(x=>{const s=x.gid+"|"+x.k;(kinder[s]||(kinder[s]={k:x.k,gid:x.gid,n:0,gef:0})).n++;if(x.status==="gefuellt")kinder[s].gef++});
+      out.push({_ile:true,iso:alt,tage:tg(alt),titel:"ILE PLUS offen",art:{id:"ile",name:"ILE PLUS"},kinder:Object.values(kinder).sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k)),n:w.length,bald})}}
+  for(const u of ileUeberpruefungen(ileMerkNx)){const t=tg(u.faellig);if(t>7||t<-60)continue;
+    out.push({_ilePruef:true,iso:u.faellig,tage:t,titel:`Fördermaßnahme ${u.k} überprüfen`,art:{id:"ile-pruef",name:"Überprüfung"},u})}
+  return out.filter(t=>!nxAusgeblendet(t))}
 function nxKarten(){
   // Rückblick folgt der Auswahl „Zeitraum“ der Terminliste (höchstens 2 Wochen), voraus höchstens 3 Wochen
   const [zv,zn]=String(store.get("erk-zeitraum","2-8")).split("-").map(Number);
   const zurueck=Math.min(14,7*(zv||0)),voraus=Math.min(21,7*(zn||3));
   const von=new Date();von.setHours(0,0,0,0);von.setDate(von.getDate()-zurueck);
   const bis=new Date();bis.setHours(23,59,59,0);bis.setDate(bis.getDate()+voraus);
-  const liste=[...termineSammeln(von,bis,false),...ferienErinnerungen(von,bis)].map(erkennen).filter(t=>{
+  const roh=[...termineSammeln(von,bis,false),...ferienErinnerungen(von,bis)].map(erkennen);
+  const liste=roh.filter(t=>{
     if(!t.art||!NX_ARTEN.has(t.art.id)||!t.schritt||!(t.schritt.kachel||t.schritt.leb))return false;
     if(t.art.id==="test"&&t.tage>0)return false;               // angesagt, noch nichts zu tun
     if(t.tage>(NX_DREI_WOCHEN.has(t.art.id)?21:14))return false;
@@ -412,6 +430,7 @@ function nxKarten(){
     t.leb=lk||"unbekannt";lebDrin=true}
   for(const t of karten.filter(x=>x.art&&x.art.id==="fehlstopp")){t.klassen=fzKlassen();fzLaden(t.klassen.gids)}
   karten.sort((a,b)=>{const ua=a.tage<0?0:1,ub=b.tage<0?0:1;return ua-ub||(ua===0?a.tage-b.tage:a.tage-b.tage)});
+  try{const ik=ileKarten(roh);if(ik.length){karten.push(...ik);karten.sort((a,b)=>{const ua=a.tage<0?0:1,ub=b.tage<0?0:1;return ua-ub||a.tage-b.tage})}}catch(e){console.warn("ILE-Karten:",e)}   // Karte fehlt nur, Rest läuft
   if(lk&&!lebDrin&&!nxAusgeblendet(lk))karten.unshift(lk);
   return karten;
 }
@@ -428,8 +447,8 @@ function naechstes(){
   sec.classList.toggle("zu",!!zu);
   if(zu){sec.innerHTML=kopf;nxVerdrahten(sec,[]);return}
   const karte=(t,i)=>{
-    const dringend=t.tage<=3;
-    const kopfz=`${esc(NX_KURZ[t.art.id]||t.art.name)} · ${nxTag(t)}`;
+    const dringend=t._ile?!!t.bald:t.tage<=3;
+    const kopfz=t._ile?`ILE PLUS · ältester Eintrag ${t.tage===0?"heute":nxTag(t)}`:`${esc(NX_KURZ[t.art.id]||t.art.name)} · ${nxTag(t)}`;
     const wt=new Date(t.iso+"T12:00").toLocaleDateString("de-DE",{weekday:"short"}).replace(".","");
     const datum=`${wt} ${datumDE(t.iso).slice(0,6)}${t.zeit?`, ${t.zeit}`:""}`;
     const mein=!t._mm&&/^(klassenarbeit|test)$/.test(t.art.id)&&t.gruppe&&(t.gruppe.mehrdeutig||(t.gruppe.id&&!t.gruppe.nurKlasse));
@@ -462,6 +481,15 @@ function naechstes(){
       const k=t.schritt.kachel?ALLE.find(x=>x.id===t.schritt.kachel):null;
       const k2=t.art.id==="fehlstopp"&&t.tage<0?ALLE.find(x=>x.id==="konferenz-mappe"):null;
       knoepfe=`<ul class="nx-check">${li.join("")}</ul><div class="nx-knoepfe">${k?`<button class="btn primary small" data-nx="${i}">${esc(k.titel)}</button>`:""}${k2?`<button class="btn ghost small" data-nx-k="${i}|konferenz-mappe">${esc(k2.titel)}</button>`:""}</div>`;
+    }else if(t._ile){
+      titel=esc(t.titel);
+      text=`${t.n} ${t.n===1?"Eintrag wartet":"Einträge warten"} auf LEB-online${t.bald?`, ${esc(NX_KURZ[t.bald.art.id]||t.bald.art.name)} ${nxTag(t.bald)}`:""}. Kürzel anklicken öffnet das Kind in LEB-online.`;
+      knoepfe=`<div class="nx-gruppen">${t.kinder.map((x,j)=>`<button class="nx-gr offen" data-nx-ile="${i}|${j}" title="${esc(x.gid)}: ${x.n} vorgemerkt${x.gef?`, davon ${x.gef} schon ins Formular gefüllt`:""}. Öffnet ILE PLUS dieses Kindes in LEB-online.">${esc(x.k)} · ${x.n}</button>`).join("")}</div>`;
+    }else if(t._ilePruef){
+      const u=t.u,n=ileBeobSeit(u.gid,u.k,u.beginn).length;
+      titel=esc(t.titel)+` <span class="nx-bez">${esc(u.gid)}</span>`;
+      text=`Begonnen am ${esc(datumDE(u.beginn))}${u.ausLeb?", Ende laut LEB-online":""}. ${n?`${n} ${n===1?"Beobachtung":"Beobachtungen"} seit Beginn liegen bereit.`:"Seit Beginn noch keine Beobachtung in der Akte."}`;
+      knoepfe=`<div class="nx-knoepfe"><button class="btn primary small" data-nx-ilep="${i}">Beobachtungen ansehen</button><button class="btn ghost small" data-nx-ilel="${i}">In LEB-online öffnen</button></div>`;
     }else if(t._mm){
       titel=esc(t.titel.replace(/^Mitarbeitsnote\s*/,"").replace(/^(\d\. Quartal)\s*/,"$1, "));
       const offen=t.gruppen.filter(g=>g._mm.wenig).length;
@@ -473,7 +501,7 @@ function naechstes(){
       const k=t.schritt.kachel?ALLE.find(x=>x.id===t.schritt.kachel):null;
       knoepfe=`<div class="nx-knoepfe">${k?`<button class="btn primary small" data-nx="${i}">${esc(k.titel)}</button>`:""}${t.schritt.leb&&typeof window.saLebOeffnen==="function"?`<button class="btn ghost small" data-nx-leb="${i}">Nach LEB-online</button>`:""}</div>`;
     }
-    return `<article class="nx-karte${dringend?" dringend":""}${t.tage<0?" vorbei":""}${mein?" mein":""}">
+    return `<article class="nx-karte${dringend?" dringend":""}${t.tage<0&&!t._ile?" vorbei":""}${mein?" mein":""}">
       <div class="nx-zeile"><span class="nx-art"${NX_DREI_WOCHEN.has(t.art.id)&&!t._mm?' title="Stichtag aus deinem Kalender. Die Karte erscheint drei Wochen vorher und bleibt bis zwei Wochen danach."':""}>${kopfz}</span><span class="sp"></span>
         <button class="nx-mini" data-nx-spaeter="${i}" title="Eine Woche ausblenden">Später</button>
         <button class="nx-mini" data-nx-fertig="${i}" title="Erledigt, nicht mehr zeigen">✓</button></div>
@@ -496,6 +524,9 @@ function nxVerdrahten(sec,karten){
     if(window.saAnsicht&&saAnsicht.gruppe)saAnsicht.gruppe(gid,"fehlzeiten");else if(window.saFehlzeiten)saFehlzeiten.zeigen(gid)});
   q("[data-nx-mm]",b=>{const [i,j]=b.dataset.nxMm.split("|").map(Number);const g=karten[i].gruppen[j];
     const k=ALLE.find(x=>x.id==="beob-note");if(k){oeffne(k,{gruppe:g._gruppe.id});$("#panel-slot").scrollIntoView({behavior:"smooth",block:"start"})}});
+  q("[data-nx-ile]",b=>{const [i,j]=b.dataset.nxIle.split("|").map(Number);ileLebOeffnen(karten[i].kinder[j].k)});
+  q("[data-nx-ilep]",b=>ilePruefDialog(karten[+b.dataset.nxIlep].u));
+  q("[data-nx-ilel]",b=>ileLebOeffnen(karten[+b.dataset.nxIlel].u.k));
   q("[data-nx-spaeter]",b=>{nxSetzen(nxKey(karten[+b.dataset.nxSpaeter]),plusT(isoTag(new Date()),7));naechstes()});
   q("[data-nx-fertig]",b=>{nxSetzen(nxKey(karten[+b.dataset.nxFertig]),"erledigt");naechstes()});
 }
@@ -504,5 +535,5 @@ let nxT=null;const nxBald=()=>{clearTimeout(nxT);nxT=setTimeout(()=>{try{naechst
 if(typeof renderWoche==="function"){const alt=renderWoche;window.renderWoche=renderWoche=function(){const r=alt.apply(this,arguments);nxBald();return r}}
 nxBald();
 const knopf=$("#w-erkennen");if(knopf)knopf.addEventListener("click",zeigen);
-window.saErkennung={zeigen,naechstes,quartale,notenschluss,_test:{mmAnlaesse,ferienListe,ferienErinnerungen,ARTEN,gruppeErkennen,gruppeInfo,nummer,erkennen,schritt,woerter}};
+window.saErkennung={zeigen,naechstes,quartale,notenschluss,_test:{ileKarten,mmAnlaesse,ferienListe,ferienErinnerungen,ARTEN,gruppeErkennen,gruppeInfo,nummer,erkennen,schritt,woerter}};
 })();

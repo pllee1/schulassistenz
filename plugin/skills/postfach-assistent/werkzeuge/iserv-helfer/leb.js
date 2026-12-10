@@ -89,11 +89,11 @@
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>
     :host{all:initial}
-    .bar{color-scheme:dark;position:fixed;top:10px;right:10px;z-index:2147483647;width:min(430px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:#191816;color:#efe8da;border:1px solid #38342f;border-top:4px solid #e9786a;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:12px 14px;font:13.5px/1.45 system-ui,"Segoe UI",sans-serif}
+    .bar{color-scheme:dark;box-sizing:border-box;background:#191816;color:#efe8da;border-top:4px solid #e9786a;border-bottom:1px solid #38342f;padding:12px 14px;font:13.5px/1.45 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
     .bar.klein .rest{display:none}
     h2{font:700 15px Georgia,serif;margin:0 0 8px;display:flex;align-items:center;gap:8px}
     h2 span{flex:1}
-    .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px}
+    .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px;min-width:26px;min-height:26px}.bar.klein h2{margin:0}
     .was{background:#22201d;border-radius:8px;padding:7px 9px;margin-bottom:8px}
     .was b{color:#8fb3e8}
     .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -110,11 +110,11 @@
     .t-neu{background:#79b98a;color:#10200f}.t-gleich{background:#4a463f;color:#efe8da}.t-anders{background:#e0b45c;color:#2b1f05}.t-fehlt{background:#e9786a;color:#2a0f0b}.t-aeh{background:#8fb3e8;color:#101a2b}
     label.ub{display:flex;gap:6px;align-items:center;margin:2px 0}
   </style><div class="bar" role="region" aria-label="Schulassistenz-Helfer für LEB-online"><h2><span>Schulassistenz · LEB-online</span><button class="x" id="mini" title="Ein-/ausklappen">–</button><button class="x" id="zu" title="Schließen">×</button></h2><div class="rest" id="inhalt">Lade …</div></div>`;
-  document.documentElement.appendChild(host);
+  if (window.saDock) window.saDock.einhaengen(host); else document.documentElement.appendChild(host);
   const $ = s => root.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   $("#zu").addEventListener("click", () => host.remove());
-  $("#mini").addEventListener("click", () => $(".bar").classList.toggle("klein"));
+  $("#mini").addEventListener("click", () => { const zu = $(".bar").classList.toggle("klein"); $("#mini").textContent = zu ? "+" : "–"; if (window.saDock) window.saDock.zu(host, zu); });
   const zeigen = html => { $("#inhalt").innerHTML = html; };
   const ART = { 1: "mündlich/fachspezifisch", 2: "schriftlich" };
   const datumDE = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || ""); };

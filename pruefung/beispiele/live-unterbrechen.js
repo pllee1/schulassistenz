@@ -20,7 +20,7 @@ await rasterStarten("10d",null);await warte(200);
 const klick=(sel)=>{const b=document.querySelector(sel);if(b)b.click();return b};
 for(const [k,a] of [["I02","krank"],["I09","fehlt"]])klick(`.r-anw-b[data-k="${k}"][data-a="${a}"]`);
 for(let i=1;i<=21;i++){const k="I"+String(i).padStart(2,"0");if(k==="I02"||k==="I09")continue;
-  const syms=[...document.querySelectorAll(`.r-knoepfe .sym:not(.r-note-b)[data-k="${k}"]`)];if(syms.length){syms[i%syms.length].click();if(i%3===0)[...document.querySelectorAll(`.r-knoepfe .sym:not(.r-note-b)[data-k="${k}"]`)][(i+2)%syms.length].click()}}
+  const syms=[...document.querySelectorAll(`.r-knoepfe .sym:not(.r-note-b):not(.r-ile-b)[data-k="${k}"]`)];if(syms.length){syms[i%syms.length].click();if(i%3===0)[...document.querySelectorAll(`.r-knoepfe .sym:not(.r-note-b)[data-k="${k}"]`)][(i+2)%syms.length].click()}}
 const notiz=(k,t)=>{const f=document.querySelector(`.r-notiz2[data-k="${k}"]`);f.value=t;f.dispatchEvent(new Event("input"))};
 notiz("I04",`Hat das ${lang}-Thema eigenständig vorgestellt`);
 document.querySelector(`.r-ok[data-k="I04"]`).click();

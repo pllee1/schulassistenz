@@ -11,7 +11,7 @@ const ALLE=[...PLUGIN.filter(k=>!MEINE.some(m=>m.id===k.id)),...MEINE];
 const fehlt=[];
 if(!window.SA_KACHELN)fehlt.push("werkzeuge/startseite/kacheln.js");
 if(!window.SA_EINSTELLUNGEN)fehlt.push("werkzeuge/startseite/meine-einstellungen.js");
-if(fehlt.length){$("#banner").hidden=false;$("#banner").textContent=window.saEinstellungenQuelle==="fehlerhaft"?"meine-einstellungen.js im Datenordner (werkzeuge/startseite/) ließ sich nicht auswerten. Bitte Claude bitten, die Datei zu prüfen.":"Nicht gefunden: "+fehlt.join(", ")+" im Datenordner (Unterordner werkzeuge/startseite/). Sag Claude „Startseite einrichten“."}
+if(fehlt.length){$("#banner").hidden=false;$("#banner").textContent=window.saEinstellungenQuelle==="fehlerhaft"?"meine-einstellungen.js im Datenordner (werkzeuge/startseite/) ließ sich nicht auswerten. Bitte die KI bitten, die Datei zu prüfen.":"Nicht gefunden: "+fehlt.join(", ")+" im Datenordner (Unterordner werkzeuge/startseite/). Sag der KI „Startseite einrichten“."}
 $("#version").textContent="Startseite "+(window.SA_PLUGIN_VERSION||"?");
 
 const BEREICHE=[["planen","Planen"],["material","Material"],["unterricht","Unterrichten"],["bewerten","Beobachten & bewerten"],["kommunizieren","Eltern & Berichte"],["verwaltung","Verwaltung"],["kooperation","Kooperation"],["entwicklung","Schulentwicklung"],["selbst","Selbstmanagement"],["werkzeuge","Werkzeuge"]];
@@ -89,7 +89,7 @@ function kachel(k){
   const el=document.createElement("div");el.className="tile"+(k.typ==="lokal"?" pc":"");
   const fav=favs.includes(k.id);
   const direkt=k.typ==="lokal"&&/\.html?$/i.test(k.ziel||"");
-  const inner=`<span class="meta"><span class="${k.typ==="lokal"?"k-lokal":"k-claude"}">${k.typ==="lokal"?"öffnet lokal":"mit Claude"}</span>${istNeu(k)?'<span class="badge neu">neu</span>':""}${k.eigen?'<span class="badge eigen">eigener Skill</span>':""}</span><strong>${esc(k.titel)}</strong><span class="d">${esc(k.kurz)}</span>`;
+  const inner=`<span class="meta"><span class="${k.typ==="lokal"?"k-lokal":"k-claude"}">${k.typ==="lokal"?"öffnet lokal":"mit KI"}</span>${istNeu(k)?'<span class="badge neu">neu</span>':""}${k.eigen?'<span class="badge eigen">eigener Skill</span>':""}</span><strong>${esc(k.titel)}</strong><span class="d">${esc(k.kurz)}</span>`;
   const alsDatei=direkt&&location.protocol!=="file:";
   el.innerHTML=(direkt&&!alsDatei?`<a class="go" href="${esc(k.ziel)}" target="_blank" rel="noopener">${inner}</a>`:`<button class="go">${inner}</button>`)
     +`<button class="star" aria-pressed="${fav}" aria-label="${fav?"Aus Favoriten entfernen":"Zu Favoriten hinzufügen"}" title="${fav?"Aus Favoriten entfernen":"Zu Favoriten"}">★</button>`;
@@ -122,9 +122,9 @@ function render(){
     ziele.forEach(z=>{const b=document.createElement("button");b.className="such-ziel";b.innerHTML=`<b>${esc(z.titel)}</b><small>${esc(z.kurz)}</small>`;b.addEventListener("click",z.los);liste.appendChild(b)});
     treffer.forEach(k=>liste.appendChild(kachel(k)));
     if(!treffer.length&&!ziele.length){
-      area.innerHTML='<div class="empty"><span>Dafür gibt es noch keinen Knopf. Du kannst den Text direkt als Auftrag an Claude geben.</span><button class="btn primary" id="frei" style="justify-self:start">Als Auftrag an Claude</button></div>';
+      area.innerHTML='<div class="empty"><span>Dafür gibt es noch keinen Knopf. Du kannst den Text direkt als Auftrag an die KI geben.</span><button class="btn primary" id="frei" style="justify-self:start">Als Auftrag an die KI</button></div>';
       $("#frei").addEventListener("click",()=>oeffne({id:"frei",titel:"Freier Auftrag",typ:"claude",felder:[],auftrag:roh}));
-    }else{const f=document.createElement("p");f.className="note";f.style.marginTop="10px";f.innerHTML=`Nicht das Richtige? <button class="linkbtn" id="frei">„${esc(roh)}“ als Auftrag an Claude geben</button>`;area.appendChild(f);
+    }else{const f=document.createElement("p");f.className="note";f.style.marginTop="10px";f.innerHTML=`Nicht das Richtige? <button class="linkbtn" id="frei">„${esc(roh)}“ als Auftrag an die KI geben</button>`;area.appendChild(f);
       $("#frei").addEventListener("click",()=>oeffne({id:"frei",titel:"Freier Auftrag",typ:"claude",felder:[],auftrag:roh}))}
     matHinweis(roh).catch(()=>{});
   }else{
@@ -143,12 +143,14 @@ const nameVerdacht=v=>/\b(von|für|mit|bei|an|Frau|Herr|Herrn)\s+[A-ZÄÖÜ][a-z
 
 /* ---------- Kopieren ---------- */
 function kopiere(text,toast,auswahlEl){
-  const ok=()=>toast.textContent="Kopiert. In Claude mit Strg+V einfügen.";
+  const ok=()=>toast.textContent="Kopiert. In der KI mit Strg+V einfügen.";
   const fallback=()=>{if(auswahlEl&&auswahlEl.tagName==="TEXTAREA"){auswahlEl.focus();auswahlEl.select()}else if(auswahlEl){const r=document.createRange();r.selectNodeContents(auswahlEl);const s=getSelection();s.removeAllRanges();s.addRange(r)}toast.textContent="Markiert. Mit Strg+C kopieren."};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,fallback);else fallback();
 }
 
-/* ---------- Auftrag an Claude ---------- */
+/* ---------- Auftrag an die KI ---------- */
+// Aufträge mit Skill (Kacheln) oder Daten aus dem Datenordner brauchen das Plugin in der KI; freie Aufträge und Aufträge mit allem im Text nicht.
+const brauchtPlugin=k=>k.plugin===true||(k.plugin!==false&&!!k.skill);
 function oeffne(k,vor){
   vor=vor||{};
   const slot=$("#panel-slot");
@@ -157,11 +159,11 @@ function oeffne(k,vor){
   const f=felder.map(n=>`<label>${LABEL[n]||n}<input id="f-${n}" ${n==="kuerzel"?'class="mono"':""} ${n==="gruppe"?'list="gruppen-liste"':""} placeholder="${PLATZ[n]||""}" value="${esc(vor[n]||(n==="gruppe"?store.get("letzte-gruppe",""):""))}"></label>`).join("");
   const kopierModus=E.claude==="kopieren";
   slot.innerHTML=`<div class="panel" role="region" aria-label="${esc(k.titel)}"><h4>${esc(k.titel)}</h4>${f?`<div class="fields">${f}</div>`:""}
-    <textarea class="prompt prompt-edit" id="p-text" spellcheck="true" aria-label="Auftrag an Claude, frei bearbeitbar"></textarea>
-    <p class="note p-hinweis" id="p-hinweis">Du kannst den Auftrag hier direkt ergänzen oder umformulieren.</p>
+    <textarea class="prompt prompt-edit" id="p-text" spellcheck="true" aria-label="Auftrag an die KI, frei bearbeitbar"></textarea>
+    <p class="note p-hinweis" id="p-hinweis">Du kannst den Auftrag hier direkt ergänzen oder umformulieren.</p>${brauchtPlugin(k)?`<p class="note p-plugin" id="p-plugin"><b>ⓘ Braucht das Plugin:</b> Dieser Auftrag nutzt die Schulassistenz-Skills und deinen Datenordner. Das klappt nur in einer KI, in der das Plugin „schulassistenz“ installiert ist, und nicht jede KI kann Plugins. Ohne Plugin bekommst du nur eine allgemeine Antwort.</p>`:""}
     <div class="p-anh" id="p-anh"><label class="btn ghost small p-anh-knopf">Dateien anhängen<input type="file" id="p-datei" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.doc,.xlsx,.xls,.csv,.pptx,.txt,.md,.odt,.ods"></label><span class="p-anh-zone" id="p-zone">oder Dateien hierher ziehen</span><span id="p-chips" class="p-chips"></span></div>
     <div class="guard frage" id="p-anh-hinweis" hidden></div><div class="guard" id="p-guard" hidden></div>
-    <div class="actions">${kopierModus?`<button class="btn primary" id="p-copy">Auftrag kopieren</button>`:`<a class="btn primary" id="p-open" target="_blank" rel="noopener" href="#">In Claude öffnen</a><button class="btn ghost" id="p-copy">Nur kopieren</button>`}
+    <div class="actions">${kopierModus?`<button class="btn primary" id="p-copy">Auftrag kopieren</button>`:`<a class="btn primary" id="p-open" target="_blank" rel="noopener" href="#">In der KI öffnen</a><button class="btn ghost" id="p-copy">Nur kopieren</button>`}
     <button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="p-toast" role="status"></span></div></div>`;
   const werte=()=>Object.fromEntries(felder.map(n=>[n,$("#f-"+n).value.trim()]));
   const ta=$("#p-text");let gesperrt=false,bearbeitet=false,alt=werte();
@@ -196,7 +198,7 @@ function oeffne(k,vor){
     $("#p-chips").querySelectorAll(".r-chip-x").forEach(b=>b.addEventListener("click",()=>{anh.splice(+b.dataset.x,1);anhZeichnen()}));
     ta.value=ta.value.replace(ANH_RE,"")+anhZeile();
     const h=$("#p-anh-hinweis");h.hidden=!anh.length;
-    h.innerHTML=anh.length?`<span><b>Wichtig:</b> Der Link nimmt die Dateien nicht automatisch mit. Nach „${kopierModus?"Auftrag kopieren":"In Claude öffnen"}“ bitte in Claude über die Büroklammer (+) anhängen oder hineinziehen. Stehen Schülernamen darin, vorher mit dem <button class="linkbtn" id="p-pseudo">Pseudonymisierer</button> durch Kürzel ersetzen.</span>`:"";
+    h.innerHTML=anh.length?`<span><b>Wichtig:</b> Der Link nimmt die Dateien nicht automatisch mit. Nach „${kopierModus?"Auftrag kopieren":"In der KI öffnen"}“ bitte in der KI über die Büroklammer (+) anhängen oder hineinziehen. Stehen Schülernamen darin, vorher mit dem <button class="linkbtn" id="p-pseudo">Pseudonymisierer</button> durch Kürzel ersetzen.</span>`:"";
     const ps=$("#p-pseudo");if(ps)ps.addEventListener("click",()=>{const kk=ALLE.find(x=>x.id==="pseudonymisierer");if(kk)oeffne(kk)});
     $("#p-zone").textContent=anh.length?"weitere hierher ziehen":"oder Dateien hierher ziehen";pruefen()};
   const anhDazu=liste=>{for(const f of liste)if(!anh.some(a=>a.name===f.name&&a.size===f.size))anh.push(f);anhZeichnen()};
@@ -207,7 +209,7 @@ function oeffne(k,vor){
   panel.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();anhDazu([...e.dataTransfer.files])}});
   ta.value=erzeugt();pruefen();
   const fertig=()=>{merke(k);const g=$("#f-gruppe");if(g&&g.value.trim())store.set("letzte-gruppe",g.value.trim());setTimeout(render,50)};
-  if($("#p-open"))$("#p-open").addEventListener("click",()=>{fertig();if(anh.length)$("#p-toast").textContent=`Claude ist offen. Jetzt ${anh.length===1?"die Datei":"die "+anh.length+" Dateien"} dort anhängen.`});
+  if($("#p-open"))$("#p-open").addEventListener("click",()=>{fertig();if(anh.length)$("#p-toast").textContent=`Die KI ist offen. Jetzt ${anh.length===1?"die Datei":"die "+anh.length+" Dateien"} dort anhängen.`});
   $("#p-copy").addEventListener("click",()=>{if(gesperrt)return;fertig();kopiere(ta.value,$("#p-toast"),ta)});
   $("#p-close").addEventListener("click",()=>{slot.innerHTML=""});
   const erstes=slot.querySelector("input");(erstes||slot.querySelector(".btn")).focus({preventScroll:true});
@@ -226,12 +228,12 @@ function zeigeLokal(k){
   const slot=$("#panel-slot");merke(k);setTimeout(render,50);
   let body;
   if(k.ziel==="kuerzelliste"){
-    body=klVerschluesselt()?`<p>Deine Kürzellisten liegen verschlüsselt in <span class="path" id="p-pfad">${esc(sdPfad("kuerzellisten/"))}</span>. Namen änderst du unter Lerngruppen › Akten › „Kürzelliste bearbeiten“; dort kannst du eine Liste auch vorübergehend für Excel lesbar ablegen.</p>`:`<p>Die Kürzelliste öffnest du in Excel. ${sdExtern()?"Sie liegt im Schülerdaten-Ordner und geht nie an Claude.":"Sie bleibt auf diesem Rechner und wird nie hochgeladen."}</p>`
+    body=klVerschluesselt()?`<p>Deine Kürzellisten liegen verschlüsselt in <span class="path" id="p-pfad">${esc(sdPfad("kuerzellisten/"))}</span>. Namen änderst du unter Lerngruppen › Akten › „Kürzelliste bearbeiten“; dort kannst du eine Liste auch vorübergehend für Excel lesbar ablegen.</p>`:`<p>Die Kürzelliste öffnest du in Excel. ${sdExtern()?"Sie liegt im Schülerdaten-Ordner und geht nie an die KI.":"Sie bleibt auf diesem Rechner und wird nie hochgeladen."}</p>`
       +(E.kuerzelliste||sdExtern()?`<p>Deine Liste: <span class="path" id="p-pfad">${esc(sdExtern()?sdPfad("kuerzellisten/"):E.kuerzelliste)}</span></p>`:`<p class="note">Wo deine Liste liegt, kannst du in meine-einstellungen.js unter „kuerzelliste“ eintragen.</p>`)
       +`<p>Vorlage: <span class="path" id="${E.kuerzelliste||sdExtern()?"p-vorlage":"p-pfad"}">${esc(pfad("werkzeuge/pseudonymisierer/Kuerzelliste-Vorlage.xlsx"))}</span></p>`;
   }else{
     const ordnerZiel=/\/$/.test(k.ziel);
-    const hinweis=k.ziel==="lerngruppen/"?(freigabe()==="erteilt"?"":"<p class=\"note\">Lernstandsakten legt Claude erst an, wenn die Schulleitung zugestimmt hat. Bis dahin ist dieser Ordner leer oder fehlt.</p>"):"";
+    const hinweis=k.ziel==="lerngruppen/"?(freigabe()==="erteilt"?"":"<p class=\"note\">Lernstandsakten legt die KI erst an, wenn die Schulleitung zugestimmt hat. Bis dahin ist dieser Ordner leer oder fehlt.</p>"):"";
     body=`<p><span class="path" id="p-pfad">${esc(zielPfad(k.ziel))}</span></p>${hinweis}
       <p class="note">${ordnerZiel?"Im Explorer: Windows-Taste + E, Pfad oben in die Adresszeile einfügen.":"Die Datei kannst du hier im Browser lesen oder im Explorer mit einem Editor öffnen."}</p>`;
     if(!(sdExtern()&&SD_ORDNER.some(o=>k.ziel.startsWith(o+"/"))))body+=`<div class="actions"><a class="btn ghost small" href="${esc(k.ziel)}" target="_blank" rel="noopener">Im Browser ansehen</a></div>`;
@@ -244,7 +246,7 @@ function zeigeLokal(k){
 
 /* Wo die Kürzellisten liegen, für Hinweistexte (IServ, anderer Schülerdaten-Ordner oder Datenordner auf diesem Rechner) */
 const listenOrt=()=>sdDav()?"auf IServ":sdExtern()?"im Schülerdaten-Ordner":"auf diesem Rechner";
-function namenOrtText(){const el=$("#namen-ort");if(el)el.textContent=`Claude bekommt nur Kürzel. Namen stehen nur in deiner Kürzelliste ${listenOrt()} und werden nur hier im Browser angezeigt.`}
+function namenOrtText(){const el=$("#namen-ort");if(el)el.textContent=`Die KI bekommt nur Kürzel. Namen stehen nur in deiner Kürzelliste ${listenOrt()} und werden nur hier im Browser angezeigt.`}
 namenOrtText();
 
 /* ---------- Live ---------- */
@@ -475,19 +477,20 @@ function renderOrdner(){
 }
 function zeigeGruppe(g){
   const slot=$("#panel-slot");
-  slot.innerHTML=`<div class="panel"><div class="p-kopf"><h4>Akten ${esc(g.id)}</h4><span class="sp"></span><label class="r-skala">Sortieren <select id="g-sort">${SORT_OPT.map(([k,v])=>`<option value="${k}"${store.get("akten-sort","kuerzel")===k?" selected":""}>${v}</option>`).join("")}</select></label><button class="btn ghost small" id="g-liste" title="Namen in der Kürzelliste korrigieren oder ergänzen. Die Namen bleiben ${listenOrt()} und gehen nicht an Claude.">Kürzelliste bearbeiten</button><button class="btn ghost small" id="g-noten">Notenübersicht</button><button class="btn ghost small" id="g-namen" aria-pressed="${store.get("akten-namen",false)}">${store.get("akten-namen",false)?"Namen ausblenden":"Namen einblenden"}</button></div>
-    <div class="kids" id="kids">${g.gruppeText?`<button class="kid" data-k="">Gruppe</button>`:""}${g.akten.map(a=>`<button class="kid" data-k="${esc(a.kuerzel)}">${esc(a.kuerzel)}${a.offen?`<span class="o">${a.offen}</span>`:""}</button>`).join("")}</div>
+  slot.innerHTML=`<div class="panel"><div class="p-kopf"><h4>Akten ${esc(g.id)}</h4><span class="sp"></span><label class="r-skala">Sortieren <select id="g-sort">${SORT_OPT.map(([k,v])=>`<option value="${k}"${store.get("akten-sort","kuerzel")===k?" selected":""}>${v}</option>`).join("")}</select></label><button class="btn ghost small" id="g-liste" title="Namen in der Kürzelliste korrigieren oder ergänzen. Die Namen bleiben ${listenOrt()} und gehen nicht an die KI.">Kürzelliste bearbeiten</button><button class="btn ghost small" id="g-noten">Notenübersicht</button><button class="btn ghost small" id="g-namen" aria-pressed="${store.get("akten-namen",false)}">${store.get("akten-namen",false)?"Namen ausblenden":"Namen einblenden"}</button></div>
+    <div class="kids" id="kids" data-gid="${esc(g.id)}" data-fach="${esc(((g.gruppeText||"").match(/^fach:\s*(.+)$/m)||[])[1]||"")}">${g.gruppeText?`<button class="kid" data-k="">Gruppe</button>`:""}${g.akten.map(a=>`<button class="kid" data-k="${esc(a.kuerzel)}">${esc(a.kuerzel)}${a.offen?`<span class="o">${a.offen}</span>`:""}</button>`).join("")}</div>
     <p class="note" id="akte-hint">Kürzel anklicken, um die Akte zu lesen. Orange Zahlen sind offene Punkte.</p>
     <p class="note" id="g-wer" hidden></p>
+    <p class="note ile-kind" id="g-ile" hidden></p>
     <pre class="prompt" id="akte" hidden></pre>
-    <div class="actions"><button class="btn primary" id="akte-claude" hidden>Mit Claude besprechen</button><button class="btn ghost" id="kind-weg" hidden>Kürzel entfernen</button><button class="btn ghost" id="kind-neu">Kürzel hinzufügen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="g-toast" role="status"></span></div>
+    <div class="actions"><button class="btn primary" id="akte-claude" hidden>Mit KI besprechen</button><button class="btn ghost" id="akte-ile" hidden title="Für dieses Kind einen Eintrag für ILE PLUS in LEB-online vormerken (Aktennotiz, Fördermaßnahme, ILE …). Der Helfer füllt das Formular dort vor, du speicherst selbst.">ILE+ vormerken</button><button class="btn ghost" id="kind-weg" hidden>Kürzel entfernen</button><button class="btn ghost" id="kind-neu">Kürzel hinzufügen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="g-toast" role="status"></span></div>
     <div class="guard frage" id="g-frage" hidden></div></div>`;
   let aktiv=null,namen={};
   const nameVon=k=>{const n=namen[k];return n?[n.vor,n.nach].filter(Boolean).join(" "):""};
   function namenSetzen(){const an=store.get("akten-namen",false);
     slot.querySelectorAll(".kid[data-k]").forEach(b=>{const k=b.dataset.k;if(!k)return;let s=b.querySelector(".nm");
       const n=an?nameVon(k):"";if(!s){s=document.createElement("span");s.className="nm";b.insertBefore(s,b.querySelector(".o"))}s.textContent=n?" · "+n:"";b.title=n?n+" (Doppelklick auf den Namen ändert ihn)":"";if(n){s.dataset.nmK=k;s.dataset.nmG=g.id}});
-    const w=$("#g-wer");const n=an&&aktiv?nameVon(aktiv):"";w.hidden=!n;w.textContent=n?`${aktiv}: ${n} (Name nur hier angezeigt, geht nicht an Claude)`:"";
+    const w=$("#g-wer");const n=an&&aktiv?nameVon(aktiv):"";w.hidden=!n;w.textContent=n?`${aktiv}: ${n} (Name nur hier angezeigt, geht nicht an die KI)`:"";
     const gb=$("#g-namen");gb.textContent=an?"Namen ausblenden":"Namen einblenden";gb.setAttribute("aria-pressed",String(an))}
   $("#g-namen").addEventListener("click",async()=>{store.set("akten-namen",!store.get("akten-namen",false));if(store.get("akten-namen",false)&&!Object.keys(namen).length)namen=await namenLesen(g.id);namenSetzen();
     if(store.get("akten-namen",false)&&!Object.values(namen).some(n=>n.vor||n.nach)){$("#g-toast").textContent=`In der Kürzelliste von ${g.id} stehen noch keine Namen.`}});
@@ -503,10 +506,12 @@ function zeigeGruppe(g){
   slot.querySelectorAll(".kid").forEach(b=>b.addEventListener("click",()=>{
     slot.querySelectorAll(".kid").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");
     aktiv=b.dataset.k;const a=g.akten.find(x=>x.kuerzel===aktiv);
-    $("#akte-claude").hidden=false;
+    $("#akte-claude").hidden=false;$("#akte-ile").hidden=!aktiv||!ileAn();
     $("#kind-weg").hidden=!(a&&akteLeer(a.text));$("#g-frage").hidden=true;
-    akteZeigen();namenSetzen();
+    akteZeigen();namenSetzen();ileKindZeile($("#g-ile"),g.id,aktiv,gFach());
   }));
+  const gFach=()=>((g.gruppeText||"").match(/^fach:\s*(.+)$/m)||[])[1]||"";
+  if(ileAn())ileGruppeMarken(slot,g.id).catch(()=>{/* Merkliste nicht lesbar (ohne Erweiterung): nur keine Zahlen */});
   function akteZeigen(){
     const a=g.akten.find(x=>x.kuerzel===aktiv);const and=aktiv?verknAndere(aktiv,g.id):[];
     const andAkten=and.map(x=>{const gg=ordner.gruppen.find(y=>y.id===x.g);const aa=gg&&gg.akten.find(y=>y.kuerzel===x.k);return aa?{g:x.g,k:x.k,text:aa.text}:null}).filter(Boolean);
@@ -518,6 +523,7 @@ function zeigeGruppe(g){
     $("#akte").hidden=false;
     $("#akte").textContent=!a?g.gruppeText:alle?akteGesamt([{g:g.id,k:aktiv,text:a.text},...andAkten]):a.text;
   }
+  $("#akte-ile").addEventListener("click",()=>{if(aktiv)ileDialog(g.id,aktiv,gFach())});
   $("#akte-claude").addEventListener("click",()=>{
     const k=ALLE.find(x=>x.id==="akte")||{id:"akte",titel:"Akte befragen",typ:"claude",felder:["gruppe","kuerzel"],auftrag:"Was steht in der Lernstandsakte von {kuerzel} in {gruppe}?"};
     const and=aktiv?verknAndere(aktiv,g.id):[];
@@ -568,7 +574,7 @@ function zeigeNeueGruppe(){
     $("#p-close").addEventListener("click",()=>slot.innerHTML="");slot.scrollIntoView({block:"nearest",behavior:"smooth"});return;
   }
   if(freigabe()!=="erteilt"){
-    slot.innerHTML=`<div class="panel"><h4>Neue Lerngruppe</h4><p>Lernstandsakten gibt es erst, wenn die Schulleitung zugestimmt hat. Trag die Freigabe im Schulprofil ein (Claude: „Schulprofil ändern“).</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
+    slot.innerHTML=`<div class="panel"><h4>Neue Lerngruppe</h4><p>Lernstandsakten gibt es erst, wenn die Schulleitung zugestimmt hat. Trag die Freigabe im Schulprofil ein (Kachel „Schulprofil ändern“).</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
     $("#p-close").addEventListener("click",()=>slot.innerHTML="");slot.scrollIntoView({block:"nearest",behavior:"smooth"});return;
   }
   const sj=schuljahrJetzt();
@@ -585,7 +591,7 @@ function zeigeNeueGruppe(){
     <p class="note" id="ng-vorschau"></p>
     <div class="guard" id="ng-guard" hidden></div>
     <div class="actions"><button class="btn primary" id="ng-go">Anlegen</button><button class="btn ghost" id="p-close">Abbrechen</button><span class="toast" id="ng-toast" role="status"></span></div>
-    <p class="note">Die Seite legt im Datenordner den Ordner der Lerngruppe mit Gruppenakte und einer leeren Akte je Kürzel an, dazu unter kuerzellisten/ eine Kürzelliste${klVerschluesselt()?" (verschlüsselt). Die Namen trägst du danach hier auf der Startseite ein.":" (CSV, öffnet in Excel). Dort trägst du die Namen ein."} Nichts davon geht an Claude.</p></div>`;
+    <p class="note">Die Seite legt im Datenordner den Ordner der Lerngruppe mit Gruppenakte und einer leeren Akte je Kürzel an, dazu unter kuerzellisten/ eine Kürzelliste${klVerschluesselt()?" (verschlüsselt). Die Namen trägst du danach hier auf der Startseite ein.":" (CSV, öffnet in Excel). Dort trägst du die Namen ein."} Nichts davon geht an die KI.</p></div>`;
   let preHand=false;
   const v=()=>({id:$("#ng-id").value.trim().toLowerCase().replace(/\s+/g,"-"),fach:$("#ng-fach").value.trim(),jg:$("#ng-jg").value.trim(),kurs:$("#ng-kurs").value.trim(),n:parseInt($("#ng-n").value,10),pre:$("#ng-pre").value.trim().toUpperCase(),sj:$("#ng-sj").value.trim()});
   const pruefe=()=>{
@@ -620,9 +626,9 @@ function zeigeNeueGruppe(){
       if(!(await existiert(kl,`Kuerzelliste-${x.id}.csv`)))await schreibe(kl,`Kuerzelliste-${x.id}.csv`,csv);
       await ordnerLesen(root);renderOrdner();
       if(klVerschluesselt()){const g2=ordner.gruppen.find(y=>y.id===x.id);
-        slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt die Namen ein. Die Kürzelliste liegt verschlüsselt ${listenOrt()} und geht nie an Claude.</p><div class="actions"><button class="btn primary" id="p-namen">Namen eintragen</button><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
+        slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt die Namen ein. Die Kürzelliste liegt verschlüsselt ${listenOrt()} und geht nie an die KI.</p><div class="actions"><button class="btn primary" id="p-namen">Namen eintragen</button><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
         $("#p-namen").addEventListener("click",()=>{if(g2)kuerzellisteBearbeiten(g2)});$("#p-close").addEventListener("click",()=>slot.innerHTML="");$("#p-namen").focus();return}
-      slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt in der Kürzelliste die Namen ein. Sie liegt ${listenOrt()} und geht nie an Claude.</p><p><span class="path" id="p-pfad">${esc(sdPfad("kuerzellisten/Kuerzelliste-"+x.id+".csv"))}</span></p><div class="actions"><button class="btn primary" id="p-kopie">Pfad kopieren</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="p-toast" role="status"></span></div></div>`;
+      slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt in der Kürzelliste die Namen ein. Sie liegt ${listenOrt()} und geht nie an die KI.</p><p><span class="path" id="p-pfad">${esc(sdPfad("kuerzellisten/Kuerzelliste-"+x.id+".csv"))}</span></p><div class="actions"><button class="btn primary" id="p-kopie">Pfad kopieren</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="p-toast" role="status"></span></div></div>`;
       $("#p-kopie").addEventListener("click",()=>kopiere($("#p-pfad").textContent,$("#p-toast"),$("#p-pfad")));
       $("#p-close").addEventListener("click",()=>slot.innerHTML="");
     }catch(e){$("#ng-toast").textContent="";$("#ng-guard").hidden=false;$("#ng-guard").textContent=(e&&e.message)||"Anlegen hat nicht geklappt.";$("#ng-go").disabled=false}
@@ -753,7 +759,7 @@ async function kuerzellisteBearbeiten(g){
   const ks=[...new Set([...g.akten.map(a=>a.kuerzel),...Object.keys(ausDatei)])].sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
   const titelV=tausch?sp.titel[sp.iN]:sp.titel[sp.iV],titelN=tausch?sp.titel[sp.iV]:sp.titel[sp.iN];
   slot.innerHTML=`<div class="panel"><div class="p-kopf"><h4>Kürzelliste ${esc(g.id)}</h4><span class="sp"></span><button class="btn ghost small" id="kl-zurueck">Zurück zu den Akten</button></div>
-    <p class="note">Hier korrigierst du Namen oder trägst fehlende ein. Gespeichert wird direkt in <span class="path">${esc(sdPfad("kuerzellisten/"+liste.name))}</span>${liste.art==="neu"?" (die Datei wird neu angelegt)":""}${versch||(liste.art==="neu"&&klVerschluesselt())?", verschlüsselt":""}. Die Namen bleiben ${listenOrt()} und gehen nie an Claude.</p>
+    <p class="note">Hier korrigierst du Namen oder trägst fehlende ein. Gespeichert wird direkt in <span class="path">${esc(sdPfad("kuerzellisten/"+liste.name))}</span>${liste.art==="neu"?" (die Datei wird neu angelegt)":""}${versch||(liste.art==="neu"&&klVerschluesselt())?", verschlüsselt":""}. Die Namen bleiben ${listenOrt()} und gehen nie an die KI.</p>
     <div class="r-tab-wrap"><table class="r-tab kl-tab" id="kl-tab"><thead><tr><th>Kürzel</th><th>${esc(titelV||"Vorname")}</th><th>${esc(titelN||"Nachname")}</th>${sp.iC>=0?`<th>${esc(sp.titel[sp.iC])}</th>`:""}<th></th></tr></thead><tbody>${ks.map(k=>{const n=ausDatei[k]||{vor:"",nach:"",code:""};const a=tausch?n.nach:n.vor,b=tausch?n.vor:n.nach;
       return `<tr data-k="${esc(k)}"><td class="m"><b>${esc(k)}</b></td><td><input data-f="a" value="${esc(a)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelV||"Vorname")} ${esc(k)}"></td><td><input data-f="b" value="${esc(b)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelN||"Nachname")} ${esc(k)}"></td>${sp.iC>=0?`<td><input data-f="c" class="mono" value="${esc(n.code)}" autocomplete="off" spellcheck="false" style="max-width:9em" aria-label="Code ${esc(k)}"></td>`:""}<td><small>${[g.akten.some(x=>x.kuerzel===k)?"":"keine Akte",ausDatei[k]?"":"fehlt bisher in der Liste"].filter(Boolean).join(", ")}</small></td></tr>`}).join("")}</tbody></table></div>
     <p class="note" id="kl-info"></p>
@@ -1104,7 +1110,7 @@ async function zeigeKuerzel(){
     <div class="r-tab-wrap"><table class="r-tab"><thead><tr><th>Lerngruppe</th><th>Kürzel</th><th>Name (nur hier)</th><th>Auch als</th><th></th></tr></thead><tbody id="kn-body"></tbody></table></div>
     <p class="note" id="kn-info"></p>
     <details class="kn-dateien"><summary>Kürzellisten-Dateien</summary><div id="kn-dat"></div></details>
-    <p class="note">Die Namen stehen nur in deinen Kürzellisten ${listenOrt()} und werden hier nur angezeigt. Nichts davon geht an Claude. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken.</p>
+    <p class="note">Die Namen stehen nur in deinen Kürzellisten ${listenOrt()} und werden hier nur angezeigt. Nichts davon geht an die KI. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken.</p>
     <div class="actions"><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="kn-toast" role="status"></span></div></div>`;
   const zeichne=()=>{
     const q=$("#kn-q").value.trim().toLowerCase().normalize("NFC"),gf=$("#kn-g").value;
@@ -1145,7 +1151,7 @@ async function zeigeVerknuepfen(){
   const opts=alle.slice().sort((a,b)=>a.g.localeCompare(b.g)||a.k.localeCompare(b.k,"de",{numeric:true})).map(x=>`<option value="${esc(x.k+"|"+x.g)}">${esc(x.k)} (${esc(x.g)})${x.vor||x.nach?" · "+esc([x.vor,x.nach].join(" ").trim()):""}</option>`).join("");
   const anzahlNamen=mitNamen.length;
   slot.innerHTML=`<div class="panel"><h4>Kürzel verknüpfen</h4>
-    <p class="note">Ein Kind in mehreren deiner Lerngruppen hat je Gruppe ein eigenes Kürzel. Hier legst du fest, welche Kürzel zum selben Kind gehören. Die Seite vergleicht dafür die Namen in deinen Kürzellisten. Die Namen siehst nur du. In die Datei lerngruppen/kuerzel-verknuepfung.md kommen nur Kürzel, und Claude führt darüber die Akten eines Kindes zusammen.</p>
+    <p class="note">Ein Kind in mehreren deiner Lerngruppen hat je Gruppe ein eigenes Kürzel. Hier legst du fest, welche Kürzel zum selben Kind gehören. Die Seite vergleicht dafür die Namen in deinen Kürzellisten. Die Namen siehst nur du. In die Datei lerngruppen/kuerzel-verknuepfung.md kommen nur Kürzel, und die KI führt darüber die Akten eines Kindes zusammen.</p>
     ${anzahlNamen?"":`<div class="guard">In deinen Kürzellisten stehen noch keine Namen. Trag sie ${klVerschluesselt()?"bei der Lerngruppe über „Kürzelliste bearbeiten“":"in kuerzellisten/"} ein, dann findet die Seite Kinder in mehreren Gruppen von selbst. Von Hand verknüpfen geht unten auch so.</div>`}
     ${vorschlaege.length?`<h5 class="mini">Gefunden: gleiche Namen in mehreren Lerngruppen</h5><div class="r-tab-wrap"><table class="r-tab"><thead><tr><th></th><th>Name (nur hier)</th><th>Kürzel</th><th></th></tr></thead><tbody>${vorschlaege.map(zeile).join("")}</tbody></table></div>`:anzahlNamen?`<p class="note">Keine neuen Kinder in mehreren Gruppen gefunden.</p>`:""}
     <h5 class="mini">Von Hand verknüpfen</h5>
@@ -1199,7 +1205,7 @@ async function zeigeCodeZuordnung(){
     je.push({g,z,mit,ohne:z.filter(x=>!x.code).map(x=>x.k),doppelt})}
   const tab=x=>`<div class="r-tab-wrap"><table class="r-tab"><thead><tr><th>Code</th><th>Kürzel</th><th>Name (nur hier)</th></tr></thead><tbody>${x.mit.map(r=>`<tr><td class="m">${esc(r.code)}${x.doppelt.includes(r.code)?' <span class="warn">doppelt</span>':""}</td><td class="m">${esc(r.k)}</td><td>${esc(r.name)||"<i>ohne Namen</i>"}</td></tr>`).join("")}</tbody></table></div>`;
   slot.innerHTML=`<div class="panel"><h4>Code-Zuordnung</h4>
-    <p class="note">Klassenarbeiten mit Schüler-Code (z. B. KV001) tragen keinen Namen. Damit Claude Korrekturergebnisse in die richtige Akte schreiben kann, braucht es die Zuordnung Code → Kürzel. Trag dafür in deinen Kürzellisten eine Spalte „Schüler-Code“ ein (rechts neben „Kürzel“). Gespeichert wird je Lerngruppe die Datei code-zuordnung.md, nur mit Code und Kürzel. Die Namen siehst nur du.</p>
+    <p class="note">Klassenarbeiten mit Schüler-Code (z. B. KV001) tragen keinen Namen. Damit die KI Korrekturergebnisse in die richtige Akte schreiben kann, braucht es die Zuordnung Code → Kürzel. Trag dafür in deinen Kürzellisten eine Spalte „Schüler-Code“ ein (rechts neben „Kürzel“). Gespeichert wird je Lerngruppe die Datei code-zuordnung.md, nur mit Code und Kürzel. Die Namen siehst nur du.</p>
     ${je.length?je.map(x=>`<h5 class="mini">${esc(x.g.id)} · ${x.mit.length} von ${x.z.length} mit Code${x.ohne.length?` <small>(ohne Code: ${esc(x.ohne.join(", "))})</small>`:""}</h5>${tab(x)}`).join(""):`<div class="guard">In keiner Kürzelliste steht ein Schüler-Code. Spalte „Schüler-Code“ ergänzen, Codes eintragen, Liste speichern und hier „Neu lesen“ klicken.</div>`}
     <div class="guard" id="cz-guard" ${fehler.length?"":"hidden"}>${esc(fehler.join(" · "))}${fehler.length?". Bitte in der Kürzelliste korrigieren.":""}</div>
     <div class="actions">${je.length?`<button class="btn primary" id="cz-go" ${fehler.length?"disabled":""}>Speichern</button>`:""}<button class="btn ghost" id="cz-neu">Neu lesen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="cz-toast" role="status"></span></div></div>`;
@@ -1489,9 +1495,9 @@ function einrPunkte(){
       hilfe:sdZustand==="an"?`Akten und Kürzellisten werden aus ${sdPfad("")} gelesen.`:sdDav()?(sdZustand==="helfer"?"Braucht den Schulassistenz-Helfer ab Version 0.4 (unten).":sdZustand==="anmelden"?"Einmal je Browser-Sitzung bei IServ anmelden, dann „Erneut versuchen“.":"IServ nicht erreichbar"+(davFehler?": "+davFehler:"")+"."):`Akten und Kürzellisten liegen in ${E.schuelerdaten}. Zu Hause muss dafür das IServ-Laufwerk im Explorer verbunden sein (Anleitung der Startseite, Abschnitt „Schülerdaten auf IServ“).`,
       knopf:sdZustand==="an"||ordner.zustand!=="an"?null:sdDav()?[sdZustand==="anmelden"?"Bei IServ anmelden":"Erneut versuchen",()=>sdZustand==="anmelden"?sdVerbinden():sdOeffnen()]:[sdZustand==="erlauben"?"Schülerdaten öffnen":"Schülerdaten-Ordner verbinden",()=>sdZustand==="erlauben"?sdOeffnen():sdVerbinden()]}]:[]),
     {id:"profil",pflicht:true,ok:!!(ordner.profil&&ordner.profil.schule),titel:"Schulprofil",
-      hilfe:ordner.profil&&ordner.profil.schule?`${ordner.profil.schule}`:ordner.zustand==="an"?"In profil/profil.md fehlt die Schule. Sag Claude „Schulprofil einrichten“.":"Wird geprüft, sobald der Datenordner verbunden ist."},
+      hilfe:ordner.profil&&ordner.profil.schule?`${ordner.profil.schule}`:ordner.zustand==="an"?"In profil/profil.md fehlt die Schule. Sag der KI „Schulprofil einrichten“.":"Wird geprüft, sobald der Datenordner verbunden ist."},
     {id:"listen",pflicht:true,ok:ordner.zustand==="an"&&gr.length>0&&!ohne.length,titel:"Kürzellisten mit Namen",
-      hilfe:ordner.zustand!=="an"?"Wird geprüft, sobald der Datenordner verbunden ist.":!gr.length?"Noch keine Lerngruppen. Rechts „Neue Lerngruppe“ anlegen.":ohne.length?`Ohne Namen: ${ohne.join(", ")}. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein (die Listen liegen verschlüsselt).":"Trag sie in kuerzellisten/ ein."} Die Listen gehen nie an Claude.`:`Alle ${gr.length} Lerngruppen haben Namen. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken (gilt nur für diesen Browser).`},
+      hilfe:ordner.zustand!=="an"?"Wird geprüft, sobald der Datenordner verbunden ist.":!gr.length?"Noch keine Lerngruppen. Rechts „Neue Lerngruppe“ anlegen.":ohne.length?`Ohne Namen: ${ohne.join(", ")}. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein (die Listen liegen verschlüsselt).":"Trag sie in kuerzellisten/ ein."} Die Listen gehen nie an die KI.`:`Alle ${gr.length} Lerngruppen haben Namen. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken (gilt nur für diesen Browser).`},
     ...(window.saKlassePunkte?window.saKlassePunkte():[]),   // „Meine Klasse“ (klasse.js, ab 0.57)
     {id:"helfer",pflicht:false,ok:helferDa(),titel:"Schulassistenz-Helfer (Browser-Erweiterung)",
       hilfe:helferDa()?"Erkannt. Er holt Stundenplan, IServ-Kalender und Fehlzeiten aus WebUntis oder dem IServ-Klassenbuch und hilft im Postfach.":`Nicht erkannt. Am einfachsten: im Datenordner „Neuer-PC-einrichten.cmd“ doppelklicken. Sonst: 1. ${ext} öffnen, „Entwicklermodus“ einschalten. 2. „Entpackte Erweiterung laden“ und den Ordner werkzeuge\\iserv-helfer im Datenordner wählen. 3. Beim Helfer „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`},
@@ -1629,7 +1635,7 @@ function renderKalTag(){
   $("#kn-go").addEventListener("click",async()=>{
     const was=$("#kn-was").value.trim(),zeit=$("#kn-zeit").value,dauer=$("#kn-dauer").value.trim().replace(/\D/g,""),g=$("#kn-guard");
     if(!was){g.hidden=false;g.textContent="Bitte eintragen, was ansteht.";return}
-    if(titelSicher(was)!==was){g.hidden=false;g.textContent="Steht da ein Name? Die Aufgabenliste liest auch Claude, bitte nur Kürzel verwenden.";return}
+    if(titelSicher(was)!==was){g.hidden=false;g.textContent="Steht da ein Name? Die Aufgabenliste liest auch die KI, bitte nur Kürzel verwenden.";return}
     g.hidden=true;$("#kn-toast").textContent="Speichere …";
     try{await terminEintragen(iso,zeit,was,dauer);}catch(e){$("#kn-toast").textContent="";g.hidden=false;g.textContent=(e&&e.message)||"Speichern hat nicht geklappt."}
   });
@@ -1784,7 +1790,7 @@ function skalaStandard(gid,gruppeText){const j=+(((gruppeText||"").match(/^jahrg
   return j>=11?"np":j>=9?"note":"sym"}
 const mmText=(st,sk)=>sk==="symw"?`≈${SYMW[Math.round(parseFloat(String(st).replace(",",".")))]||"o"} (${st})`:sk==="note"?"N"+st:sk==="np"?st+"P":st;
 const notenWertText=(st,sk)=>sk==="np"?st+" NP":"Note "+st;
-const symText=(kat,st,sk,art)=>kat==="NO"?`${art||"Note"} ${sk==="np"?st+" P":st}`:kat==="A"?(st==="spät"?`zu spät ${sk} min`:st):kat==="N"?"Notiz":kat==="MM"?mmText(st,sk):kat==="!"||kat==="*"?kat:kat+st;
+const symText=(kat,st,sk,art)=>kat==="NO"?`${art||"Note"} ${sk==="np"?st+" P":st}`:kat==="A"?(st==="spät"?`zu spät ${sk} min`:st):kat==="N"?"Notiz":kat==="MM"?mmText(st,sk):kat==="!"?"! auffällig":kat==="*"?"* Stärke":kat+st;
 const wasAkte=e=>e.kat==="NO"?`${e.art||"Sonstige Leistung"}: ${notenWertText(e.st,e.sk)}`:e.kat==="MM"&&e.sk==="symw"?`MM ≈${SYMW[Math.round(parseFloat(String(e.st).replace(",",".")))]||"o"} (Regler ${e.st})`:e.kat==="A"?(e.st==="spät"?`Anwesenheit: zu spät (${e.sk} min)`:e.st==="krank"?"Anwesenheit: fehlt (krank)":"Anwesenheit: fehlt"):e.kat==="N"?"Notiz":e.kat==="!"?"Auffälligkeit":e.kat==="*"?"Stärke/Fortschritt":e.kat==="MM"&&e.sk==="note"?"MM Note "+e.st:e.kat==="MM"&&e.sk==="np"?`MM ${e.st} NP`:`${e.kat} ${e.st}`;
 let R=null;
 async function rasterStarten(gid,stunde,opt){
@@ -1837,8 +1843,10 @@ function kinderListe(){
   return ks;
 }
 const anzeigeName=k=>{const n=R.namen[k];if(!n||!R.namenZeigen)return "";return [n.vor,n.nach?n.nach[0]+".":""].filter(Boolean).join(" ")};
-const symKnopf=([k,st,c],i,kind)=>`<button class="sym ${c}${k==="MM"&&R.skala==="np"?" eng":""}" data-i="${i}"${kind?` data-k="${esc(kind)}"`:""} title="${k==="!"?"Auffälligkeit, später ergänzen":k==="*"?"besondere Stärke oder Fortschritt":k==="MM"?"mündliche Mitarbeit ("+SKALEN[R.skala].name+")":k==="AV"?"Arbeitsverhalten":"Sozialverhalten"}">${esc(k==="MM"?st:symText(k,st))}</button>`;
-const chipHTML=i=>{const e=R.eintraege[i];return `<span class="r-chip${R.ersetze===i?" aktiv":""}"><button class="r-chip-w" data-i="${i}" title="Antippen und dann ein neues Symbol wählen, um diesen Eintrag zu ersetzen">${esc(symText(e.kat,e.st,e.sk,e.art))}${e.text?` <small>${esc(e.text)}</small>`:""}</button><button class="r-chip-x" data-x="${i}" aria-label="Eintrag ${esc(symText(e.kat,e.st,e.sk,e.art))} löschen" title="Löschen">✕</button></span>`};
+const symKnopf=([k,st,c],i,kind)=>`<button class="sym ${c}${k==="MM"&&R.skala==="np"?" eng":""}" data-i="${i}"${kind?` data-k="${esc(kind)}"`:""} title="${k==="!"?"! = Auffälligkeit: etwas, das du festhalten willst (z. B. Vorfall, Konflikt). Bei der Freigabe kurz beschreiben.":k==="*"?"* = Stärke oder Fortschritt: etwas besonders Gutes (z. B. erstmals selbstständig gelöst, hilft anderen).":k==="MM"?"mündliche Mitarbeit ("+SKALEN[R.skala].name+")":k==="AV"?"Arbeitsverhalten":"Sozialverhalten"}">${esc(k==="MM"?st:symText(k,st))}</button>`;
+const chipHTML=i=>{const e=R.eintraege[i];return `<span class="r-chip${R.ersetze===i?" aktiv":""}"><button class="r-chip-w" data-i="${i}" title="Antippen und dann ein neues Symbol wählen, um diesen Eintrag zu ersetzen">${esc(symText(e.kat,e.st,e.sk,e.art))}${e.text?` <small>${esc(e.text)}</small>`:""}</button>${ileAn()&&ileGeeignet(e)?`<button class="r-chip-ile${e.ile?" an":""}" data-ile="${i}" aria-pressed="${e.ile?"true":"false"}" title="${e.ile?`Geht nach ILE PLUS als ${esc(ileTitel(e.ile))}. Antippen nimmt es wieder heraus; das Formular wählst du bei der Freigabe.`:"Für ILE PLUS vormerken (LEB-online). Vorschlag: "+esc(ileTitel(ileVorschlag(e)))}">${e.ile?"ILE: "+esc(ILE_FORMEN[e.ile].kurz):"→ ILE"}</button>`:""}<button class="r-chip-x" data-x="${i}" aria-label="Eintrag ${esc(symText(e.kat,e.st,e.sk,e.art))} löschen" title="Löschen">✕</button></span>`};
+function ileChipsVerdrahten(root){root.querySelectorAll(".r-chip-ile").forEach(b=>b.addEventListener("click",()=>{const e=R.eintraege[+b.dataset.ile];if(!e)return;e.ile=e.ile?"":ileVorschlag(e)||"a";rasterSpeichernEntwurf();rasterZeichnen()}))}
+function ileKnopf(k,id){if(!ileAn())return "";return `<button class="sym no r-ile-b"${id?` id="${id}"`:""} data-k="${esc(k)}" title="Etwas direkt für ILE PLUS vormerken (Aktennotiz, Fördermaßnahme, ILE …), ohne Beobachtung">ILE+</button>`}
 function rasterNotizFeld(k){return R.ansicht==="liste"&&!R.anordnen?[...document.querySelectorAll("#r-kinder .r-notiz2")].find(x=>x.dataset.k===k):$("#r-notiz")}
 function rasterNotizBestaetigen(k){
   if(abwesend(k))return abwesendHinweis(k);
@@ -1893,7 +1901,7 @@ function rasterZeichnen(){
       ${hatNamen?`<button class="btn ghost small" id="r-namen">${R.namenZeigen?"Namen ausblenden":"Namen zeigen"}</button>`:""}
       ${hatNamen&&R.namenZeigen?`<button class="btn ghost small" id="r-tausch" title="Wenn Vor- und Nachname in deinen Kürzellisten in den falschen Spalten stehen. Gilt für alle Listen, nur auf diesem Rechner. Die Dateien bleiben unverändert." aria-pressed="${store.get("namen-tausch",false)}">Vor-/Nachname tauschen</button>`:""}
       <label class="r-skala">Mitarbeit als <select id="r-skala">${Object.entries(SKALEN).map(([k,v])=>`<option value="${k}"${R.skala===k?" selected":""}>${v.name}</option>`).join("")}</select></label>
-      <label class="r-skala">Eingabe <select id="r-eingabe">${[["knoepfe","Knöpfe"],["regler","Regler"],["beides","Knöpfe + Regler"]].map(([k,v])=>`<option value="${k}"${R.eingabe===k?" selected":""}>${v}</option>`).join("")}</select></label>
+      <label class="r-skala">Eingabe <select id="r-eingabe">${[["knoepfe","Knöpfe"],["regler","Regler"],["beides","Knöpfe + Regler"],["knoepfe-feld","Knöpfe + Zahlfeld"],["feld","Nur Zahlfeld"]].map(([k,v])=>`<option value="${k}"${R.eingabe===k?" selected":""}>${v}</option>`).join("")}</select></label>
       <label class="r-skala">Reihenfolge <select id="r-sort">${[["sitzplan","Sitzplan"],...SORT_OPT].map(([k,v])=>`<option value="${k}"${R.sort===k?" selected":""}>${v}</option>`).join("")}</select></label>
       <button class="btn ghost small" id="r-ansicht" title="Zwischen Liste und Sitzplan-Raster wechseln">${R.ansicht==="liste"?"Als Raster":"Als Liste"}</button>
       <button class="btn ghost small" id="r-ordnen">${R.anordnen?"Anordnen fertig":"Sitzplan anordnen"}</button>
@@ -1901,14 +1909,15 @@ function rasterZeichnen(){
       <button class="btn primary small" id="r-ende">Stunde beenden</button></div>
     ${R.fremd?`<div class="hinweis-warn" role="alert">${esc(R.fremd)} <button class="btn ghost small" id="r-fremd-laden">Stand aus dem anderen Fenster laden</button></div>`:""}
     ${R.fortgesetzt?`<p class="note r-weiter" role="status">Weiter, wo du aufgehört hast: ${R.eintraege.length} ${R.eintraege.length===1?"Eintrag":"Einträge"}${Object.keys(R.notizen).length?", angefangene Notizen":""}${reglerOffen()?`, ${reglerOffen()} verschobene Regler`:""} sind wieder da.</p>`:""}
-    ${hatNamen?"":`<p class="note">Keine Namen gefunden. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein":`Trag sie in kuerzellisten/Kuerzelliste-${esc(R.gid)} ein (Spalten Vorname, Nachname, Kürzel)`}, dann erscheinen sie hier. Sie gehen nie an Claude.</p>`}
+    ${hatNamen?"":`<p class="note">Keine Namen gefunden. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein":`Trag sie in kuerzellisten/Kuerzelliste-${esc(R.gid)} ein (Spalten Vorname, Nachname, Kürzel)`}, dann erscheinen sie hier. Sie gehen nie an die KI.</p>`}
     <div class="r-leiste" id="r-leiste">
       ${liste?`<span class="wer">Notizen direkt in der Zeile des Kindes</span><span class="sp" style="flex:1"></span>`:`<span class="wer" id="r-wer">Kind antippen</span>
-      ${knoepfeGruppen(leisteSym(),"",`<button class="sym no r-note-b" id="r-note-l" aria-pressed="${!!R.wahl&&R.noteOffen===R.wahl}" title="Note für das gewählte Kind eintragen (Test, Abfrage, Referat …)">Note</button>`)}${R.eingabe!=="knoepfe"?reglerHTML(""):""}
+      ${knoepfeGruppen(leisteSym(),"",`<button class="sym no r-note-b" id="r-note-l" aria-pressed="${!!R.wahl&&R.noteOffen===R.wahl}" title="Note für das gewählte Kind eintragen (Test, Abfrage, Referat …)">Note</button>${ileKnopf(R.wahl||"","r-ile-l")}`)}${R.eingabe!=="knoepfe"?reglerHTML(""):""}
       <input id="r-notiz" placeholder="Notiz (keine Namen): Enter/✓ speichert sie, oder Symbol antippen hängt sie an" autocomplete="off"><button class="btn ghost small" id="r-notiz-ok" aria-label="Notiz für das gewählte Kind speichern" title="Notiz für das gewählte Kind als eigenen Eintrag speichern">✓</button>`}
-      ${R.eingabe!=="knoepfe"?`<button class="btn primary small" id="r-rg-alle" title="Alle verschobenen Regler auf einmal als Mitarbeit eintragen">Regler eintragen</button>`:""}
+      ${R.eingabe!=="knoepfe"?`<button class="btn primary small" id="r-rg-alle" title="Alle verschobenen Regler bzw. eingetippten Zahlen auf einmal als Mitarbeit eintragen">${rgWort()}</button>`:""}
       <button class="btn ghost small" id="r-undo">Rückgängig</button>
     </div>
+    <p class="note r-legende"><b>AV</b> Arbeitsverhalten · <b>SV</b> Sozialverhalten · <b>!</b> Auffälligkeit (z. B. Vorfall, bei der Freigabe beschreiben) · <b>*</b> Stärke oder Fortschritt · <b>Note</b> Test, Abfrage, Referat …${ileAn()?` · <b class="ile-f">→ ILE</b> am Eintrag: geht zusätzlich nach ILE PLUS · <b class="ile-f">ILE+</b> eigener Eintrag für ILE PLUS`:""}</p>
     <div class="guard" id="r-guard" hidden></div>
     ${!liste&&R.wahl&&R.noteOffen===R.wahl?`<div class="r-noteleiste">${noteFormHTML(R.wahl)}</div>`:""}
     <div class="r-meine" id="r-meine" hidden></div>
@@ -1920,7 +1929,7 @@ function rasterZeichnen(){
     const sy=leisteSym();
     box.innerHTML=kinderListe().map(k=>{const idx=R.eintraege.map((e,i)=>e.k===k?i:-1).filter(i=>i>=0);const aktiv=R.ersetze!=null&&R.eintraege[R.ersetze].k===k;
       const anw=R.eintraege.find(e=>e.k===k&&e.kat==="A"&&e.st!=="spät"),spaet=R.eintraege.find(e=>e.k===k&&e.kat==="A"&&e.st==="spät");
-      return `<div class="r-zeile${aktiv?" aktiv":""}${anw?" abw":""}" data-k="${esc(k)}"><div class="r-wer2"><span class="k">${esc(k)}</span><span class="n" data-nm-g="${esc(R.gid)}" data-nm-k="${esc(k)}">${esc(anzeigeName(k))}</span>${R.fokus.includes(k)&&!anw?`<span class="r-fok">Fokus</span>`:""}</div><div class="r-anw" role="group" aria-label="Anwesenheit ${esc(k)}"><button class="r-anw-b" data-k="${esc(k)}" data-a="krank" aria-pressed="${anw&&anw.st==="krank"?"true":"false"}" title="Kind ist krank (nochmal antippen hebt auf)">krank</button><button class="r-anw-b" data-k="${esc(k)}" data-a="fehlt" aria-pressed="${anw&&anw.st==="fehlt"?"true":"false"}" title="Kind fehlt, Grund unbekannt (nochmal antippen hebt auf)">fehlt</button><button class="r-anw-b" data-k="${esc(k)}" data-a="spät" aria-pressed="${spaet?"true":"false"}" title="Verspätung mit Minuten eintragen">zu spät</button>${R.spaetOffen===k?`<span class="r-min"><input type="number" min="1" max="120" class="r-min-in" data-k="${esc(k)}" value="${spaet?spaet.sk:spaetVorschlag()}" aria-label="Minuten Verspätung ${esc(k)}"> min <button class="btn ghost small r-min-ok" data-k="${esc(k)}" aria-label="Verspätung speichern">✓</button></span>`:""}</div><div class="r-knoepfe">${R.eingabe!=="knoepfe"?reglerHTML(k):""}${knoepfeGruppen(sy,k,`<button class="sym no r-note-b" data-k="${esc(k)}" aria-pressed="${R.noteOffen===k}" title="Note eintragen (Mitarbeit, Test, Abfrage, Referat …)">Note</button>`)}</div>${R.noteOffen===k?noteFormHTML(k):""}<div class="r-heute">${idx.length?idx.map(chipHTML).join(""):`<span class="r-leer">noch nichts</span>`}${aktiv?`<small class="r-tipp">Neues Symbol wählen oder Notiz bestätigen</small>`:""}</div><div class="r-notizzeile"><input class="r-notiz2" data-k="${esc(k)}" placeholder="Notiz zu ${esc(k)} (keine Namen), Enter speichert" autocomplete="off" aria-label="Notiz zu ${esc(k)}" value="${esc(R.notizen[k]||"")}"><button class="btn ghost small r-ok" data-k="${esc(k)}" aria-label="Notiz zu ${esc(k)} speichern" title="Notiz als Eintrag speichern">✓</button></div></div>`}).join("");
+      return `<div class="r-zeile${aktiv?" aktiv":""}${anw?" abw":""}" data-k="${esc(k)}"><div class="r-wer2"><span class="k">${esc(k)}</span><span class="n" data-nm-g="${esc(R.gid)}" data-nm-k="${esc(k)}" title="${esc(anzeigeName(k))}">${esc(anzeigeName(k))}</span>${R.fokus.includes(k)&&!anw?`<span class="r-fok">Fokus</span>`:""}</div><div class="r-anw" role="group" aria-label="Anwesenheit ${esc(k)}"><button class="r-anw-b" data-k="${esc(k)}" data-a="krank" aria-pressed="${anw&&anw.st==="krank"?"true":"false"}" title="Kind ist krank (nochmal antippen hebt auf)">krank</button><button class="r-anw-b" data-k="${esc(k)}" data-a="fehlt" aria-pressed="${anw&&anw.st==="fehlt"?"true":"false"}" title="Kind fehlt, Grund unbekannt (nochmal antippen hebt auf)">fehlt</button><button class="r-anw-b" data-k="${esc(k)}" data-a="spät" aria-pressed="${spaet?"true":"false"}" title="Verspätung mit Minuten eintragen">zu spät</button>${R.spaetOffen===k?`<span class="r-min"><input type="number" min="1" max="120" class="r-min-in" data-k="${esc(k)}" value="${spaet?spaet.sk:spaetVorschlag()}" aria-label="Minuten Verspätung ${esc(k)}"> min <button class="btn ghost small r-min-ok" data-k="${esc(k)}" aria-label="Verspätung speichern">✓</button></span>`:""}</div><div class="r-knoepfe">${R.eingabe!=="knoepfe"?reglerHTML(k):""}${knoepfeGruppen(sy,k,`<button class="sym no r-note-b" data-k="${esc(k)}" aria-pressed="${R.noteOffen===k}" title="Note eintragen (Mitarbeit, Test, Abfrage, Referat …)">Note</button>${ileKnopf(k)}`)}</div>${R.noteOffen===k?noteFormHTML(k):""}<div class="r-heute">${idx.length?idx.map(chipHTML).join(""):`<span class="r-leer">noch nichts</span>`}${aktiv?`<small class="r-tipp">Neues Symbol wählen oder Notiz bestätigen</small>`:""}</div><div class="r-notizzeile"><input class="r-notiz2" data-k="${esc(k)}" placeholder="Notiz zu ${esc(k)} (keine Namen), Enter speichert" autocomplete="off" aria-label="Notiz zu ${esc(k)}" value="${esc(R.notizen[k]||"")}"><button class="btn ghost small r-ok" data-k="${esc(k)}" aria-label="Notiz zu ${esc(k)} speichern" title="Notiz als Eintrag speichern">✓</button></div></div>`}).join("");
     box.querySelectorAll(".r-notiz2").forEach(f=>{f.addEventListener("input",()=>{R.notizen[f.dataset.k]=f.value;rasterEntwurfBald()});f.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();rasterNotizBestaetigen(f.dataset.k)}})});
     box.querySelectorAll(".r-ok").forEach(b=>b.addEventListener("click",()=>rasterNotizBestaetigen(b.dataset.k)));
     reglerVerdrahten(box,x=>x.dataset.k);
@@ -1929,11 +1938,12 @@ function rasterZeichnen(){
     box.querySelectorAll(".r-min-ok").forEach(b=>b.addEventListener("click",()=>spaetSpeichern(b.dataset.k)));
     box.querySelectorAll(".r-min-in").forEach(f=>{f.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();spaetSpeichern(f.dataset.k)}if(ev.key==="Escape"){R.spaetOffen=null;rasterZeichnen()}})});
     if(R.spaetOffen){const f=[...box.querySelectorAll(".r-min-in")].find(x=>x.dataset.k===R.spaetOffen);if(f){f.focus();f.select()}}
-    box.querySelectorAll(".sym:not(.r-note-b)").forEach(b=>b.addEventListener("click",()=>rasterEintragen(b.dataset.k,+b.dataset.i)));
+    box.querySelectorAll(".sym:not(.r-note-b):not(.r-ile-b)").forEach(b=>b.addEventListener("click",()=>rasterEintragen(b.dataset.k,+b.dataset.i)));
     box.querySelectorAll(".r-note-b").forEach(b=>b.addEventListener("click",()=>{if(abwesend(b.dataset.k))return abwesendHinweis(b.dataset.k);R.noteOffen=R.noteOffen===b.dataset.k?null:b.dataset.k;rasterZeichnen()}));
     noteFormVerdrahten(box);
     box.querySelectorAll(".r-chip-w").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;R.ersetze=R.ersetze===i?null:i;rasterZeichnen()}));
     box.querySelectorAll(".r-chip-x").forEach(b=>b.addEventListener("click",()=>{R.eintraege.splice(+b.dataset.x,1);R.ersetze=null;rasterSpeichernEntwurf();rasterZeichnen()}));
+    ileChipsVerdrahten(box);box.querySelectorAll(".r-ile-b").forEach(b=>b.addEventListener("click",()=>ileDialog(R.gid,b.dataset.k,R.fach)));
   }else kinderListe().forEach(k=>{
     const b=document.createElement("button");b.className="kind"+(R.fokus.includes(k)&&!abwesend(k)?" fokus":"")+(abwesend(k)?" abw":"")+(R.anordnen?" ziehen":"");b.dataset.k=k;b.setAttribute("aria-pressed",R.wahl===k?"true":"false");
     const meine=R.eintraege.filter(e=>e.k===k);
@@ -1955,7 +1965,7 @@ function rasterZeichnen(){
    m.hidden=!idx.length;
    m.innerHTML=idx.length?`<span>Heute bei ${esc(R.wahl)}:</span>${idx.map(chipHTML).join("")}<small class="r-tipp">${R.ersetze!=null?"Jetzt das richtige Symbol wählen, es ersetzt den markierten Eintrag.":"Eintrag antippen zum Ändern, ✕ zum Löschen."}</small>`:"";
    m.querySelectorAll(".r-chip-w").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;R.ersetze=R.ersetze===i?null:i;rasterZeichnen()}));
-   m.querySelectorAll(".r-chip-x").forEach(b=>b.addEventListener("click",()=>{R.eintraege.splice(+b.dataset.x,1);R.ersetze=null;rasterSpeichernEntwurf();rasterZeichnen()}));
+   m.querySelectorAll(".r-chip-x").forEach(b=>b.addEventListener("click",()=>{R.eintraege.splice(+b.dataset.x,1);R.ersetze=null;rasterSpeichernEntwurf();rasterZeichnen()}));ileChipsVerdrahten(m);
    $("#r-wer").textContent=R.wahl?`${R.wahl}${anzeigeName(R.wahl)?" · "+anzeigeName(R.wahl):""}`:"Kind antippen";
    const nOk=()=>{if(!R.wahl){$("#r-guard").hidden=false;$("#r-guard").textContent="Erst ein Kind antippen, dann die Notiz bestätigen.";return}const k=R.wahl;rasterNotizBestaetigen(k)};
    $("#r-notiz").value=R.rNotiz||"";$("#r-notiz").addEventListener("input",e=>{R.rNotiz=e.target.value;rasterEntwurfBald()});
@@ -1963,7 +1973,8 @@ function rasterZeichnen(){
    $("#r-notiz").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();nOk()}});
    reglerVerdrahten($("#r-leiste"),()=>R.wahl);$("#r-leiste").querySelectorAll(".r-rg").forEach(x=>x.disabled=!R.wahl||abwesend(R.wahl));
    if(R.wahl&&abwesend(R.wahl))abwesendHinweis(R.wahl);
-   $("#r-leiste").querySelectorAll(".sym:not(.r-note-b)").forEach(b=>{b.disabled=!R.wahl||abwesend(R.wahl);b.addEventListener("click",()=>{if(R.wahl)rasterEintragen(R.wahl,+b.dataset.i)})});
+   $("#r-leiste").querySelectorAll(".sym:not(.r-note-b):not(.r-ile-b)").forEach(b=>{b.disabled=!R.wahl||abwesend(R.wahl);b.addEventListener("click",()=>{if(R.wahl)rasterEintragen(R.wahl,+b.dataset.i)})});
+   const il=$("#r-ile-l");if(il){il.disabled=!R.wahl;il.addEventListener("click",()=>{if(R.wahl)ileDialog(R.gid,R.wahl,R.fach)})}
    const nl=$("#r-note-l");nl.disabled=!R.wahl||abwesend(R.wahl);nl.addEventListener("click",()=>{if(!R.wahl)return;R.noteOffen=R.noteOffen===R.wahl?null:R.wahl;rasterZeichnen()});
    noteFormVerdrahten(sec);}
   if($("#r-rg-alle")){$("#r-rg-alle").addEventListener("click",reglerAlleEintragen);reglerKnopfAktualisieren()}
@@ -2005,7 +2016,7 @@ function noteFormVerdrahten(box){
 function knoepfeGruppen(sy,k,noteKnopf){const g=(f)=>sy.map((x,i)=>f(x)?symKnopf(x,i,k):"").join("");
   const mm=g(x=>x[0]==="MM");
   return `${mm?`<span class="r-gr skala${R.skala==="np"?" np":""}">${mm}</span>`:""}<span class="r-gr">${g(x=>x[0]==="AV"||x[0]==="SV")}<span class="r-gr-tr"></span>${g(x=>x[0]==="!"||x[0]==="*")}${noteKnopf}</span>`}
-const leisteSym=()=>[...(R.eingabe==="regler"?[]:SKALEN[R.skala].werte.map(v=>["MM",v,"mm"])),...SYM.filter(x=>x[0]!=="MM")];
+const leisteSym=()=>[...(R.eingabe==="regler"||R.eingabe==="feld"?[]:SKALEN[R.skala].werte.map(v=>["MM",v,"mm"])),...SYM.filter(x=>x[0]!=="MM")];
 /* Stufenloser Regler: links schwächer, rechts stärker. Noten intern negativ, damit rechts besser ist. */
 const REGLER={note:{min:-6,max:-1,start:-4.3},np:{min:0,max:15,start:6},sym:{min:-2,max:2,start:0}};
 const komma=(x,d=1)=>(Math.round(x*10**d)/10**d).toFixed(d).replace(".",",");
@@ -2015,6 +2026,7 @@ function reglerText(sk,v){return sk==="note"?`${komma(-v)} (${notenTendenz(-v)})
 function reglerEintrag(k,v){const sk=R.skala;
   if(sk==="note")eintragMachen(k,"MM",komma(-v),"note");else if(sk==="np")eintragMachen(k,"MM",komma(v),"np");else eintragMachen(k,"MM",komma(v),"symw")}
 function reglerHTML(k){const r=REGLER[R.skala];const key=k||R.wahl||"";const v=R.regler[key]??r.start;
+  if(R.eingabe==="feld"||R.eingabe==="knoepfe-feld")return `<span class="r-regler r-nurfeld${R.bewegt[key]?" bewegt":""}"><input class="r-rg-z" data-k="${esc(k||"")}" value="${R.bewegt[key]?esc(reglerZahl(R.skala,v)):""}" placeholder="${R.skala==="note"?"Note":R.skala==="np"?"Punkte":"++ … −−"}" inputmode="decimal" autocomplete="off" aria-label="Mitarbeit${k?" "+esc(k):""}" title="Zahl eintippen. Enter trägt ein und springt zum nächsten Kind, Pfeil ↓/↑ wechselt die Zeile."><small class="r-rg-t">${R.bewegt[key]?esc(reglerHinweis(R.skala,v)):""}</small></span>`;
   return `<span class="r-regler${R.bewegt[key]?" bewegt":""}"><span class="r-rg-bahn"><span class="r-rg-skala" aria-hidden="true">${reglerMarken(R.skala).map(([w,t])=>`<i style="left:calc(10px + ${((w-r.min)/(r.max-r.min)*100).toFixed(2)}% - ${((w-r.min)/(r.max-r.min)*20).toFixed(2)}px)">${t}</i>`).join("")}</span><input type="range" class="r-rg" data-k="${esc(k||"")}" min="${r.min}" max="${r.max}" step="any" value="${v}" aria-label="Mitarbeit stufenlos${k?" "+esc(k):""}"></span><input class="r-rg-z" data-k="${esc(k||"")}" value="${esc(reglerZahl(R.skala,v))}" inputmode="decimal" autocomplete="off" aria-label="Mitarbeit als Zahl${k?" "+esc(k):""}" title="Zahl eintippen, Enter trägt sie sofort ein"><small class="r-rg-t">${esc(reglerHinweis(R.skala,v))}</small></span>`}
 // Zahl neben dem Regler: anzeigen und eintippen (Noten 1–6 auch mit + / −, Punkte 0–15, Symbole −2…2 oder ++ … −−)
 // Beschriftung über dem Regler: [Reglerwert, Text]
@@ -2025,20 +2037,26 @@ function reglerParse(sk,t){t=String(t||"").trim().replace(".",",").replace("−"
   if(sk==="note"){if((m=t.match(/^([1-6])([+-])$/)))return -(+m[1]+(m[2]==="-"?0.3:-0.3));if(/^[1-6](,\d{1,2})?$/.test(t)&&zahl(t)<=6)return -zahl(t);return null}
   if(sk==="np"){if(/^\d{1,2}(,\d)?$/.test(t)&&zahl(t)<=15)return zahl(t);return null}
   const sy={"++":2,"+":1,"o":0,"0":0,"-":-1,"--":-2};if(t in sy)return sy[t];if(/^-?[0-2](,\d)?$/.test(t)&&Math.abs(zahl(t))<=2)return zahl(t);return null}
+const rgWort=()=>R.eingabe==="feld"||R.eingabe==="knoepfe-feld"?"Zahlen eintragen":"Regler eintragen";
 const reglerOffen=()=>Object.keys(R.bewegt).filter(k=>R.bewegt[k]).length;
-function reglerKnopfAktualisieren(){const b=$("#r-rg-alle");if(!b)return;const n=reglerOffen();b.disabled=!n;b.textContent=n?`Regler eintragen (${n})`:"Regler eintragen"}
+function reglerKnopfAktualisieren(){const b=$("#r-rg-alle");if(!b)return;const n=reglerOffen();b.disabled=!n;b.textContent=n?`${rgWort()} (${n})`:rgWort()}
 // Regler bleiben stehen, wo sie hingeschoben wurden. Erst „Regler eintragen“ übernimmt alle verschobenen Werte auf einmal.
 function reglerVerdrahten(box,kFn){
   box.querySelectorAll(".r-rg").forEach(inp=>inp.addEventListener("input",()=>{const k=kFn(inp);if(!k||abwesend(k))return;R.regler[k]=+inp.value;R.bewegt[k]=true;
     const sp=inp.closest(".r-regler");sp.querySelector(".r-rg-z").value=reglerZahl(R.skala,+inp.value);sp.querySelector(".r-rg-z").classList.remove("falsch");sp.querySelector(".r-rg-t").textContent=reglerHinweis(R.skala,+inp.value);sp.classList.add("bewegt");reglerKnopfAktualisieren();rasterEntwurfBald()}));
-  box.querySelectorAll(".r-rg-z").forEach(f=>{const sp=f.parentElement,rg=sp.querySelector(".r-rg");
+  const naechstes=(f,d)=>{const alle=[...document.querySelectorAll("#r-kinder .r-rg-z")].filter(x=>!x.disabled);const i=alle.indexOf(f);return alle[i+d]||null};
+  box.querySelectorAll(".r-rg-z").forEach(f=>{const sp=f.closest(".r-regler"),rg=sp.querySelector(".r-rg")||{};
+    f.addEventListener("keydown",ev=>{if(ev.key!=="ArrowDown"&&ev.key!=="ArrowUp")return;const n=naechstes(f,ev.key==="ArrowDown"?1:-1);if(n){ev.preventDefault();n.focus()}});
     f.addEventListener("focus",()=>f.select());
     f.addEventListener("input",()=>{const k=kFn(f);if(!k||abwesend(k))return;const v=reglerParse(R.skala,f.value);f.classList.toggle("falsch",v==null&&f.value.trim()!=="");if(v==null)return;
       R.regler[k]=v;R.bewegt[k]=true;rg.value=v;sp.querySelector(".r-rg-t").textContent=reglerHinweis(R.skala,v);sp.classList.add("bewegt");reglerKnopfAktualisieren();rasterEntwurfBald()});
     // Enter trägt die Zahl für dieses Kind sofort ein
     f.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;ev.preventDefault();const k=kFn(f);if(!k)return;if(abwesend(k))return abwesendHinweis(k);
       const v=reglerParse(R.skala,f.value);if(v==null){$("#r-guard").hidden=false;$("#r-guard").textContent=R.skala==="note"?"Bitte eine Note von 1 bis 6 eintippen, z. B. 2,5 oder 2-.":R.skala==="np"?"Bitte Punkte von 0 bis 15 eintippen.":"Bitte eine Zahl von −2 bis 2 oder ++, +, o, -, -- eintippen.";return}
-      R.regler[k]=v;delete R.bewegt[k];$("#r-guard").hidden=true;reglerEintrag(k,v)})});
+      const weiter=naechstes(f,1),wk=weiter&&weiter.dataset.k;
+      R.regler[k]=v;delete R.bewegt[k];$("#r-guard").hidden=true;reglerEintrag(k,v);
+      // danach in die nächste Zeile springen (die Liste wird neu gezeichnet)
+      if(wk)setTimeout(()=>{const n=[...document.querySelectorAll("#r-kinder .r-rg-z")].find(x=>x.dataset.k===wk);if(n){n.focus();n.scrollIntoView({block:"nearest"})}},0)})});
 }
 function reglerAlleEintragen(){
   const ks=Object.keys(R.bewegt).filter(k=>R.bewegt[k]&&!abwesend(k));Object.keys(R.bewegt).forEach(k=>{if(abwesend(k))delete R.bewegt[k]});if(!ks.length){reglerKnopfAktualisieren();return}const z=hhmm(new Date());
@@ -2055,20 +2073,26 @@ function sortiereKuerzel(ks,namen,art){
   return l;
 }
 const SORT_OPT=[["kuerzel","Kürzel"],["nachname","Nachname A–Z"],["vorname","Vorname A–Z"]];
-function notizPruefen(t){
+function notizPruefen(t,namen){
   if(!t)return "";
   if(nameVerdacht(t))return "Steht in der Notiz ein Name? Bitte nur Kürzel verwenden.";
   const w=t.toLowerCase().split(/[^a-zäöüß]+/).filter(x=>x.length>2);
-  for(const n of Object.values(R.namen))for(const x of [n.vor,n.nach])if(x&&x.length>2&&w.includes(x.toLowerCase()))return `In der Notiz steht ein Name aus deiner Kürzelliste („${x}“). Bitte durch das Kürzel ersetzen.`;
+  for(const n of Object.values(namen||(typeof R!=="undefined"&&R&&R.namen)||{}))for(const x of [n.vor,n.nach])if(x&&x.length>2&&w.includes(x.toLowerCase()))return `In der Notiz steht ein Name aus deiner Kürzelliste („${x}“). Bitte durch das Kürzel ersetzen.`;
   return "";
 }
 function rasterUebersicht(){
   const sec=$("#raster");
-  const zeilen=R.eintraege.map((e,i)=>`<tr class="${e.kat==="!"&&!e.text?"fehlt":""}"><td class="m">${esc(e.zeit)}</td><td class="m">${esc(e.k)}</td><td>${esc(anzeigeName(e.k))}</td><td class="m">${esc(e.kat==="A"||e.kat==="NO"?symText(e.kat,e.st,e.sk,e.art):e.kat==="N"?"Notiz":e.kat==="!"?"!":e.kat==="*"?"*":e.kat==="MM"?"MM "+mmText(e.st,e.sk):e.kat+" "+e.st)}</td><td class="r-sit"><textarea data-i="${i}" rows="1" placeholder="${e.kat==="!"?"Bitte beobachtbar beschreiben":e.kat==="N"?"Notiz":"Situation (optional)"}">${esc(e.text)}</textarea></td><td><button class="btn ghost small" data-weg="${i}" aria-label="Eintrag löschen">✕</button></td></tr>`).join("");
+  const akteVon=k=>(((ordner.gruppen.find(g=>g.id===R.gid)||{}).akten||[]).find(a=>a.kuerzel===k)||{}).text||"";
+  const ILE=ileAn();const emp=R.eintraege.map(e=>!ILE||e.ile||e.ileNein?null:e.ileClaude?(e.ileClaude.nein?null:e.ileClaude):ileEmpfehlung(e,akteVon(e.k),R.heute,R.eintraege));const empN=emp.filter(Boolean).length;emp.forEach((x,i)=>{R.eintraege[i].ileVorschlag=x?x.form:(R.eintraege[i].ileVorschlag||"")});
+  const zeilen=R.eintraege.map((e,i)=>`<tr class="${e.kat==="!"&&!e.text?"fehlt":""}"><td class="m">${esc(e.zeit)}</td><td class="m">${esc(e.k)}</td><td>${esc(anzeigeName(e.k))}</td><td class="m">${esc(e.kat==="A"||e.kat==="NO"?symText(e.kat,e.st,e.sk,e.art):e.kat==="N"?"Notiz":e.kat==="!"?"!":e.kat==="*"?"*":e.kat==="MM"?"MM "+mmText(e.st,e.sk):e.kat+" "+e.st)}</td><td class="r-sit"><textarea data-i="${i}" rows="1" placeholder="${e.kat==="!"?"Bitte beobachtbar beschreiben":e.kat==="N"?"Notiz":"Situation (optional)"}">${esc(e.text)}</textarea></td>${ILE?`<td class="r-ile">${ileGeeignet(e)?`<select data-ile-i="${i}" aria-label="ILE PLUS für ${esc(e.k)}" title="${e.ile?esc(ILE_FORMEN[e.ile].info):"Nicht für ILE PLUS vorgemerkt"}" class="${e.ile?"an":""}"><option value="">—</option>${ileFormOptionen(e.ile,ILE_AUS_LIVE)}</select>${emp[i]?`<div class="ile-vs"><button class="btn ghost small ile-vs-b" data-vs="${i}" title="Vorschlag übernehmen: ${esc(ILE_FORMEN[emp[i].form].titel)}. Grund: ${esc(emp[i].grund)}">Vorschlag: ${esc(ILE_FORMEN[emp[i].form].titel)}</button><button class="btn ghost small ile-vs-x" data-vsx="${i}" aria-label="Vorschlag verwerfen" title="Vorschlag verwerfen">✕</button><small>${esc(emp[i].grund)}${emp[i].text?`<br>Text: „${esc(emp[i].text)}“`:""}</small></div>`:""}${e.ile&&e.ileText?`<small class="ile-txt">Text für ILE: „${esc(e.ileText)}“</small>`:""}`:`<span class="note" title="Anwesenheit und Noten gehören nicht nach ILE PLUS">–</span>`}</td>`:""}<td><button class="btn ghost small" data-weg="${i}" aria-label="Eintrag löschen">✕</button></td></tr>`).join("");
+  const ileN=R.eintraege.filter(e=>e.ile).length,ausrufe=R.eintraege.filter(e=>e.kat==="!"&&!e.ile).length;
   sec.innerHTML=`<div class="r-kopf"><h2>${esc(R.gid)} · Freigabe${R.heute!==heuteISO()?" · "+datumDE(R.heute):""}</h2><span class="uhr">${R.eintraege.length} Einträge</span><span class="sp"></span><button class="btn ghost small" id="r-zurueck">Zurück zur Beobachtung</button><button class="btn ghost small" id="r-pause" title="Schließt die Freigabe (Esc). Alles bleibt gesichert, später geht es hier weiter.">Unterbrechen</button></div>
     <div class="actions"><button class="btn primary" id="r-speichern"${R.eintraege.length?"":" disabled"}>Freigeben und in Akten speichern</button><button class="btn ghost" id="r-verwerfen">Verwerfen</button><span class="toast" id="r-toast" role="status"></span></div>
     <div class="guard" id="r-guard" hidden></div>
-    ${R.eintraege.length?`<div class="r-tab-wrap"><table class="r-tab"><thead><tr><th>Zeit</th><th>Kürzel</th><th>Name (nur hier)</th><th>Was</th><th>Situation</th><th></th></tr></thead><tbody>${zeilen}</tbody></table></div>`:`<p>Keine Einträge in dieser Stunde.</p>`}
+    ${R.eintraege.length?`<div class="r-tab-wrap"><table class="r-tab"><thead><tr><th>Zeit</th><th>Kürzel</th><th>Name (nur hier)</th><th>Was</th><th>Situation</th>${ILE?`<th title="Geht zusätzlich als Vorlage in ein ILE-PLUS-Formular in LEB-online">→ ILE PLUS</th>`:""}<th></th></tr></thead><tbody>${zeilen}</tbody></table></div>
+    ${ILE?`<p class="note ile-zeile" role="status">${ileN?`<strong>${ileN} ${ileN===1?"Eintrag geht":"Einträge gehen"} zusätzlich nach ILE PLUS</strong> (${esc(ileZaehlen(R.eintraege.filter(e=>e.ile).map(e=>({form:e.ile}))))}). Der Helfer füllt die Formulare in LEB-online damit vor, du speicherst dort selbst.`:"Nichts geht nach ILE PLUS. In der Spalte „→ ILE PLUS“ wählst du je Eintrag ein Formular."}${empN?` <button class="btn ghost small" id="r-ile-alle">Alle Vorschläge übernehmen (${empN})</button>`:""}${ausrufe&&!empN?` <button class="btn ghost small" id="r-ile-ausrufe">Alle „!“ als Aktennotiz vormerken (${ausrufe})</button>`:""}${empN?`<br>Gestrichelt: Vorschläge mit Grund. Der Helfer wiegt dafür Akte und heutige Stunde ab und lernt aus deinen Entscheidungen. Nichts geht von selbst nach ILE PLUS.`:""}</p>
+    <div class="ile-claude"><button class="btn ghost small" id="r-ile-claude" title="Die KI liest die Einträge und die Akten (nur Kürzel) und schlägt Formular, Feld und einen sachlichen Text vor">Mit KI zuordnen</button>
+    <details id="r-ile-antw"${R.ileAntwOffen?" open":""}><summary>Antwort der KI einfügen</summary><textarea id="r-ile-text" rows="4" placeholder="3 | Formular: Aktennotiz | Feld: Vermerk | Text: … | Grund: …"></textarea><button class="btn ghost small" id="r-ile-lesen">Vorschläge übernehmen</button> <span class="toast" id="r-ile-st" role="status"></span></details></div>${ileHilfeHTML(ILE_AUS_LIVE)}`:""}`:`<p>Keine Einträge in dieser Stunde.</p>`}
     <p class="note">Gespeichert wird je Kind in der Akte, nur mit Kürzel: mündliche Mitarbeit (als ${esc(SKALEN[R.skala].name)}) und Noten (Test, Abfrage, Referat …) unter „Leistungen“, AV, SV, !, *, Notizen und Anwesenheit (krank, fehlt, zu spät) unter „Arbeits- und Sozialverhalten“. Nur Beobachtbares, keine Deutungen oder Diagnosen.</p>
     ${(()=>{const a=R.eintraege.filter(e=>e.kat==="A");return a.length?`<p class="note"><strong>Fehlzeiten bitte auch ins Klassenbuch bzw. die Schulsoftware eintragen:</strong> ${a.map(e=>esc(e.k)+" "+esc(symText(e.kat,e.st,e.sk,e.art))).join(", ")}</p>`:""})()}
     `;
@@ -2076,6 +2100,17 @@ function rasterUebersicht(){
   sec.querySelectorAll("textarea[data-i]").forEach(inp=>{hoch(inp);inp.addEventListener("input",()=>{hoch(inp);R.eintraege[+inp.dataset.i].text=inp.value.replace(/\s*\n\s*/g," ").trim();rasterSpeichernEntwurf()});
     inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey)ev.preventDefault()})});
   sec.querySelectorAll("[data-weg]").forEach(b=>b.addEventListener("click",()=>{R.eintraege.splice(+b.dataset.weg,1);rasterSpeichernEntwurf();rasterUebersicht()}));
+  sec.querySelectorAll("[data-ile-i]").forEach(s=>s.addEventListener("change",()=>{{const e=R.eintraege[+s.dataset.ileI];if(e.ileClaude&&s.value!==e.ileClaude.form)e.ileText="";e.ile=s.value;e.ileFeld=e.ileText&&e.ileClaude?e.ileClaude.feld:"";if(!s.value)e.ileNein=true}rasterSpeichernEntwurf();rasterUebersicht();const n=sec.querySelector(`[data-ile-i="${s.dataset.ileI}"]`);if(n)n.focus()}));
+  const vsNehmen=i=>{const x=emp[i];if(!x)return;R.eintraege[i].ile=x.form;R.eintraege[i].ileFeld=x.feld||"";if(x.text)R.eintraege[i].ileText=x.text};
+  if($("#r-ile-claude"))$("#r-ile-claude").addEventListener("click",()=>{R.ileAntwOffen=true;rasterSpeichernEntwurf();oeffne({id:"ile-zuordnen",titel:"ILE PLUS zuordnen mit KI",typ:"claude",felder:[],auftrag:ileClaudeAuftrag(R.eintraege,R.gid,R.fach,R.heute,akteVon)});const d=$("#r-ile-antw");if(d)d.open=true});
+  if($("#r-ile-lesen"))$("#r-ile-lesen").addEventListener("click",()=>{const r=ileClaudeLesen($("#r-ile-text").value);const n=Object.keys(r).filter(i=>R.eintraege[+i]&&ileGeeignet(R.eintraege[+i]));
+    if(!n.length){$("#r-ile-st").textContent="Keine Zeile erkannt. Erwartet: Nr | Formular: … | Feld: … | Text: … | Grund: …";return}
+    n.forEach(i=>{const e=R.eintraege[+i];e.ileClaude=r[i];e.ileNein=false});R.ileAntwOffen=false;rasterSpeichernEntwurf();rasterUebersicht();
+    const t=$(".ile-zeile");if(t)t.insertAdjacentHTML("beforeend",` <span class="ok">${n.length} Antworten der KI eingelesen, ${n.filter(i=>!r[i].nein).length} Vorschläge.</span>`)});
+  sec.querySelectorAll("[data-vs]").forEach(b=>b.addEventListener("click",()=>{vsNehmen(+b.dataset.vs);rasterSpeichernEntwurf();rasterUebersicht()}));
+  sec.querySelectorAll("[data-vsx]").forEach(b=>b.addEventListener("click",()=>{R.eintraege[+b.dataset.vsx].ileNein=true;rasterSpeichernEntwurf();rasterUebersicht()}));
+  if($("#r-ile-alle"))$("#r-ile-alle").addEventListener("click",()=>{emp.forEach((x,i)=>x&&vsNehmen(i));rasterSpeichernEntwurf();rasterUebersicht()});
+  if($("#r-ile-ausrufe"))$("#r-ile-ausrufe").addEventListener("click",()=>{R.eintraege.forEach(e=>{if(e.kat==="!"&&!e.ile)e.ile="a"});rasterSpeichernEntwurf();rasterUebersicht()});
   $("#r-zurueck").addEventListener("click",()=>{R.ende=false;rasterSpeichernEntwurf();rasterZeichnen()});
   $("#r-pause").addEventListener("click",()=>window.liveUnterbrechenMitMeldung());
   $("#r-verwerfen").addEventListener("click",()=>{if($("#r-verwerfen").dataset.sicher!=="1"){$("#r-verwerfen").dataset.sicher="1";$("#r-verwerfen").textContent="Wirklich verwerfen?";return}
@@ -2093,15 +2128,21 @@ function rasterUebersicht(){
         const fh=await gd.getFileHandle(k+".md",{create:true});let t=await (await fh.getFile()).text();
         for(const e of liste){
           const was=wasAkte(e);
-          const zeile=`- ${R.heute} | Beobachtung | ${was}${e.text?(e.kat==="NO"?"; ":": ")+e.text.replace(/\|/g,"/"):""} (${kontext}, ${e.zeit}) | Quelle: beobachtung-dokumentieren (Live-Raster) | bestätigt`;
+          const zeile=`- ${R.heute} | Beobachtung | ${was}${e.text?(e.kat==="NO"?"; ":": ")+e.text.replace(/\|/g,"/"):""}${ileAn()&&e.ile&&ILE_FORMEN[e.ile]?` [für ILE PLUS: ${ILE_FORMEN[e.ile].titel}]`:""} (${kontext}, ${e.zeit}) | Quelle: beobachtung-dokumentieren (Live-Raster) | bestätigt`;
           t=abschnittErgaenzen(t,e.kat==="MM"||e.kat==="NO"?"Leistungen":"Arbeits- und Sozialverhalten",zeile);
         }
         const w=await fh.createWritable();await w.write(t);await w.close();
       }
       const n=R.eintraege.length,kinder=Object.keys(proKind).length;
+      // ILE PLUS: vorgemerkte Einträge in die Merkliste für LEB-online (nur Kürzel, nur dieser Browser)
+      try{if(ileAn())ileLernen(R.eintraege)}catch(e){/* Lernen ist nur Komfort, Speichern geht vor */}
+      const ileNeu=R.eintraege.filter(e=>ileAn()&&e.ile&&ILE_FORMEN[e.ile]).map(e=>({k:e.k,gid:R.gid,fach:R.fach||"",form:e.ile,feld:e.ileFeld||"",datum:R.heute,zeit:e.zeit,kat:e.kat,st:e.st,was:e.ileText?"Eintrag":wasAkte(e),text:e.ileText||e.text||"",prio:e.kat==="!",quelle:e.ileText?"live+claude":"live"}));
+      let ileMeldung="";
+      if(ileNeu.length){try{await ileDazu(ileNeu);ileMeldung=`<p><strong>${ileNeu.length} ${ileNeu.length===1?"Eintrag liegt":"Einträge liegen"} für ILE PLUS bereit</strong> (${esc(ileZaehlen(ileNeu))}). In LEB-online: ILE PLUS › Klassen › Kind › Anlegen › Formular wählen; der Helfer-Kasten unten rechts füllt vor.</p>`}
+        catch(e){ileMeldung=`<p class="guard">Die Akten sind gespeichert, aber die ILE-PLUS-Merkliste ließ sich nicht schreiben. Bitte die ${ileNeu.length} Einträge über „ILE+“ neu vormerken.</p>`}}
       store.set(R.schluessel,null);await ordnerLesen(root);renderOrdner();
       const gid=R.gid;R=null;if(window.liveOffenZeigen)window.liveOffenZeigen();
-      sec.innerHTML=`<div class="r-kopf"><h2>${esc(gid)} gespeichert</h2><span class="sp"></span><button class="btn ghost small" id="r-zu">Schließen</button></div><p>${n} Einträge bei ${kinder} Kindern in den Akten ergänzt.</p><div class="actions"><button class="btn ghost" id="r-auswerten">Mit Claude auswerten</button></div>`;
+      sec.innerHTML=`<div class="r-kopf"><h2>${esc(gid)} gespeichert</h2><span class="sp"></span><button class="btn ghost small" id="r-zu">Schließen</button></div><p>${n} Einträge bei ${kinder} Kindern in den Akten ergänzt.</p>${ileMeldung}<div class="actions"><button class="btn ghost" id="r-auswerten">Mit KI auswerten</button></div>`;
       $("#r-zu").addEventListener("click",()=>{sec.hidden=true;sec.innerHTML=""});
       $("#r-auswerten").addEventListener("click",()=>{sec.hidden=true;auswertenMitClaude(gid)});
     }catch(err){$("#r-toast").textContent="";g.hidden=false;g.textContent=(err&&err.message)||"Speichern hat nicht geklappt.";$("#r-speichern").disabled=false}
@@ -2342,7 +2383,7 @@ async function zeigeNoten(gidStart,opt){
     if(ed&&ed.typ==="zg"){
       const vs={};daten.forEach(d=>{const a=g.akten.find(x=>x.kuerzel===d.k);vs[d.k]=zgVorschlag(a?a.text:"",d,imZr)});ed.vs=vs;
       edHTML=`<div class="n-edit"><div><strong>Zeugnis nach LEB-online</strong> · ${esc(gid)} · Zeitraum: ${zr==="sj"?"Schuljahr":zr==="hj1"?"1. Halbjahr":"2. Halbjahr"}</div>
-        <p class="note">Ohne Claude: Note aus dem Zeugnisvorschlag (x,5 zugunsten des Kindes), AV aus den Mitarbeitsnoten (Ausgangspunkt c, b erst ab Ø 1,7 und mindestens 3 Mitarbeitsnoten), SV Ausgangspunkt c; Vermerke AV+/AV−/SV+/SV− verschieben nur bei mindestens 3 gleichgerichteten aus mehreren Wochen. Grenzfälle und Verschiebungen sind markiert. Für Bemerkungen und Begründungen bei Notensprüngen bleibt die Kachel „Zeugnisnoten für LEB-online“.</p>
+        <p class="note">Ohne KI: Note aus dem Zeugnisvorschlag (x,5 zugunsten des Kindes), AV aus den Mitarbeitsnoten (Ausgangspunkt c, b erst ab Ø 1,7 und mindestens 3 Mitarbeitsnoten), SV Ausgangspunkt c; Vermerke AV+/AV−/SV+/SV− verschieben nur bei mindestens 3 gleichgerichteten aus mehreren Wochen. Grenzfälle und Verschiebungen sind markiert. Für Bemerkungen und Begründungen bei Notensprüngen bleibt die Kachel „Zeugnisnoten für LEB-online“.</p>
         <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Note</th><th>AV</th><th>SV</th><th>aus</th><th>bitte ansehen</th></tr></thead><tbody>${reihe.map(k=>{const v=vs[k];return `<tr><td class="m">${esc(k)}</td>${zeigN?`<td>${esc(nameVon(k))}</td>`:""}<td class="m">${v.note??"–"}</td><td class="m">${v.av}</td><td class="m">${v.sv}</td><td class="note">${esc(v.info)}</td><td>${v.hinweise.map(h=>`<span class="hinweis-warn" style="display:inline;padding:0 4px">${esc(h)}</span>`).join(" ")}</td></tr>`}).join("")}</tbody></table></div>
         <div class="actions"><button class="btn primary small" id="zg-ok">Für LEB-online bereitlegen</button><button class="btn ghost small" id="ne-zu">Abbrechen</button><span class="toast" id="zg-toast" role="status"></span></div>
         <p class="note">Danach in LEB-online Zeugnisse › Bewerten › Noteneingabe des Fachs öffnen: Der Kasten unten rechts zeigt die Vorschläge, „Ins Formular füllen“ trägt sie ein. Speichern klickst du selbst. Gespeichert wird im Helfer nur mit Kürzeln.</p></div>`}
@@ -2495,7 +2536,7 @@ function auswertenMitClaude(gid){
   const g=ordner.gruppen.find(x=>x.id===gid);if(!g)return;
   const zeilen=[];g.akten.forEach(a=>(a.text.match(/^- .*\|\s*Beobachtung\s*\|.*$/gm)||[]).forEach(z=>zeilen.push(`${a.kuerzel}: ${z.replace(/^- /,"").replace(/\s*\|\s*Quelle:[^|]*\|\s*\S+\s*$/,"")}`)));
   const k=ALLE.find(x=>x.id==="beob-note")||{id:"beob-note",titel:"Mündliche Note vorschlagen",typ:"claude",felder:["gruppe"],auftrag:"Werte die Beobachtungen in {gruppe} aus und schlage mündliche Noten vor."};
-  oeffne({...k,felder:[],auftrag:`Werte die Beobachtungen in ${gid} aus und schlage mündliche Noten vor (nur Kürzel).\n\nBeobachtungen aus der Lernstandsakte:\n${zeilen.join("\n")||"(noch keine)"}`});
+  oeffne({...k,plugin:false,felder:[],auftrag:`Werte die Beobachtungen in ${gid} aus und schlage mündliche Noten vor (nur Kürzel).\n\nBeobachtungen aus der Lernstandsakte:\n${zeilen.join("\n")||"(noch keine)"}`});
 }
 
 /* ---------- Start ---------- */
@@ -2677,7 +2718,7 @@ async function zeigeMaterial(){
     <div id="m-liste" class="m-liste"></div>
     <div class="guard" id="m-guard" hidden></div>
     <div class="guard" id="m-gruppen" hidden></div>
-    <div class="actions">${mat.handle?`<button class="btn ghost small" id="m-scan">${mat.index?"Neu einlesen":"Jetzt einlesen"}</button>`:""}${schulAn()?`<button class="btn ghost small" id="m-schul">${mat.schul?"Schulserver neu einlesen":"Schulserver einlesen"}</button><button class="btn ghost small" id="m-gwahl">Gruppenordner wählen</button>`:""}${ordnerHandle&&(mat.index||mat.schul)?`<button class="btn ghost small" id="m-save">Für Claude speichern</button>`:""}<button class="btn ghost small" id="m-ordner">Anderen Ordner wählen</button><button class="btn ghost small" id="m-wb">Wissensbasis anlegen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="m-toast" role="status"></span></div></div>`;
+    <div class="actions">${mat.handle?`<button class="btn ghost small" id="m-scan">${mat.index?"Neu einlesen":"Jetzt einlesen"}</button>`:""}${schulAn()?`<button class="btn ghost small" id="m-schul">${mat.schul?"Schulserver neu einlesen":"Schulserver einlesen"}</button><button class="btn ghost small" id="m-gwahl">Gruppenordner wählen</button>`:""}${ordnerHandle&&(mat.index||mat.schul)?`<button class="btn ghost small" id="m-save">Für die KI speichern</button>`:""}<button class="btn ghost small" id="m-ordner">Anderen Ordner wählen</button><button class="btn ghost small" id="m-wb">Wissensbasis anlegen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="m-toast" role="status"></span></div></div>`;
   alertLeise=t=>{$("#m-guard").hidden=false;$("#m-guard").textContent=t};
   const stand=()=>{const t=[];if(mat.index&&mat.handle)t.push(`${mat.index.eintraege.length} Dateien aus „${mat.handle.name}“, Stand ${datumDE(mat.index.stand.slice(0,10))}`);
     if(schulAn()&&mat.schul)t.push(`${mat.schul.eintraege.length} vom Schulserver (${mat.schul.gruppen.length} Gruppenordner), Stand ${datumDE(mat.schul.stand.slice(0,10))}`);
@@ -2695,7 +2736,7 @@ async function zeigeMaterial(){
       ${e.schlagworte?`<div class="note">${esc(e.schlagworte)}</div>`:""}
       <div class="path m-pfad">${esc(mVoll(e))}</div>
       <div class="actions">${e.link?`<a class="btn ghost small" href="${esc(e.pfad)}" target="_blank" rel="noopener">Link öffnen</a>`:e.fehlt?"":`<button class="btn ghost small" data-a="auf" data-i="${i}">Ansehen</button>`}<button class="btn ghost small" data-a="pfad" data-i="${i}">Pfad kopieren</button><button class="btn primary small" data-a="nutzen" data-i="${i}">Weiterverwenden</button></div></div>`).join("")
-      :`<div class="empty">Nichts gefunden. Anderer Begriff, Filter lockern, oder Claude fragen, ob es im Register unter anderem Namen steht.</div>`;
+      :`<div class="empty">Nichts gefunden. Anderer Begriff, Filter lockern, oder die KI fragen, ob es im Register unter anderem Namen steht.</div>`;
     box.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",async()=>{
       const e=zeige[+b.dataset.i].e;
       if(b.dataset.a==="pfad"){kopiere(mVoll(e),$("#m-toast"));setTimeout(()=>{if($("#m-toast").textContent.startsWith("Kopiert"))$("#m-toast").textContent="Pfad kopiert. Im Explorer: Windows-Taste + E, Pfad in die Adresszeile."},0)}
@@ -2706,7 +2747,7 @@ async function zeigeMaterial(){
         else{const a=document.createElement("a");a.href=url;a.download=file.name;a.click();$("#m-toast").textContent="Kopie heruntergeladen. Zum Bearbeiten die Datei über „Pfad kopieren“ im Explorer öffnen."}
         setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(err){alertLeise(err&&err.anmelden?"Bitte bei IServ anmelden (Knopf „Schulserver einlesen“ öffnet die Anmeldung), dann noch einmal.":"Datei nicht gefunden. Bitte „Neu einlesen“.")}}
       else{const beschr=[e.art,e.fach,e.jahrgang?"Jg. "+e.jahrgang:"",e.niveau,e.thema].filter(Boolean).join(", ");
-        oeffne({id:"material-nutzen",titel:"Material weiterverwenden",typ:"claude",felder:["gruppe","thema"],auftrag:`Materiallager: Ich möchte dieses Material wiederverwenden: „${e.titel}“ (${beschr}${e.schule?", vom Schulserver, Gruppenordner "+e.gruppe+", nur lesen":""}). Datei: ${mVoll(e)}\nFür {gruppe}. Was angepasst werden soll: {thema}`},{thema:""});
+        oeffne({id:"material-nutzen",titel:"Material weiterverwenden",typ:"claude",plugin:true,felder:["gruppe","thema"],auftrag:`Materiallager: Ich möchte dieses Material wiederverwenden: „${e.titel}“ (${beschr}${e.schule?", vom Schulserver, Gruppenordner "+e.gruppe+", nur lesen":""}). Datei: ${mVoll(e)}\nFür {gruppe}. Was angepasst werden soll: {thema}`},{thema:""});
         $("#f-thema")&&($("#f-thema").placeholder="z. B. auf G-Niveau, kürzer, mit Hilfekarten");}
     }));
   };
@@ -2721,7 +2762,7 @@ async function zeigeMaterial(){
       const e=await schulScannen(gr,n=>$("#m-toast").textContent=`Lese Schulserver … ${n} Dateien`);
       mat.schul={stand:new Date().toISOString(),gruppen:gr,eintraege:e};await IDB.set("schul-index",mat.schul);
       mat.laeuft=false;await zeigeMaterial();
-      setTimeout(()=>{if($("#m-toast"))$("#m-toast").textContent=`${e.length} Dateien vom Schulserver eingelesen (nur gelesen, nichts verändert).${ordnerHandle?" „Für Claude speichern“ gibt Claude die Liste.":""}`},0);
+      setTimeout(()=>{if($("#m-toast"))$("#m-toast").textContent=`${e.length} Dateien vom Schulserver eingelesen (nur gelesen, nichts verändert).${ordnerHandle?" „Für die KI speichern“ gibt der KI die Liste.":""}`},0);
     }catch(err){if(err&&err.anmelden){alertLeise("Bitte bei IServ anmelden: Im neuen Tab mit deinen IServ-Daten anmelden, dann hier noch einmal „Schulserver einlesen“.");try{await davRuf("anmelden",SCH.web+"/")}catch{}}
       else alertLeise("Schulserver nicht lesbar: "+(err&&err.message||err))}
     finally{mat.laeuft=false;if($("#m-schul"))$("#m-schul").disabled=false}
@@ -2743,7 +2784,7 @@ async function zeigeMaterial(){
     try{const e=await matScannen(mat.handle,n=>$("#m-toast").textContent=`Lese Ordner … ${n} Dateien`);
       mat.index={stand:new Date().toISOString(),ordner:mat.handle.name,eintraege:e};await IDB.set("material-index",mat.index);
       await matRegisterLesen();zeigeMaterial();
-      setTimeout(()=>{if($("#m-toast"))$("#m-toast").textContent=`${e.length} Dateien eingelesen.${ordnerHandle?" Mit „Für Claude speichern“ kann Claude den Bestand auch lesen.":""}`},0);
+      setTimeout(()=>{if($("#m-toast"))$("#m-toast").textContent=`${e.length} Dateien eingelesen.${ordnerHandle?" Mit „Für die KI speichern“ kann die KI den Bestand auch lesen.":""}`},0);
     }catch(err){alertLeise("Einlesen fehlgeschlagen: "+(err&&err.message||err))}
     finally{mat.laeuft=false}
   });

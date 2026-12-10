@@ -140,7 +140,7 @@ function gruppeZeigen(gid,reiter,ausAdresse){
   reit.innerHTML=REITER.map(([id,n])=>`<button role="tab" aria-selected="${id===S.reiter}" data-r="${id}">${esc(n)}</button>`).join("");
   reit.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>gruppeZeigen(g.id,b.dataset.r)));
   const ks=CLAUDE_GRUPPE.map(id=>ALLE.find(k=>k.id===id)).filter(Boolean);
-  cl.hidden=!ks.length;cl.innerHTML=`<span class="t">Mit Claude für ${esc(g.id)}</span>`+ks.map(k=>`<button class="btn small" data-k="${esc(k.id)}" title="${esc(k.kurz)}">${esc(k.titel)}</button>`).join("")+`<button class="btn small ghost" data-mehr="1" style="background:transparent;border-color:transparent;color:var(--accent)">Mehr …</button>`;
+  cl.hidden=!ks.length;cl.innerHTML=`<span class="t">Mit KI für ${esc(g.id)}</span>`+ks.map(k=>`<button class="btn small" data-k="${esc(k.id)}" title="${esc(k.kurz)}">${esc(k.titel)}</button>`).join("")+`<button class="btn small ghost" data-mehr="1" style="background:transparent;border-color:transparent;color:var(--accent)">Mehr …</button>`;
   cl.querySelectorAll("button[data-k]").forEach(b=>b.addEventListener("click",()=>{const k=ALLE.find(x=>x.id===b.dataset.k);if(k)oeffne(k,{gruppe:g.id})}));
   cl.querySelector("[data-mehr]").addEventListener("click",()=>{$("#q").value="";geheZu("werkzeuge")});
   reiterZeigen();
@@ -210,7 +210,7 @@ function renderEinst(){
   const k=(box,t,fn,cls,tipp)=>{const b=document.createElement("button");b.className="btn small "+(cls||"ghost");b.textContent=t;if(tipp)b.title=tipp;b.addEventListener("click",fn);box.appendChild(b);return b};
   $("#einst-daten-note").textContent=ordner.zustand==="an"?`${ordner.gruppen.length} Lerngruppen, ${ordner.gruppen.reduce((s,g)=>s+g.akten.length,0)} Akten. ${sdExtern()?"Akten und Kürzellisten liegen in "+sdPfad("")+".":"Akten und Kürzellisten liegen im Datenordner."}`:"Datenordner noch nicht verbunden.";
   if(window.saSicherung)k(d,"Sichern oder zurückholen",()=>saSicherung.zeigen(),"primary");
-  k(d,"Neu einlesen",()=>ordnerStart(true),"","Akten, Aufgaben und Kürzellisten neu lesen, z. B. nachdem Claude etwas geändert hat");
+  k(d,"Neu einlesen",()=>ordnerStart(true),"","Akten, Aufgaben und Kürzellisten neu lesen, z. B. nachdem die KI etwas geändert hat");
   k(d,"Datenordner wählen",ordnerVerbinden);
   if(sdExtern()&&!sdDav())k(d,"Schülerdaten-Ordner wählen",sdVerbinden);
   if(sdExtern())umzugPruefen().then(n=>{if(n)k(d,"Schülerdaten umziehen ("+n+")",zeigeUmzug,"primary")});
