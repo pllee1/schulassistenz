@@ -2,9 +2,9 @@
 const DATEIEN = ["pseudo.js", "helfer.js"];
 chrome.runtime.onInstalled.addListener(async d => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "sa-auswahl", title: "Markierten Text pseudonymisiert an Claude", contexts: ["selection"] });
-    chrome.contextMenus.create({ id: "sa-seite", title: "Diese Seite pseudonymisiert an Claude", contexts: ["page", "frame"] });
-    chrome.contextMenus.create({ id: "sa-rueck", title: "Claudes Antwort: Namen wieder einsetzen", contexts: ["page", "frame", "editable"] });
+    chrome.contextMenus.create({ id: "sa-auswahl", title: "Markierten Text pseudonymisiert an die KI", contexts: ["selection"] });
+    chrome.contextMenus.create({ id: "sa-seite", title: "Diese Seite pseudonymisiert an die KI", contexts: ["page", "frame"] });
+    chrome.contextMenus.create({ id: "sa-rueck", title: "Antwort der KI: Namen wieder einsetzen", contexts: ["page", "frame", "editable"] });
     chrome.contextMenus.create({ id: "sa-fenster", title: "Helfer-Fenster auf dieser Seite öffnen", contexts: ["action"] });
     chrome.contextMenus.create({ id: "sa-start", title: "Startseite öffnen", contexts: ["action"] });
   });

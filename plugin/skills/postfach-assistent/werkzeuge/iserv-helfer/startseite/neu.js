@@ -5,7 +5,7 @@ window.SA_WAS_IST_NEU = [
   { v: "0.56.0", punkte: [
     "Live-Beobachtung: Mit „→ ILE“ oder „ILE+“ geht ein Eintrag zusätzlich nach ILE PLUS (lila markiert); bei der Freigabe schlägt der Helfer mit Grund vor, wohin, und lernt aus deinen Entscheidungen. Auch unter Lerngruppen › Akten › Kind › „ILE+ vormerken“.",
     "Neu unter „Eingabe“: „Nur Zahlfeld“ statt Regler. Note eintippen, Enter trägt ein und springt zum nächsten Kind, Pfeil ↓/↑ wechselt die Zeile. Eine Legende erklärt jetzt AV, SV, ! (auffällig) und * (Stärke).",
-    "In LEB-online füllt der Helfer das ILE-PLUS-Formular aus deiner Merkliste vor, zeigt vorher, was wohin geht, und fragt, ob LEB eine E-Mail senden soll. Speichern tust du selbst.",
+    "Überall im Helfer steht jetzt „KI“ statt „Claude“. Jeder „Mit KI …“-Knopf erstellt einen Auftrag mit Kürzeln, den du in die KI einfügst. In LEB-online füllt der Helfer das ILE-PLUS-Formular aus deiner Merkliste vor, zeigt vorher, was wohin geht, und fragt, ob LEB eine E-Mail senden soll. Speichern tust du selbst.",
   ] },
   { v: "0.55.0", punkte: [
     "Die Live-Beobachtung lässt sich jetzt unterbrechen: „Unterbrechen“ (oder Esc) schließt sie, und alles bleibt erhalten, auch angefangene Notizen, verschobene Regler und Anwesenheiten.",

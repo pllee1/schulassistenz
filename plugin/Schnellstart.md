@@ -28,7 +28,7 @@ Oben steht **„Einrichtung auf diesem PC“**. Die Punkte der Reihe nach abarbe
 - **Heute:** Tagesplan, Woche und „Als Nächstes“.
 - **Lerngruppen:** Akten, Noten, Fehlzeiten, Namen & Kürzel, Live-Beobachtung.
 - **Werkzeuge:** Aufträge an Claude (Stunde planen, Arbeitsblatt, Klassenarbeit, Elterngespräch …), Pseudonymisierer, Abschluss-Check.
-- **Mails:** In IServ unten rechts **„✉ An Claude“**. Namen gehen als Kürzel raus und kommen in der Antwort zurück.
+- **Mails:** In IServ unten rechts **„✉ An die KI“**. Namen gehen als Kürzel raus und kommen in der Antwort zurück.
 
 ## Optional: Fehlzeiten und Vermerke
 Lerngruppe › **Fehlzeiten** liest den Abwesenheits-Export aus **WebUntis** oder dem **IServ-Klassenbuch** (Statistik › Abwesenheiten bzw. Vermerke, als Excel oder CSV). Mit dem Helfer geht das per Knopf, ohne Datei im Download-Ordner. Welche Knöpfe erscheinen, steht in `werkzeuge\startseite\meine-einstellungen.js`: `klassenbuch: "webuntis"`, `"iserv"` oder `"beide"`, außerdem `webuntis: "https://<schule>.webuntis.com"` bzw. `iserv: "https://<eure-iserv-adresse>"`.

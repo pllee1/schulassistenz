@@ -247,17 +247,17 @@
       const mitFeld = plaene.filter(x => x.p.felder.length), belegt = plaene.filter(x => x.p.felder.some(f => f.belegt)).length;
       const grenzN = plaene.filter(x => x.p.grenz).length;
       const ohneAsv = !zeilen.some(z => z.k && ((daten[z.k] && (wert(daten[z.k], "av") || wert(daten[z.k], "sv"))) || (asvListe[z.k] && (asvListe[z.k].av || asvListe[z.k].sv))));
-      box.innerHTML = `${ohneAsv && (z0 => z0.av || z0.sv)(zeilen[0]) ? `<p class="warn">Für AV/SV gibt es noch keine Vorschläge. Hol dir die Liste über die Kachel „Zeugnisnoten für LEB-online“ (AV/SV je Fach) und füge sie unten ein. Ersatzweise nimmt der Helfer die Stufen aus der AV/SV-Liste der Klassenbewertung, wenn du die dort schon eingefügt hast.</p>` : ""}<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge im Helfer" : "noch keine Vorschläge (Startseite › Notenübersicht › „Zeugnis nach LEB“ oder Liste von Claude)"}</p>
+      box.innerHTML = `${ohneAsv && (z0 => z0.av || z0.sv)(zeilen[0]) ? `<p class="warn">Für AV/SV gibt es noch keine Vorschläge. Hol dir die Liste über die Kachel „Zeugnisnoten für LEB-online“ (AV/SV je Fach) und füge sie unten ein. Ersatzweise nimmt der Helfer die Stufen aus der AV/SV-Liste der Klassenbewertung, wenn du die dort schon eingefügt hast.</p>` : ""}<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge im Helfer" : "noch keine Vorschläge (Startseite › Notenübersicht › „Zeugnis nach LEB“ oder Liste von der KI)"}</p>
         <table><tr><th>Kind</th><th>Ergebnis</th><th>letzte</th><th>jetzt</th><th>Vorschlag</th><th>Hinweis</th></tr>${plaene.map(({ z, p }) => `<tr>
           <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z${p.grenz ? " warn" : ""}">${fmt(z.ergebnis)}${p.grenz ? " ◐" : ""}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
           <td>${p.felder.map(f => esc(f.zeigt) + (f.vonErgebnis ? " <span class='warn'>(aus Ergebnis)</span>" : "")).join(", ") || "–"}</td>
           <td>${p.hinweise.map(h => `<span class="${h.a}">${esc(h.t)}</span>`).join("<br>")}${p.felder.some(f => f.belegt) ? `<span class="warn">ersetzt Eingetragenes</span>` : ""}</td></tr>`).join("")}</table>
         <label class="c"><input type="checkbox" id="erg"${ausErgebnis ? " checked" : ""}> Fehlende Noten aus dem LEB-Ergebnis vorschlagen (x,5 zugunsten des Kindes)</label>
         ${belegt ? `<label class="c warn"><input type="checkbox" id="ers"> Bei ${belegt} ${belegt === 1 ? "Kind" : "Kindern"} steht schon etwas anderes. Ersetzen.</label>` : ""}
-        <button class="b" id="fuellen"${mitFeld.length ? "" : " disabled"}>Ins Formular füllen (${mitFeld.length})</button> <button class="g" id="fuer-claude">Ergebnisse für Claude kopieren</button>
+        <button class="b" id="fuellen"${mitFeld.length ? "" : " disabled"}>Ins Formular füllen (${mitFeld.length})</button> <button class="g" id="fuer-claude">Ergebnisse für die KI kopieren</button>
         ${meldung ? `<p class="${art}">${esc(meldung)}</p>` : ""}
         <p>Der Helfer speichert nichts. Bitte prüfen und selbst auf „Speichern“ klicken.</p>
-        <details${keys.length ? "" : " open"}><summary>Liste von Claude einfügen oder ersetzen</summary>
+        <details${keys.length ? "" : " open"}><summary>Liste von der KI einfügen oder ersetzen</summary>
           <p>Aus der Kachel „Zeugnisnoten für LEB-online“. Eine Zeile je Kind, nur Kürzel:<br><code>I07 | Note: 3 | AV: b | SV: c | Kurs nä. Hj: E | Begründung: …</code></p>
           <textarea id="text" spellcheck="false"></textarea><button class="b" id="ok">Übernehmen</button> <button class="g" id="weg">Alle löschen</button> <span id="info"></span></details>`;
       const $ = s => box.querySelector(s);
@@ -464,7 +464,7 @@
         <label class="c"><input type="checkbox" id="t-zg" checked> Zeugnis-Noteneingabe der Klassenfächer</label>
         <label class="c"><input type="checkbox" id="t-xl" checked> Excel-Leistungsübersicht</label>
         <label class="c"><input type="checkbox" id="t-pdf" checked> Berichte „Lernstandskontrolle“ (alle Kinder, mündlich + schriftlich) und „Niveaustufen“ als PDF</label></p>
-        <button class="b" id="los"${laeuft ? " disabled" : ""}>Für die Konferenz-Mappe sammeln</button> ${uebersicht ? `<button class="g" id="asv-kopie">AV/SV für Claude kopieren</button>` : ""}
+        <button class="b" id="los"${laeuft ? " disabled" : ""}>Für die Konferenz-Mappe sammeln</button> ${uebersicht ? `<button class="g" id="asv-kopie">AV/SV für die KI kopieren</button>` : ""}
         <p id="st" class="${art || "ok"}">${esc(meldung || "")}</p>${uebersicht || ""}`;
       const $ = s => box.querySelector(s);
       if ($("#hj")) $("#hj").value = hjStandard();
@@ -764,7 +764,7 @@
   function kompetenzSeite() {
     const fach = document.querySelector('select[name="faecher_id"]'), jg = document.querySelector('select[name="jahrgaenge_id"]'); if (!fach || !jg) return;
     const { el: box } = kasten("Schulassistenz: Kompetenzraster", "#8fcf9f");
-    box.innerHTML = `<p>Speichert das Kompetenzraster des gewählten Fachs und Jahrgangs als Excel-Datei (enthält keine Schülerdaten). Gib die Datei danach Claude mit der Kachel „Kompetenzraster ins Materiallager“.</p><button class="b" id="dl">Als Excel speichern</button> <span id="st"></span>`;
+    box.innerHTML = `<p>Speichert das Kompetenzraster des gewählten Fachs und Jahrgangs als Excel-Datei (enthält keine Schülerdaten). Gib die Datei danach der KI mit der Kachel „Kompetenzraster ins Materiallager“.</p><button class="b" id="dl">Als Excel speichern</button> <span id="st"></span>`;
     box.querySelector("#dl").addEventListener("click", async () => {
       const st = box.querySelector("#st"); st.className = "ok";
       const fv = fach.value, jv = jg.value; if (!fv || fv === "0" || !jv || jv === "0") { st.className = "warn"; st.textContent = "Bitte zuerst Fach und Jahrgang wählen."; return; }
@@ -824,7 +824,7 @@
       box.innerHTML = !opts.length ? `<p>Wähle oben zuerst <b>Jahrgang</b> (z. B. 10). Dann holt der Helfer die Kurslisten aller Kurse nacheinander für die Konferenz-Mappe. Er liest nur, nichts wird geändert.</p>`
         : `<p>${opts.length} Kurse im Jahrgang. Angehakt sind die Kurse in Deutsch, Mathematik, Englisch und Naturwissenschaften (nur diese haben E/G). Der Helfer holt die Kurslisten nacheinander, sie bleiben nur in diesem Browser. Danach die Konferenz-Mappe auf der Startseite öffnen.</p>
           <div style="max-height:220px;overflow:auto;margin:6px 0">${opts.map(o => `<label class="c"><input type="checkbox" data-v="${esc(o.value)}"${KURS_FAECHER.test(o.textContent) && !/wpk|wahlpflicht/i.test(o.textContent) ? " checked" : ""}> ${esc(o.textContent.trim())}</label>`).join("")}</div>
-          <button class="b" id="los"${laeuft ? " disabled" : ""}>Angehakte Kurslisten holen</button> <button class="g" id="aufbau">Aufbau für Claude kopieren</button> <span id="st" class="${art || "ok"}">${esc(meldung || "")}</span>`;
+          <button class="b" id="los"${laeuft ? " disabled" : ""}>Angehakte Kurslisten holen</button> <button class="g" id="aufbau">Aufbau für die KI kopieren</button> <span id="st" class="${art || "ok"}">${esc(meldung || "")}</span>`;
       const los = box.querySelector("#los"); if (los) los.addEventListener("click", holenAlle);
       const au = box.querySelector("#aufbau"); if (au) au.addEventListener("click", async () => { const ok = await kopieren(aufbau()); const x = box.querySelector("#st"); if (x) { x.className = "ok"; x.textContent = ok ? "Aufbau kopiert (ohne Namen, ohne Sitzungsschlüssel)." : "Kopieren ging nicht."; } });
     }

@@ -78,7 +78,7 @@ $("#loeschen").onclick = async () => { await frage({ op: "loeschen" }); neu(); }
 $("#kopieren").onclick = async () => {
   const t = $("#bericht").value;
   try { await navigator.clipboard.writeText(t); } catch (e) { $("#bericht").select(); document.execCommand("copy"); }
-  $("#berichtInfo").textContent = "Kopiert. Jetzt bei Claude einfügen (Strg+V).";
+  $("#berichtInfo").textContent = "Kopiert. Jetzt bei der KI einfügen (Strg+V).";
 };
 $("#speichern").onclick = () => {
   const a = document.createElement("a");

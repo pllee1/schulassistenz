@@ -85,11 +85,11 @@
     label.c{display:flex;gap:6px;align-items:center;color:#e8b86a;font-size:12.5px;margin:6px 0}
   </style><div class="bar"><h2><span>Schulassistenz: Arbeits- und Sozialverhalten</span><button class="x" title="Schließen">×</button></h2>
     <div id="vs"></div>
-    <details id="vs-neu"><summary>Vorschläge von Claude einfügen oder ersetzen</summary>
-      <p>Füge hier die Liste aus Claude ein (Kachel „Arbeits- und Sozialverhalten“). Eine Zeile je Kind, nur Kürzel:<br><code>I07 | AV: b | SV: c | AV-Bemerkung: … | SV-Bemerkung: … | Zeugnis: …</code></p>
+    <details id="vs-neu"><summary>Vorschläge von der KI einfügen oder ersetzen</summary>
+      <p>Füge hier die Liste aus der KI ein (Kachel „Arbeits- und Sozialverhalten“). Eine Zeile je Kind, nur Kürzel:<br><code>I07 | AV: b | SV: c | AV-Bemerkung: … | SV-Bemerkung: … | Zeugnis: …</code></p>
       <textarea class="kl" id="vs-text" spellcheck="false"></textarea><button class="b" id="vs-ok">Vorschläge übernehmen</button> <button class="g" id="vs-weg">Alle löschen</button> <span id="vs-info"></span></details>
     <details><summary>Aufbau und Textbausteine ablesen (einmalig)</summary>
-    <p>Einmalig, damit Claude passende AV/SV-Bausteine vorschlagen kann: Der Helfer liest den Aufbau dieses Formulars und die Auswahllisten der Textbausteine. Keine eingetragenen Werte, keine Namen. Er ändert und speichert nichts.</p>
+    <p>Einmalig, damit die KI passende AV/SV-Bausteine vorschlagen kann: Der Helfer liest den Aufbau dieses Formulars und die Auswahllisten der Textbausteine. Keine eingetragenen Werte, keine Namen. Er ändert und speichert nichts.</p>
     <button class="b" id="los">Aufbau und Textbausteine anzeigen</button>
     <div id="aus" hidden><textarea readonly></textarea><p id="info"></p><button class="b" id="kopie">In die Zwischenablage kopieren</button> <span class="ok" id="ok"></span></div></details></div>`;
   root.querySelector(".x").addEventListener("click", () => host.remove());
@@ -161,7 +161,7 @@
   }
   function zeichnen(meldung, art) {
     const box = root.querySelector("#vs"), keys = Object.keys(daten).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
-    if (!keys.length) { box.innerHTML = `<p>Noch keine Vorschläge im Helfer. Lass sie dir von Claude geben (Startseite, Kachel „Arbeits- und Sozialverhalten“) und füge sie unten ein.</p>`; root.querySelector("#vs-neu").open = true; return; }
+    if (!keys.length) { box.innerHTML = `<p>Noch keine Vorschläge im Helfer. Lass sie dir von der KI geben (Startseite, Kachel „Arbeits- und Sozialverhalten“) und füge sie unten ein.</p>`; root.querySelector("#vs-neu").open = true; return; }
     const p = plan(wahl), belegt = p.filter(x => !x.fehlt && x.el.value && x.el.value !== "0" && String(x.el.value).trim() !== String(x.neu).trim());
     box.innerHTML = `<p>${keys.length} Vorschläge im Helfer. Dieses Formular: <select class="w" id="vs-k"><option value="">Kürzel wählen …</option>${keys.map(k => `<option${k === wahl ? " selected" : ""}>${esc(k)}</option>`).join("")}</select>${wahl && vorname(wahl) ? " " + esc(vorname(wahl)) : ""}</p>`
       + (wahl ? (p.length ? `<dl>${p.map(x => `<dt>${esc(x.titel)}</dt><dd${x.fehlt ? ' class="warn"' : ""}>${esc(x.el.tagName === "SELECT" ? x.zeigt : x.neu)}</dd>`).join("")}</dl>`
