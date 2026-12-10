@@ -10,7 +10,9 @@
    6 Noten PLUS › Noteneinteilung: Prozentgrenzen aus dem Notenschlüssel eintragen.
    7 Berichtswesen › Kompetenzen: Kompetenzraster als Excel speichern (fürs Materiallager, ohne Schülerdaten).
 
-   Grundsätze: Der Helfer klickt nie auf Speichern, schickt kein Formular ab, ruft nie Löschen/Abmelden/holedaten.php auf.
+   Grundsätze: Der Helfer klickt nie auf Speichern, schickt kein Formular ab, ruft Löschen/Abmelden/holedaten.php nie selbst auf.
+   Ausnahme ILE PLUS: Beim Setzen von Förder-/Forderbedarf und Fach löst der Helfer das change-Ereignis der Seite aus; LEB lädt dann
+   selbst Felder nach (holedaten.php). Deshalb werden diese Felder zuerst gesetzt, danach wird gewartet und erst dann der Text eingetragen.
    Abgerufen werden nur Seiten zum Lesen (Formulare und Berichte), mit Pause dazwischen. Namen bleiben in diesem Browser
    (chrome.storage.local); an Claude geht nur, was die Lehrkraft selbst kopiert, und das nur mit Kürzeln. */
 (() => {
@@ -566,7 +568,7 @@
   /* ======================================================================
      5 ILE PLUS › Anlegen: Aktennotiz, Fördermaßnahme, ILE, ILE Details, Tutorengespräch, Nachteilsausgleich vorausfüllen (ab 0.56)
        Quelle: Merkliste saLebIle (Startseite: Live-Beobachtung „→ ILE“ oder „ILE+“), beim Tutorengespräch zusätzlich Claudes Zeile
-       (saLebTutor). Der Helfer zeigt vorher, was wohin geht, fragt nach „E-Mail versenden“ (in LEB vorab angehakt) und speichert nie.
+       (saLebTutor). Der Helfer zeigt vorher, was wohin geht, fragt nach „E-Mail versenden“ (in LEB meist vorab angehakt, bei ILE nicht) und speichert nie.
      ====================================================================== */
   const ILE_FORMEN = {
     a: { titel: "Aktennotiz", info: "Kurzer Vermerk mit Titel, Datum und Priorität, z. B. Vorfall, Absprache, Anruf.", feld: "ausgangslage" },
@@ -616,7 +618,8 @@
       const k = kandidaten(a.textContent).filter(x => merk.some(m => m.k === x)); if (!k.length) continue;
       const c = merk.filter(m => k.includes(m.k)).length; n++;
       const s = document.createElement("span"); s.textContent = ` ● ILE ${c}`; s.title = `Für ILE PLUS vorgemerkt (${k.join(", ")}): ${c}`; s.style.cssText = "color:#7a4fa6;font-weight:700;font-size:12px;margin-left:4px";
-      a.after(s);
+      const zelle = a.tagName === "TR" ? (a.cells[1] || a.cells[0]) : null;   // am echten LEB ist die ganze Zeile der Link
+      if (zelle) zelle.append(s); else a.after(s);
     }
     const { el: box } = kasten("Schulassistenz: ILE PLUS", "#c9a6e8");
     box.innerHTML = `<p>${n ? `${n} ${n === 1 ? "Kind ist" : "Kinder sind"} mit ● markiert: Für sie liegen Einträge für ILE PLUS bereit. Kind öffnen, dann Anlegen › Formular.` : `Es liegen ${merk.length} Einträge bereit, aber kein Kind dieser Liste passt dazu. Ist die richtige Klasse gewählt?`}</p>`;
@@ -660,8 +663,11 @@
       }
       if (art === "f") {
         const live = gew.filter(x => x.kat);
-        const basis = live.length && live.every(x => x.kat === "AV") ? "1" : live.length && live.every(x => x.kat === "SV") ? "2" : "";
-        if (basis) p.push({ n: "foerderbasis", neu: basis, zeige: basis === "1" ? "Arbeitsverhalten" : "Sozialverhalten", radio: true });
+        // Förderbasis: „Fach“ nie ohne Fach (LEB bietet dort nur BZ). Bei AV und SV gemischt: das häufigere, bei Gleichstand AV, mit Hinweis.
+        const nAV = live.filter(x => x.kat === "AV").length, nSV = live.filter(x => x.kat === "SV").length;
+        const basis = nAV || nSV ? (nAV >= nSV ? "1" : "2") : "";
+        if (basis) p.push({ n: "foerderbasis", neu: basis, zeige: (basis === "1" ? "Arbeitsverhalten" : "Sozialverhalten") + (nAV && nSV ? ` (Einträge zu AV und SV gemischt, bitte prüfen)` : ""), radio: true });
+        else p.push({ n: "foerderbasis", hinweis: true, zeige: "bitte selbst wählen: Arbeitsverhalten, Sozialverhalten oder Fach (der Helfer setzt hier nichts)" });
         const positiv = live.length && live.every(x => x.st === "+" || x.kat === "*" || (x.kat === "MM" && /\+/.test(x.st)));
         if (leer("foerder_forderbedarf")) p.push({ n: "foerder_forderbedarf", neu: positiv ? "forder" : "foerder", zeige: positiv ? "Forderbedarf" : "Förderbedarf", wechsel: true });
       }
@@ -675,11 +681,14 @@
       return p;
     }
     function setzen(x) {
+      if (x.hinweis) return;
       if (x.radio) { const r = form.querySelector(`[name="${x.n}"][value="${x.neu}"]`); if (r && !r.checked) r.click(); if (r) r.style.outline = "2px solid #c9a6e8"; return; }
       const el = feld(x.n); if (!el) return; el.value = x.neu; el.style.outline = "2px solid #c9a6e8";
       if (x.wechsel) el.dispatchEvent(new Event("change", { bubbles: true }));   // die Seite blendet dann die passenden Felder ein
     }
     const mailEl = () => feld("email_versenden");
+    let mailStart = null;   // Zustand beim Öffnen merken (in LEB je nach Formular an oder aus), danach ändert der Helfer ihn selbst
+    const mailVorher = () => { if (mailStart === null && mailEl()) mailStart = !!mailEl().checked; return !!mailStart; };
     function zeichnen(meldung, artM) {
       const meine = merk.filter(x => ks.includes(x.k) && x.status !== "erledigt");
       const hier = meine.filter(x => x.form === art), andere = meine.filter(x => x.form !== art);
@@ -690,9 +699,9 @@
         ${hier.length ? `<p><b>Für ${esc(F.titel)} vorgemerkt</b></p>${hier.map(zeile).join("")}` : ks.length ? `<p>Für ${esc(F.titel)} ist bei diesem Kind nichts vorgemerkt. In der Live-Beobachtung „→ ILE“ antippen oder auf der Startseite „ILE+“ nutzen.</p>` : !merk.length && !tk.length ? `<p>Noch nichts vorgemerkt. In der Live-Beobachtung bei einem Eintrag „→ ILE“ antippen oder „ILE+“ nutzen; danach steht es hier.</p>` : ""}
         ${andere.length ? `<details${hier.length ? "" : " open"}><summary>Andere Vormerkungen dieses Kindes (${andere.length}) auch hier verwenden</summary>${andere.map(zeile).join("")}</details>` : ""}
         ${p.length ? `<p><b>Das füllt der Helfer ein</b></p><dl>${p.map(x => `<dt>${esc(art === "t" && x.n === "beginn_am" ? "Einladung am" : FELDNAME[x.n] || x.n)}</dt><dd>${x.anhaengen ? "<i>wird angehängt:</i> " : ""}${esc(x.zeige || x.neu)}</dd>`).join("")}</dl>
-          ${mailEl() ? `<fieldset style="border:1px solid #e8b86a;border-radius:8px;margin:6px 0;padding:4px 8px"><legend class="warn" style="font-size:12.5px">„E-Mail versenden“ ist in LEB angehakt. Was soll passieren?</legend>
-            <label class="c"><input type="radio" name="sa-mail" value="aus"${mail === "aus" ? " checked" : ""}> Keine E-Mail senden (Haken abnehmen)</label>
-            <label class="c"><input type="radio" name="sa-mail" value="an"${mail === "an" ? " checked" : ""}> E-Mail senden (Haken lassen)</label></fieldset>` : ""}
+          ${mailEl() ? `<fieldset style="border:1px solid #e8b86a;border-radius:8px;margin:6px 0;padding:4px 8px"><legend class="warn" style="font-size:12.5px">„E-Mail versenden“ ist in LEB ${mailVorher() ? "angehakt" : "nicht angehakt"}. Was soll passieren?</legend>
+            <label class="c"><input type="radio" name="sa-mail" value="aus"${mail === "aus" ? " checked" : ""}> Keine E-Mail senden (${mailVorher() ? "Haken abnehmen" : "Haken bleibt aus"})</label>
+            <label class="c"><input type="radio" name="sa-mail" value="an"${mail === "an" ? " checked" : ""}> E-Mail senden (${mailVorher() ? "Haken lassen" : "Haken setzen"})</label></fieldset>` : ""}
           <button class="b" id="fuellen"${mailEl() && !mail ? " disabled title=\"Bitte erst wählen, ob LEB eine E-Mail senden soll\"" : ""}>Ins Formular füllen</button>` : ""}
         ${meldung ? `<p class="${artM || "ok"}" role="status">${esc(meldung)}</p>` : ""}
         ${gefuellt ? `<p>Wenn du gespeichert hast: <button class="g" id="erledigt">Aus der Merkliste nehmen</button></p>` : ""}
@@ -705,12 +714,17 @@
       if ($("#k")) $("#k").addEventListener("change", e => { ks = e.target.value ? [e.target.value] : []; vorwahl(); zeichnen(); });
       if ($("#fuellen")) $("#fuellen").addEventListener("click", async () => {
         if (mailEl() && !mail) return;
-        for (const x of p) setzen(x);
+        // erst die Felder, bei denen LEB selbst nachlädt, dann warten, dann Texte (sonst könnte das Nachladen Gefülltes überschreiben)
+        const zuerst = p.filter(x => x.wechsel || x.radio), danach = p.filter(x => !x.wechsel && !x.radio);
+        for (const x of zuerst) setzen(x);
+        if (zuerst.some(x => x.wechsel)) { $("#fuellen").disabled = true; $("#fuellen").textContent = "Füllt … (LEB lädt Felder nach)"; await new Promise(r => setTimeout(r, 1200)); }
+        for (const x of danach) setzen(x);
+        const nGesetzt = p.filter(x => !x.hinweis).length;
         if (mailEl()) { mailEl().checked = mail === "an"; mailEl().style.outline = "2px solid #e8b86a"; }
         const ids = new Set(merk.filter(x => wahl.has(x.id)).map(x => x.id));
         try { const l = await ileMerk(); l.forEach(x => { if (ids.has(x.id)) { x.status = "gefuellt"; x.gefuellt = Date.now(); } }); await ileMerkSetzen(l); merk = l; } catch (e) { /* Merkliste nur Komfort: Formular ist trotzdem gefüllt */ }
         gefuellt = ids.size > 0;
-        zeichnen(`${p.length} ${p.length === 1 ? "Feld" : "Felder"} gefüllt (lila umrandet), noch nicht gespeichert. E-Mail: ${mailEl() ? (mail === "an" ? "wird gesendet" : "wird nicht gesendet") : "–"}. Bitte prüfen und unten selbst speichern.`, "ok");
+        zeichnen(`${nGesetzt} ${nGesetzt === 1 ? "Feld" : "Felder"} gefüllt (lila umrandet), noch nicht gespeichert. E-Mail: ${mailEl() ? (mail === "an" ? "wird gesendet" : "wird nicht gesendet") : "–"}. Bitte prüfen und unten selbst speichern.`, "ok");
       });
       if ($("#erledigt")) zweimal($("#erledigt"), async () => { const ids = new Set([...wahl]); try { const l = (await ileMerk()).map(x => ids.has(x.id) ? { ...x, status: "erledigt", erledigt: Date.now() } : x); await ileMerkSetzen(l); merk = l; wahl.clear(); gefuellt = false; zeichnen("Aus der Merkliste genommen.", "ok"); } catch (e) { zeichnen("Ging nicht. Bitte nochmal versuchen.", "err"); } }, "Gespeichert? Nochmal klicken");
       if ($("#ok")) $("#ok").addEventListener("click", async () => { const r = zeilenLesen($("#text").value); if (!Object.keys(r.aus).length) { zeichnen("Keine Zeile erkannt.", "warn"); return; }

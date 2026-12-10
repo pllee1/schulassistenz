@@ -2069,11 +2069,11 @@ function sortiereKuerzel(ks,namen,art){
   return l;
 }
 const SORT_OPT=[["kuerzel","Kürzel"],["nachname","Nachname A–Z"],["vorname","Vorname A–Z"]];
-function notizPruefen(t){
+function notizPruefen(t,namen){
   if(!t)return "";
   if(nameVerdacht(t))return "Steht in der Notiz ein Name? Bitte nur Kürzel verwenden.";
   const w=t.toLowerCase().split(/[^a-zäöüß]+/).filter(x=>x.length>2);
-  for(const n of Object.values(R.namen))for(const x of [n.vor,n.nach])if(x&&x.length>2&&w.includes(x.toLowerCase()))return `In der Notiz steht ein Name aus deiner Kürzelliste („${x}“). Bitte durch das Kürzel ersetzen.`;
+  for(const n of Object.values(namen||(typeof R!=="undefined"&&R&&R.namen)||{}))for(const x of [n.vor,n.nach])if(x&&x.length>2&&w.includes(x.toLowerCase()))return `In der Notiz steht ein Name aus deiner Kürzelliste („${x}“). Bitte durch das Kürzel ersetzen.`;
   return "";
 }
 function rasterUebersicht(){

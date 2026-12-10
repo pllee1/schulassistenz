@@ -50,7 +50,10 @@ function ileEmpfehlung(e,akteText,heute,alle){
   if(th.includes("vorfall"))dazu("a",1.2,"Vorfall beschrieben");
   if(th.includes("foerderbedarf")){dazu("d",4,"Hinweis auf Förderbedarf");feldD="lerneinschraenkung_text"}
   if(th.includes("tutor"))dazu("t",3,"Thema fürs Tutorengespräch");
-  if(th.includes("engagement")&&(e.kat==="*"||e.kat==="N"||(e.kat==="SV"&&e.st==="+")))dazu("d",1.5,"Engagement");
+  if(th.includes("engagement")&&(e.kat==="*"||e.kat==="N"||(e.kat==="SV"&&e.st==="+"))){
+    // mehrere klare Engagement-Signale in einem Eintrag (z. B. „Wettbewerb … organisiert … hilft“) zählen mehr
+    const n=new Set((String(e.text||"").toLowerCase().match(new RegExp(ILE_THEMEN.find(x=>x[0]==="engagement")[1].source,"gi"))||[])).size;
+    dazu("d",n>=2?2.5+0.25*Math.min(2,n-2):1.5,n>=2?"Engagement (mehrere Hinweise im Text)":"Engagement")}
   // 2 Verlauf: negative und positive Signale über die Wochen
   const neg=x=>(x.kat==="AV"||x.kat==="SV")&&x.st==="-"||x.kat==="!"||(x.kat==="MM"&&ileMMwert(x.st)<=-1);
   const pos=x=>(x.kat==="AV"||x.kat==="SV")&&x.st==="+"||x.kat==="*"||(x.kat==="MM"&&ileMMwert(x.st)>=1.5);
@@ -131,7 +134,7 @@ async function ileDialog(gid,k,fach){
     $d("#ile-text").addEventListener("input",e=>{text=e.target.value;store.set(entwurfKey,{gid,k:kind,text})});
     $d("#ile-ok").addEventListener("click",async()=>{
       const t=text.replace(/\s+/g," ").trim();if(!t){meldung="Bitte erst einen Text schreiben.";art="warn";return zeichnen()}
-      const p=notizPruefen(t);if(p){meldung=p;art="warn";return zeichnen()}
+      let p="";try{p=notizPruefen(t,await namenLesen(gid).catch(()=>null))}catch(e){p="Die Namensprüfung ging nicht. Bitte nochmal auf „Vormerken“ klicken; der Text bleibt stehen."}if(p){meldung=p;art="warn";return zeichnen()}
       try{await ileDazu([{k:kind,gid,fach:fach||"",form,feld,datum:$d("#ile-d").value||heuteISO(),was:"Eintrag",text:t,prio:!!($d("#ile-prio")&&$d("#ile-prio").checked),quelle:"frei"}]);
         store.set("ile-letzte",{form,feld});store.set(entwurfKey,null);text="";meldung=`Vorgemerkt: ${ILE_FORMEN[form].titel} für ${kind} (${hhmm(new Date())}).`}
       catch(e){meldung="Vormerken ging nicht. Bitte nochmal versuchen; der Text bleibt stehen.";art="warn"}
