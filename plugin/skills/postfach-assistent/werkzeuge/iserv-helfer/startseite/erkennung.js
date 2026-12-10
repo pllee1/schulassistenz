@@ -477,7 +477,7 @@ function naechstes(){
   if(zu){sec.innerHTML=kopf;nxVerdrahten(sec,[]);return}
   const karte=(t,i)=>{
     const dringend=t._ile?!!t.bald:t.tage<=3;
-    const kopfz=t._ile?`ILE PLUS · ältester Eintrag ${t.tage===0?"heute":nxTag(t)}`:`${esc(NX_KURZ[t.art.id]||t.art.name)} · ${nxTag(t)}`;
+    const kopfz=t._ile?`ILE PLUS · ältester Eintrag ${t.tage===0?"heute":nxTag(t)}`:`${esc(t.art.id==="notenschluss"&&MIND_EINE.test(t.titel||"")?"Noten-Stichtag":NX_KURZ[t.art.id]||t.art.name)} · ${nxTag(t)}`;
     const wt=new Date(t.iso+"T12:00").toLocaleDateString("de-DE",{weekday:"short"}).replace(".","");
     const datum=`${wt} ${datumDE(t.iso).slice(0,6)}${t.zeit?`, ${t.zeit}`:""}`;
     const mein=!t._mm&&/^(klassenarbeit|test)$/.test(t.art.id)&&t.gruppe&&(t.gruppe.mehrdeutig||(t.gruppe.id&&!t.gruppe.nurKlasse));
