@@ -15,6 +15,28 @@ const ileZweimal=(b,fn,frage)=>{let t=null;const alt=b.textContent;b.addEventLis
 const ILE_AUS_LIVE=["a","f","i","d","t"];          // Nachteilsausgleich nicht aus Unterrichtsbeobachtung
 // Vorschlag, wenn in der Live-Beobachtung „→ ILE“ angetippt wird; im Freigabe-Schritt änderbar
 function ileVorschlag(e){if(e.kat==="!"||e.kat==="N")return "a";if((e.kat==="AV"||e.kat==="SV")&&e.st==="-")return "f";if(e.kat==="AV"||e.kat==="SV"||e.kat==="*")return "d";if(e.kat==="MM")return "i";return ""}
+/* Vorschlag mit Grund für die Freigabe (Helfer entscheidet nichts selbst; ein Klick übernimmt).
+   Notizen nach Stichworten, AV−/SV− ab dem 3. gleichgerichteten Eintrag in 14 Tagen (Akte + heute), Stärken ab dem 3. Eintrag. */
+const ILE_STICHWORTE=[
+  [/attest|diagnose|\blrs\b|legasthen|dyskalkul|förderbedarf|foerderbedarf|nachteilsausgleich|ads\b|adhs|autis/i,"d","lerneinschraenkung_text","Stichwort zu Förderbedarf/Attest"],
+  [/tutor|gesprächsthema|gespraechsthema|ins gespräch|ansprechen beim/i,"t","gespraechsthemen","Thema fürs Tutorengespräch"],
+  [/eltern|mutter|vater|telefon|anruf|angerufen|mail an|absprache|vereinbar|elterngespräch|schulleitung|beratungslehr|sozialarbeit/i,"a","ausgangslage","Absprache oder Kontakt, gehört in eine Aktennotiz"],
+  [/\bag\b|wettbewerb|schülerfirma|schuelerfirma|streitschlicht|schülervertret|sanitäter|klassensprecher|hilft (anderen|mitschüler|geduldig)|tutor(in)? für|pate/i,"d","engagement","Besonderes Engagement"],
+];
+function ileEmpfehlung(e,akteText,heute,alle){
+  if(!ileGeeignet(e))return null;
+  const t=String(e.text||"");
+  for(const [re,form,feld,grund] of ILE_STICHWORTE)if(re.test(t)&&(e.kat==="N"||e.kat==="!"||e.kat==="*"||e.kat==="AV"||e.kat==="SV"))return {form,feld,grund};
+  if(e.kat==="!")return {form:"a",feld:"ausgangslage",grund:"Auffälligkeit („!“)"};
+  if(e.kat==="AV"||e.kat==="SV"){
+    const neg=e.st==="-",grenze=(()=>{const d=new Date((heute||"")+"T12:00");d.setDate(d.getDate()-14);return isNaN(d)?"":d.toISOString().slice(0,10)})();
+    let n=0;const tage=new Set();
+    for(const z of String(akteText||"").split("\n")){const m=z.match(/^\s*-\s*(\d{4}-\d{2}-\d{2})\s*\|[^|]*\|\s*(AV|SV)\s*([+\-−])/);if(!m||m[1]<grenze||m[1]>=heute)continue;if(m[2]===e.kat&&((m[3]!=="+")===neg)){n++;tage.add(m[1])}}
+    n+=(alle||[]).filter(x=>x.k===e.k&&x.kat===e.kat&&x.st===e.st).length;tage.add(heute);
+    if(n>=3&&tage.size>=2)return neg?{form:"f",feld:"ausgangslage",grund:`${n}× ${e.kat}− in 14 Tagen`}:{form:"d",feld:"engagement",grund:`${n}× ${e.kat}+ in 14 Tagen`};
+    return null}
+  if(e.kat==="*"){let n=(String(akteText||"").match(/\|\s*Stärke\/Fortschritt/g)||[]).length+(alle||[]).filter(x=>x.k===e.k&&x.kat==="*").length;if(n>=3)return {form:"d",feld:"engagement",grund:`${n}× Stärke/Fortschritt in der Akte`};return null}
+  return null}
 const ileGeeignet=e=>e&&e.kat!=="A"&&e.kat!=="NO";
 const ileTitel=f=>(ILE_FORMEN[f]||{}).titel||"";
 function ileHilfeHTML(nur){return `<details class="ile-hilfe"><summary>ⓘ Was steckt hinter den ILE-PLUS-Formularen?</summary><dl>${Object.entries(ILE_FORMEN).filter(([f])=>!nur||nur.includes(f)).map(([f,x])=>`<dt>${esc(x.titel)}</dt><dd>${esc(x.info)}</dd>`).join("")}</dl><p class="note">Der Helfer füllt das Formular in LEB-online nur vor (ILE PLUS › Klassen › Kind › Anlegen). Speichern tust du dort selbst.</p></details>`}
@@ -45,13 +67,13 @@ async function ileDialog(gid,k,fach){
     d.innerHTML=`<div class="ile-dlg"><div class="r-kopf"><h2 id="ile-dlg-t">Für ILE PLUS vormerken</h2><span class="uhr">${esc(gid)}${fach?" · "+esc(fach):""}</span><span class="sp"></span><button class="btn ghost small" id="ile-zu" title="Schließen (Esc)">Zurück</button></div>
       <p class="note">Was du hier schreibst, kommt nicht in die Akte, sondern in die Merkliste für LEB-online. Dort füllt der Helfer das gewählte Formular vor, du speicherst selbst. Nur Kürzel, keine Namen.</p>
       <div class="ile-raster">
-        <label>Kind<select id="ile-k">${kinder.map(x=>`<option${x===kind?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
-        <label>Formular <span class="ile-i" title="${esc(fx.info)}" aria-hidden="true">ⓘ</span><select id="ile-f" aria-describedby="ile-f-info">${ileFormOptionen(form)}</select></label>
-        <label>Feld<select id="ile-feld">${Object.entries(fx.felder).map(([n,t])=>`<option value="${esc(n)}"${n===feld?" selected":""}>${esc(t)}</option>`).join("")}</select></label>
-        <label>Datum<input type="date" id="ile-d" value="${heuteISO()}"></label>
+        <label><span>Kind</span><select id="ile-k">${kinder.map(x=>`<option${x===kind?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
+        <label><span>Formular <span class="ile-i" title="${esc(fx.info)}" aria-hidden="true">ⓘ</span></span><select id="ile-f" aria-describedby="ile-f-info">${ileFormOptionen(form)}</select></label>
+        <label><span>Feld</span><select id="ile-feld">${Object.entries(fx.felder).map(([n,t])=>`<option value="${esc(n)}"${n===feld?" selected":""}>${esc(t)}</option>`).join("")}</select></label>
+        <label><span>Datum</span><input type="date" id="ile-d" value="${heuteISO()}"></label>
       </div>
       <p class="ile-info" id="ile-f-info">${esc(fx.info)}</p>
-      <label class="ile-text">Text<textarea id="ile-text" rows="4" placeholder="z. B. Absprache mit den Eltern am Telefon: …">${esc(text)}</textarea></label>
+      <label class="ile-text"><span>Text</span><textarea id="ile-text" rows="4" placeholder="z. B. Absprache mit den Eltern am Telefon: …">${esc(text)}</textarea></label>
       ${form==="a"?`<label class="c"><input type="checkbox" id="ile-prio"> Priorität „Hoch“</label>`:""}
       <div class="actions"><button class="btn primary" id="ile-ok">Vormerken</button><span class="toast ${art==="warn"?"warn":""}" role="status" id="ile-st">${esc(meldung)}</span></div>
       <h3>Schon vorgemerkt für ${esc(kind)} (${l.length})</h3>
