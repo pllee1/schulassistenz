@@ -71,9 +71,9 @@
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>
     :host{all:initial}
-    .bar{color-scheme:dark;position:fixed;bottom:10px;right:10px;z-index:2147483647;width:min(460px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:#191816;color:#efe8da;border:1px solid #38342f;border-top:4px solid #8fb3e8;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:10px 12px;font:13.5px/1.45 system-ui,"Segoe UI",sans-serif}
+    .bar{color-scheme:dark;box-sizing:border-box;background:#191816;color:#efe8da;border-top:4px solid #8fb3e8;border-bottom:1px solid #38342f;padding:10px 12px;font:13.5px/1.45 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
     h2{font:700 14.5px Georgia,serif;margin:0 0 6px;display:flex;gap:8px}h2 span{flex:1}
-    .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px}
+    .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px;min-width:26px;min-height:26px}.bar.klein .rest{display:none}.bar.klein h2{margin:0}
     p{margin:6px 0;color:#aaa196;font-size:12.5px}
     button.b{padding:7px 12px;border-radius:8px;border:1px solid #8fb3e8;background:#8fb3e8;color:#101a2b;font-weight:700;cursor:pointer;font-size:13px}
     textarea{width:100%;box-sizing:border-box;height:220px;background:#22201d;color:#efe8da;border:1px solid #38342f;border-radius:8px;font:12px Consolas,monospace;margin-top:8px}
@@ -83,16 +83,17 @@
     button.g{padding:6px 10px;border-radius:8px;border:1px solid #38342f;background:#22201d;color:#efe8da;cursor:pointer;font-size:12.5px}button.frage{border-color:#f28b7d;color:#f28b7d}
     details{margin-top:10px;border-top:1px solid #38342f;padding-top:6px}summary{cursor:pointer;color:#aaa196;font-size:12.5px}
     label.c{display:flex;gap:6px;align-items:center;color:#e8b86a;font-size:12.5px;margin:6px 0}
-  </style><div class="bar"><h2><span>Schulassistenz: Arbeits- und Sozialverhalten</span><button class="x" title="Schließen">×</button></h2>
-    <div id="vs"></div>
+  </style><div class="bar"><h2><span>Schulassistenz: Arbeits- und Sozialverhalten</span><button class="x m" title="Ein-/Ausklappen">–</button><button class="x z" title="Schließen">×</button></h2>
+    <div class="rest"><div id="vs"></div>
     <details id="vs-neu"><summary>Vorschläge von der KI einfügen oder ersetzen</summary>
       <p>Füge hier die Liste aus der KI ein (Kachel „Arbeits- und Sozialverhalten“). Eine Zeile je Kind, nur Kürzel:<br><code>I07 | AV: b | SV: c | AV-Bemerkung: … | SV-Bemerkung: … | Zeugnis: …</code></p>
       <textarea class="kl" id="vs-text" spellcheck="false"></textarea><button class="b" id="vs-ok">Vorschläge übernehmen</button> <button class="g" id="vs-weg">Alle löschen</button> <span id="vs-info"></span></details>
     <details><summary>Aufbau und Textbausteine ablesen (einmalig)</summary>
     <p>Einmalig, damit die KI passende AV/SV-Bausteine vorschlagen kann: Der Helfer liest den Aufbau dieses Formulars und die Auswahllisten der Textbausteine. Keine eingetragenen Werte, keine Namen. Er ändert und speichert nichts.</p>
     <button class="b" id="los">Aufbau und Textbausteine anzeigen</button>
-    <div id="aus" hidden><textarea readonly></textarea><p id="info"></p><button class="b" id="kopie">In die Zwischenablage kopieren</button> <span class="ok" id="ok"></span></div></details></div>`;
-  root.querySelector(".x").addEventListener("click", () => host.remove());
+    <div id="aus" hidden><textarea readonly></textarea><p id="info"></p><button class="b" id="kopie">In die Zwischenablage kopieren</button> <span class="ok" id="ok"></span></div></details></div></div>`;
+  root.querySelector(".z").addEventListener("click", () => host.remove());
+  root.querySelector(".m").addEventListener("click", () => { const b = root.querySelector(".bar"), zu = b.classList.toggle("klein"); root.querySelector(".m").textContent = zu ? "+" : "–"; if (window.saDock) window.saDock.zu(host, zu); });
   root.querySelector("#los").addEventListener("click", async () => {
     const r = await sicher(bericht());
     root.querySelector("textarea").value = r.text; root.querySelector("#aus").hidden = false;
@@ -191,5 +192,5 @@
   });
   zweimal(root.querySelector("#vs-weg"), async () => { daten = {}; wahl = ""; try { await chrome.storage.local.remove("saLebKb"); } catch (e) {} root.querySelector("#vs-info").textContent = "gelöscht"; zeichnen(); });
   vsLaden();
-  (document.body || document.documentElement).appendChild(host);
+  if (window.saDock) window.saDock.einhaengen(host); else (document.body || document.documentElement).appendChild(host);
 })();

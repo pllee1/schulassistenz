@@ -12,6 +12,7 @@ ordner.zustand="an";
 ordner.gruppen=[{id:"10d",gruppeText:"fach: Informatik\njahrgang: 10",akten}];
 const nf=async()=>{throw new DOMException("nicht da","NotFoundError")};ordnerHandle={name:"test",kind:"directory",getDirectoryHandle:nf,getFileHandle:nf,values:async function*(){},entries:async function*(){}};
 window.namenLesen=async()=>namen;
+store.set("ile-an",window.ILE_AUS?false:true);
 const schritt=window.SCHRITT||"liste";
 if(schritt!=="leer")await chrome.storage.local.set({saLebIle:{stand:Date.now(),eintraege:[
   {id:"x1",k:"I04",gid:"10d",fach:"Informatik",form:"a",datum:"2026-12-08",was:"Auffälligkeit",text:"verlässt ohne Absprache den Raum",status:"gefuellt"},

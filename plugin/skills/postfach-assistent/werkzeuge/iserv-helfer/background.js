@@ -1,5 +1,5 @@
 /* Schulassistenz-Helfer · Hintergrund: Menüeinträge, Symbol, Tabs */
-const DATEIEN = ["pseudo.js", "helfer.js"];
+const DATEIEN = ["sa-dock.js", "pseudo.js", "helfer.js"];
 chrome.runtime.onInstalled.addListener(async d => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "sa-auswahl", title: "Markierten Text pseudonymisiert an die KI", contexts: ["selection"] });

@@ -12,6 +12,19 @@ const ILE_FORMEN={
 };
 // Löschen erst nach zweitem Klick (Checkliste Punkt 5)
 const ileZweimal=(b,fn,frage)=>{let t=null;const alt=b.textContent;b.addEventListener("click",ev=>{if(!t){b.textContent=frage||"Wirklich? Nochmal klicken";b.classList.add("frage");t=setTimeout(()=>{t=null;b.textContent=alt;b.classList.remove("frage")},5000);return}clearTimeout(t);t=null;b.textContent=alt;b.classList.remove("frage");fn(ev)})};
+/* Schalter (Paul, 10.12.: ILE PLUS ist noch in der Testphase): alles rund um ILE PLUS lässt sich ab- und anschalten.
+   Startseite: store "ile-an"; LEB-online (leb-zusatz.js) liest chrome.storage.local saIleAn. Anfangs aus (Checkliste Punkt 23). */
+function ileAn(){return store.get("ile-an",false)===true}
+function ileSchalten(an){store.set("ile-an",!!an);try{chrome.storage.local.set({saIleAn:!!an})}catch(e){/* nur ohne Erweiterung (Prüfseite) */}}
+function ileSchalterZeigen(){const k=$("#ile-einst");if(!k)return;
+  k.innerHTML=`<h3>ILE PLUS (Testphase)</h3><p class="note">Schaltet alles rund um ILE PLUS in LEB-online an oder aus: „→ ILE“ und „ILE+“ in der Live-Beobachtung und bei den Akten, die Spalte „→ ILE PLUS“ bei der Freigabe und die Kästen auf den ILE-PLUS-Seiten in LEB-online. Vorgemerktes bleibt erhalten, wenn du ausschaltest.</p>
+  <label class="wu-schalter"><input type="checkbox" id="ile-an"${ileAn()?" checked":""}><span><b>ILE PLUS im Helfer</b><br><span class="note">${ileAn()?"An. Ausschalten blendet alles wieder aus.":"Aus. Anschalten zeigt die ILE-PLUS-Knöpfe; in LEB-online wirkt es beim nächsten Laden der Seite."}</span></span></label>`;
+  k.querySelector("#ile-an").addEventListener("change",e=>{ileSchalten(e.target.checked);ileSchalterZeigen();
+    try{if(typeof R!=="undefined"&&R&&!$("#raster").hidden)rasterZeichnen()}catch(x){/* Live-Beobachtung zeichnet beim nächsten Öffnen neu */}
+    toast(e.target.checked?"ILE PLUS ist an.":"ILE PLUS ist aus. Vorgemerktes bleibt erhalten.")})}
+// Gleichstand mit LEB-online herstellen (falls der Schalter auf einem anderen Weg gesetzt wurde)
+try{chrome.storage.local.set({saIleAn:ileAn()})}catch(e){/* Prüfseite ohne Erweiterung */}
+document.addEventListener("DOMContentLoaded",ileSchalterZeigen);setTimeout(ileSchalterZeigen,0);
 const ILE_AUS_LIVE=["a","f","i","d","t"];          // Nachteilsausgleich nicht aus Unterrichtsbeobachtung
 // Vorschlag, wenn in der Live-Beobachtung „→ ILE“ angetippt wird; im Freigabe-Schritt änderbar
 function ileVorschlag(e){if(e.kat==="!"||e.kat==="N")return "a";if((e.kat==="AV"||e.kat==="SV")&&e.st==="-")return "f";if(e.kat==="AV"||e.kat==="SV"||e.kat==="*")return "d";if(e.kat==="MM")return "i";return ""}

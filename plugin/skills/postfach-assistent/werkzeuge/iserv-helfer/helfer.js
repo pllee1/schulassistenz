@@ -217,6 +217,9 @@
     .fab:hover{background:#a6c3ee}
     .panel{color-scheme:dark;position:fixed;right:18px;bottom:70px;z-index:2147483647;width:min(460px,calc(100vw - 36px));max-height:calc(100vh - 100px);overflow:auto;background:#191816;color:#efe8da;border:1px solid #38342f;border-top:4px solid #e9786a;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:14px 16px;font-size:14px;display:none}
     .panel.offen{display:block}
+    /* geöffnet: angedockt neben der Seite (sa-dock.js), verdeckt keine Felder */
+    :host(.gedockt) .panel{position:static;width:auto;max-height:none;border:0;border-top:4px solid #e9786a;border-radius:0;box-shadow:none}
+    :host(.gedockt) .fab{display:none}
     h2{font-family:"SA Lora",Georgia,serif;font-size:17px;font-weight:700;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid #38342f;display:flex;gap:10px;justify-content:space-between;align-items:center}
     h2 .t{font-family:inherit;display:flex;align-items:center;gap:10px} h2 img{width:24px;height:24px;border-radius:6px}
     .x{background:none;border:0;font-size:20px;cursor:pointer;color:#aaa196}
@@ -274,6 +277,13 @@
   (document.body || document.documentElement).appendChild(host);
   const $ = s => root.querySelector(s);
   const fab = $(".fab"), panel = $(".panel");
+  // Panel offen → Host in den Andock-Platz, zu → zurück in die Seite (nur der kleine Knopf unten rechts bleibt)
+  new MutationObserver(() => {
+    const offen = panel.classList.contains("offen");
+    if (!window.saDock) return;
+    if (offen && !host.classList.contains("gedockt")) { host.classList.add("gedockt"); window.saDock.einhaengen(host); }
+    else if (!offen && host.classList.contains("gedockt")) { host.classList.remove("gedockt"); host.style.cssText = ""; (document.body || document.documentElement).appendChild(host); window.saDock.anpassen(); }
+  }).observe(panel, { attributes: true, attributeFilter: ["class"] });
   if (!istIServ) fab.style.display = "none";
 
   let liste = [], ziel = "web", basis = null, auto = new Map();

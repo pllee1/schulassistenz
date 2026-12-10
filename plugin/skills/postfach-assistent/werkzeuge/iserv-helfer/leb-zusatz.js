@@ -99,10 +99,12 @@
 
   /* ---------- Kasten ---------- */
   const CSS = `:host{all:initial}
-    .bar{color-scheme:dark;position:fixed;bottom:10px;right:10px;z-index:2147483647;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:#191816;color:#efe8da;border:1px solid #38342f;border-top:4px solid #8fb3e8;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:10px 12px;font:13.5px/1.45 system-ui,"Segoe UI",sans-serif}
-    .bar.zu .inhalt{display:none}.bar.zu{width:auto}
-    h2{font:700 14.5px Georgia,serif;margin:0 0 6px;display:flex;gap:6px;align-items:center}h2 span{flex:1}
-    .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px}
+    .bar{color-scheme:dark;box-sizing:border-box;background:#191816;color:#efe8da;border-top:4px solid #8fb3e8;border-bottom:1px solid #38342f;padding:10px 12px;font:13.5px/1.45 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+    .bar.zu .inhalt{display:none}.bar.zu h2{margin:0}
+    h2{font:700 14.5px Georgia,serif;margin:0 0 6px;display:flex;gap:6px;align-items:center}h2 span{flex:1;min-width:0}
+    h2 small{font:400 12.5px system-ui,"Segoe UI",sans-serif;color:#8fcf9f;margin-left:6px}
+    .x{background:none;border:0;color:#aaa196;font-size:18px;cursor:pointer;padding:0 4px;min-width:26px;min-height:26px}
+    .x:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #8fb3e8;outline-offset:2px}
     p{margin:6px 0;color:#aaa196;font-size:12.5px}
     button.b{padding:7px 12px;border-radius:8px;border:1px solid #8fb3e8;background:#8fb3e8;color:#101a2b;font-weight:700;cursor:pointer;font-size:13px}
     button.g{padding:6px 10px;border-radius:8px;border:1px solid #38342f;background:#22201d;color:#efe8da;cursor:pointer;font-size:12.5px}button.frage{border-color:#f28b7d;color:#f28b7d}
@@ -118,13 +120,19 @@
     code{font:12px Consolas,monospace;color:#cfc6b6}
     a.b2{display:inline-block;margin:2px 2px;padding:5px 9px;border-radius:8px;border:1px solid #c9a6e8;color:#c9a6e8;text-decoration:none;font-size:12.5px;min-height:24px;box-sizing:border-box}a.b2:hover,a.b2:focus-visible{background:#2e2538;outline:2px solid #c9a6e8}
     button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #8fb3e8;outline-offset:1px}`;
+  /* Kästen sitzen angedockt neben der Seite (sa-dock.js), auf/zu merkt sich der Helfer je Kasten (chrome.storage.local saLebKastenZu). */
   function kasten(titel, farbe) {
     const host = document.createElement("div"); const root = host.attachShadow({ mode: "closed" });
-    root.innerHTML = `<style>${CSS}</style><div class="bar"${farbe ? ` style="border-top-color:${farbe}"` : ""}><h2><span>${esc(titel)}</span><button class="x m" title="Ein-/Ausklappen">–</button><button class="x z" title="Schließen">×</button></h2><div class="inhalt"></div></div>`;
+    root.innerHTML = `<style>${CSS}</style><div class="bar"${farbe ? ` style="border-top-color:${farbe}"` : ""}><h2><span>${esc(titel)}<small class="zf"></small></span><button class="x m" title="Ein-/Ausklappen" aria-expanded="true">–</button><button class="x z" title="Schließen">×</button></h2><div class="inhalt"></div></div>`;
+    const bar = root.querySelector(".bar"), m = root.querySelector(".m"), zf = root.querySelector(".zf");
+    const setzeZu = (zu, info) => { bar.classList.toggle("zu", zu); m.textContent = zu ? "+" : "–"; m.title = zu ? "Aufklappen" : "Zuklappen"; m.setAttribute("aria-expanded", String(!zu)); zf.textContent = zu && info ? " · " + info : ""; if (window.saDock) window.saDock.zu(host, zu); };
+    const merken = async zu => { try { const { saLebKastenZu: z = {} } = await chrome.storage.local.get("saLebKastenZu"); z[titel] = zu; await chrome.storage.local.set({ saLebKastenZu: z }); } catch (e) { /* nur Komfort */ } };
     root.querySelector(".z").addEventListener("click", () => host.remove());
-    root.querySelector(".m").addEventListener("click", () => root.querySelector(".bar").classList.toggle("zu"));
-    (document.body || document.documentElement).appendChild(host);
-    return { root, el: root.querySelector(".inhalt") };
+    m.addEventListener("click", () => { const zu = !bar.classList.contains("zu"); setzeZu(zu); merken(zu); });
+    if (window.saDock) window.saDock.einhaengen(host); else (document.body || document.documentElement).appendChild(host);
+    chrome.storage.local.get("saLebKastenZu").then(v => { if ((v.saLebKastenZu || {})[titel]) setzeZu(true); }).catch(() => {});
+    // zuklappen(info): nach dem Füllen zusammenklappen, damit die Felder frei sind (nicht gemerkt)
+    return { root, el: root.querySelector(".inhalt"), zuklappen: info => setzeZu(true, info) };
   }
   async function kopieren(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 
@@ -191,7 +199,7 @@
     if (!zeilen.length) return;
     const fachTitel = klein((document.querySelector("h1,h2,h3,.ueberschrift,title") || {}).textContent || "");
     let daten = {}, asvListe = {}, ausErgebnis = false, meldung = "", art = "ok";
-    const { root, el: box } = kasten("Schulassistenz: Zeugnisnoten vorausfüllen");
+    const { root, el: box, zuklappen } = kasten("Schulassistenz: Zeugnisnoten vorausfüllen");
 
     const noteOpt = (sel, d) => [...sel.options].find(o => o.id === String(d)) || [...sel.options].find(o => new RegExp("^\\s*" + d + "\\s*[-–]").test(o.textContent));
     const sonderOpt = (sel, t) => [...sel.options].find(o => klein(o.textContent).toLowerCase().replace(/\s/g, "") === t);
@@ -278,7 +286,7 @@
         }
         // Begründungen nach dem Einblenden noch einmal setzen
         for (const { p } of mitFeld) for (const f of p.felder) if (f.el.tagName === "TEXTAREA" && (!f.belegt || (ers && ers.checked))) f.el.value = f.neu;
-        meldung = n + " Felder bei " + kinder + " Kindern gefüllt (blau umrandet), noch nicht gespeichert."; art = "ok"; zeichnen();
+        meldung = n + " Felder bei " + kinder + " Kindern gefüllt (blau umrandet), noch nicht gespeichert."; art = "ok"; zeichnen(); if (n) zuklappen(n + " Felder gefüllt, bitte prüfen und speichern");
       });
       $("#fuer-claude").addEventListener("click", async () => {
         const z = zeilen.filter(x => x.k).map(x => `${x.k} | Ergebnis: ${fmt(x.ergebnis)} | letzte Note: ${x.letzte || "–"}${aktNote(x.sel) ? " | eingetragen: " + aktNote(x.sel) : ""}`);
@@ -641,7 +649,7 @@
   function ileSeite(art) {
     const form = [...document.forms].find(f => f.elements.art && f.elements.art.value === art) || document.forms[0]; if (!form) return;
     const F = ILE_FORMEN[art]; if (!F) return;
-    const { el: box } = kasten("Schulassistenz: " + F.titel, "#c9a6e8");
+    const { el: box, zuklappen } = kasten("Schulassistenz: " + F.titel, "#c9a6e8");
     const feld = n => form.elements[n];
     let merk = [], tutor = {}, ks = [], wahl = new Set(), mail = "", gefuellt = false;
     // Tutorengespräch: Claudes Zeile (Einladung, Kontakt, Anwesende, Themen, Ziele, Datum)
@@ -741,6 +749,7 @@
         const ids = new Set(merk.filter(x => wahl.has(x.id)).map(x => x.id));
         try { const l = await ileMerk(); l.forEach(x => { if (ids.has(x.id)) { x.status = "gefuellt"; x.gefuellt = Date.now(); } }); await ileMerkSetzen(l); merk = l; } catch (e) { /* Merkliste nur Komfort: Formular ist trotzdem gefüllt */ }
         gefuellt = ids.size > 0;
+        zuklappen(`${nGesetzt} ${nGesetzt === 1 ? "Feld" : "Felder"} gefüllt, bitte prüfen und speichern`);
         zeichnen(`${nGesetzt} ${nGesetzt === 1 ? "Feld" : "Felder"} gefüllt (lila umrandet), noch nicht gespeichert. E-Mail: ${mailEl() ? (mail === "an" ? "wird gesendet" : "wird nicht gesendet") : "–"}. Bitte prüfen und unten selbst speichern.`, "ok");
       });
       if ($("#erledigt")) zweimal($("#erledigt"), async () => { const ids = new Set([...wahl]); try { const l = (await ileMerk()).map(x => ids.has(x.id) ? { ...x, status: "erledigt", erledigt: Date.now() } : x); await ileMerkSetzen(l); merk = l; wahl.clear(); gefuellt = false; zeichnen("Aus der Merkliste genommen.", "ok"); } catch (e) { zeichnen("Ging nicht. Bitte nochmal versuchen.", "err"); } }, "Gespeichert? Nochmal klicken");
@@ -899,6 +908,13 @@
     zeichnen();
   }
 
+  async function ileStart() {
+    let an = false; try { an = !!(await chrome.storage.local.get("saIleAn")).saIleAn; } catch (e) { /* ohne Speicher: aus */ }
+    if (!an) return;
+    if (/\/ile\/details\/form\.php$/.test(P) && ILE_FORMEN[Q.get("art")]) ileSeite(Q.get("art"));
+    else if (/\/ile\/details\/(index\.php)?$/.test(P)) ileKindSeite();
+    else if (/\/ile\/(index\.php)?$/.test(P)) ileListeSeite();
+  }
   /* ---------- Verteiler ---------- */
   istLeb().then(ja => {
     if (!ja) return;
@@ -906,9 +922,7 @@
       if (/\/zeugnisse\/(kurse|klassen)\/bewerten\/bewertungsform\.php$/.test(P)) zeugnisSeite();
       else if (/\/zeugnisse\//.test(P)) zeugnisListeSeite();
       else if (/\/klassenbewertungen\/schueler\/(index\.php)?$/.test(P)) sammlerSeite();
-      else if (/\/ile\/details\/form\.php$/.test(P) && ILE_FORMEN[Q.get("art")]) ileSeite(Q.get("art"));
-      else if (/\/ile\/details\/(index\.php)?$/.test(P)) ileKindSeite();
-      else if (/\/ile\/(index\.php)?$/.test(P)) ileListeSeite();
+      else if (/\/ile\//.test(P)) ileStart();   // ILE PLUS nur mit Schalter (Startseite › Einstellungen, Testphase)
       else if (/\/noteneinteilung\.php$/.test(P)) schluesselSeite();
       else if (/\/berichtswesen\/kompetenzen\//.test(P)) kompetenzSeite();
       else if (/\/berichtswesen\/kursliste\/(index\.php)?$/.test(P)) kurslisteSeite();
