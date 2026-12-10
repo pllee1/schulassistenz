@@ -15,28 +15,71 @@ const ileZweimal=(b,fn,frage)=>{let t=null;const alt=b.textContent;b.addEventLis
 const ILE_AUS_LIVE=["a","f","i","d","t"];          // Nachteilsausgleich nicht aus Unterrichtsbeobachtung
 // Vorschlag, wenn in der Live-Beobachtung „→ ILE“ angetippt wird; im Freigabe-Schritt änderbar
 function ileVorschlag(e){if(e.kat==="!"||e.kat==="N")return "a";if((e.kat==="AV"||e.kat==="SV")&&e.st==="-")return "f";if(e.kat==="AV"||e.kat==="SV"||e.kat==="*")return "d";if(e.kat==="MM")return "i";return ""}
-/* Vorschlag mit Grund für die Freigabe (Helfer entscheidet nichts selbst; ein Klick übernimmt).
-   Notizen nach Stichworten, AV−/SV− ab dem 3. gleichgerichteten Eintrag in 14 Tagen (Akte + heute), Stärken ab dem 3. Eintrag. */
-const ILE_STICHWORTE=[
-  [/attest|diagnose|\blrs\b|legasthen|dyskalkul|förderbedarf|foerderbedarf|nachteilsausgleich|ads\b|adhs|autis/i,"d","lerneinschraenkung_text","Stichwort zu Förderbedarf/Attest"],
-  [/tutor|gesprächsthema|gespraechsthema|ins gespräch|ansprechen beim/i,"t","gespraechsthemen","Thema fürs Tutorengespräch"],
-  [/eltern|mutter|vater|telefon|anruf|angerufen|mail an|absprache|vereinbar|elterngespräch|schulleitung|beratungslehr|sozialarbeit/i,"a","ausgangslage","Absprache oder Kontakt, gehört in eine Aktennotiz"],
-  [/\bag\b|wettbewerb|schülerfirma|schuelerfirma|streitschlicht|schülervertret|sanitäter|klassensprecher|hilft (anderen|mitschüler|geduldig)|tutor(in)? für|pate/i,"d","engagement","Besonderes Engagement"],
+/* Vorschlag mit Grund für die Freigabe, ohne KI (ab 0.56). Der Helfer entscheidet nichts selbst; ein Klick übernimmt.
+   Gesamtbild statt Einzelregel: Für jedes Kind werden alle Signale aus Akte und heutiger Stunde gewichtet (neuere zählen mehr,
+   Halbwertszeit 3 Wochen) und je Formular zu Punkten verrechnet. Vorgeschlagen wird nur ein deutlich führendes Formular.
+   Dazu lernt der Helfer aus den eigenen Entscheidungen (übernommen, geändert, verworfen), nur in diesem Browser (store ile-lernen). */
+const ILE_THEMEN=[
+  ["foerderbedarf",/attest|diagnose|\blrs\b|legasthen|dyskalkul|förderbedarf|foerderbedarf|nachteilsausgleich|\bad[hs]{1,2}\b|autis|sehbehind|hörbehind/i,"Hinweis auf Förderbedarf"],
+  ["kontakt",/eltern|mutter|vater|telefon|anruf|angerufen|mail an|absprache|vereinbar|elterngespräch|schulleitung|beratungslehr|sozialarbeit|jugendamt/i,"Absprache oder Kontakt"],
+  ["vorfall",/stört|wirft|beleidig|schlägt|schubst|tritt|verlässt|handy|respektlos|verweigert|droht|mobb|schwänz|lügt|zerstört|beschädigt/i,"Vorfall"],
+  ["tutor",/tutor|gesprächsthema|gespraechsthema|ansprechen|nachfragen wie es/i,"Thema fürs Gespräch"],
+  ["engagement",/\bag\b|wettbewerb|schülerfirma|schuelerfirma|streitschlicht|schülervertret|sanitäter|klassensprecher|hilft|unterstützt|organisiert|übernimmt verantwortung|pate/i,"Engagement"],
 ];
+const ILE_STICHWORTE=ILE_THEMEN;   // ältere Bezeichnung
+function ileThemen(t){return ILE_THEMEN.filter(([,re])=>re.test(String(t||""))).map(([n])=>n)}
+// Akte-Zeile → {d, kat, st, text}
+function ileAkteZeilen(akteText){const out=[];for(const z of String(akteText||"").split("\n")){const m=z.match(/^\s*-\s*(\d{4}-\d{2}-\d{2})\s*\|\s*Beobachtung\s*\|\s*([^|]*)/);if(!m)continue;const w=m[2];let kat="",st="";
+  let x;if((x=w.match(/^(AV|SV)\s*([+\-−])/)))[kat,st]=[x[1],x[2]==="+"?"+":"-"];else if((x=w.match(/^MM\s*(?:Note\s*)?([^\s:(]+)/))){kat="MM";st=x[1]}
+  else if(/^Auffälligkeit/.test(w))kat="!";else if(/^Stärke/.test(w))kat="*";else if(/^Notiz/.test(w))kat="N";else if(/^Anwesenheit/.test(w)){kat="A";st=/spät/.test(w)?"spät":"fehlt"}else continue;
+  out.push({d:m[1],kat,st,text:w.replace(/^[^:]*:\s*/,"")})}return out}
+const ileMMwert=st=>{const s=String(st||"");if(/^\+\+$/.test(s))return 2;if(/^\+$/.test(s))return 1;if(/^o$/.test(s))return 0;if(/^-$/.test(s))return -1;if(/^--$/.test(s))return -2;const n=parseFloat(s.replace(",","."));if(isNaN(n))return 0;return n<=6?(3.5-n)/1.25:(n-7.5)/3.75};
+const ileMerkmal=e=>`${e.kat}${e.kat==="AV"||e.kat==="SV"?e.st:""}${ileThemen(e.text).map(t=>"#"+t).join("")}`;
 function ileEmpfehlung(e,akteText,heute,alle){
   if(!ileGeeignet(e))return null;
-  const t=String(e.text||"");
-  for(const [re,form,feld,grund] of ILE_STICHWORTE)if(re.test(t)&&(e.kat==="N"||e.kat==="!"||e.kat==="*"||e.kat==="AV"||e.kat==="SV"))return {form,feld,grund};
-  if(e.kat==="!")return {form:"a",feld:"ausgangslage",grund:"Auffälligkeit („!“)"};
-  if(e.kat==="AV"||e.kat==="SV"){
-    const neg=e.st==="-",grenze=(()=>{const d=new Date((heute||"")+"T12:00");d.setDate(d.getDate()-14);return isNaN(d)?"":d.toISOString().slice(0,10)})();
-    let n=0;const tage=new Set();
-    for(const z of String(akteText||"").split("\n")){const m=z.match(/^\s*-\s*(\d{4}-\d{2}-\d{2})\s*\|[^|]*\|\s*(AV|SV)\s*([+\-−])/);if(!m||m[1]<grenze||m[1]>=heute)continue;if(m[2]===e.kat&&((m[3]!=="+")===neg)){n++;tage.add(m[1])}}
-    n+=(alle||[]).filter(x=>x.k===e.k&&x.kat===e.kat&&x.st===e.st).length;tage.add(heute);
-    if(n>=3&&tage.size>=2)return neg?{form:"f",feld:"ausgangslage",grund:`${n}× ${e.kat}− in 14 Tagen`}:{form:"d",feld:"engagement",grund:`${n}× ${e.kat}+ in 14 Tagen`};
-    return null}
-  if(e.kat==="*"){let n=(String(akteText||"").match(/\|\s*Stärke\/Fortschritt/g)||[]).length+(alle||[]).filter(x=>x.k===e.k&&x.kat==="*").length;if(n>=3)return {form:"d",feld:"engagement",grund:`${n}× Stärke/Fortschritt in der Akte`};return null}
-  return null}
+  heute=heute||new Date().toISOString().slice(0,10);
+  const tage=d=>Math.max(0,(new Date(heute+"T12:00")-new Date(d+"T12:00"))/864e5);
+  const gew=d=>Math.pow(0.5,tage(d)/21);
+  const H=[...ileAkteZeilen(akteText).filter(x=>x.d<heute&&tage(x.d)<=120),...(alle||[]).filter(x=>x.k===e.k).map(x=>({d:heute,kat:x.kat,st:x.st,text:x.text||""}))];
+  const P={a:0,f:0,i:0,d:0,t:0},G={a:[],f:[],i:[],d:[],t:[]};let feldD="engagement",forder=false;
+  const dazu=(f,n,g)=>{if(n<=0)return;P[f]+=n;if(g)G[f].push(g)};
+  const th=ileThemen(e.text);
+  // 1 der Eintrag selbst
+  if(e.kat==="!")dazu("a",2.2,"Auffälligkeit („!“)");
+  if(th.includes("kontakt"))dazu("a",3,"Absprache/Kontakt");
+  if(th.includes("vorfall"))dazu("a",1.2,"Vorfall beschrieben");
+  if(th.includes("foerderbedarf")){dazu("d",4,"Hinweis auf Förderbedarf");feldD="lerneinschraenkung_text"}
+  if(th.includes("tutor"))dazu("t",3,"Thema fürs Tutorengespräch");
+  if(th.includes("engagement")&&(e.kat==="*"||e.kat==="N"||(e.kat==="SV"&&e.st==="+")))dazu("d",1.5,"Engagement");
+  // 2 Verlauf: negative und positive Signale über die Wochen
+  const neg=x=>(x.kat==="AV"||x.kat==="SV")&&x.st==="-"||x.kat==="!"||(x.kat==="MM"&&ileMMwert(x.st)<=-1);
+  const pos=x=>(x.kat==="AV"||x.kat==="SV")&&x.st==="+"||x.kat==="*"||(x.kat==="MM"&&ileMMwert(x.st)>=1.5);
+  const sNeg=H.filter(neg).reduce((s,x)=>s+gew(x.d),0),sPos=H.filter(pos).reduce((s,x)=>s+gew(x.d),0);
+  const wochen=l=>new Set(l.map(x=>Math.floor(tage(x.d)/7))).size;
+  const negL=H.filter(neg),posL=H.filter(pos);
+  const jung=negL.filter(x=>tage(x.d)<=14).length,alt=negL.filter(x=>tage(x.d)>14&&tage(x.d)<=28).length;
+  if(neg(e)&&sNeg>=2.2&&wochen(negL)>=2){dazu("f",sNeg,`${negL.length} schwierige Einträge über ${wochen(negL)} Wochen`);if(jung>alt+1)dazu("f",0.6,"zuletzt häufiger")}
+  if(pos(e)&&sPos>=3&&wochen(posL)>=2){if(sPos>=4&&posL.filter(x=>x.kat==="MM"||x.kat==="AV").length>=3){forder=true;dazu("f",sPos-1,`${posL.length} starke Einträge, Forderung prüfen`)}else dazu("d",sPos-1.5,`${posL.length} positive Einträge über ${wochen(posL)} Wochen`)}
+  // 3 Mischung: Fehlen/Verspätung + Schwierigkeiten → Tutorengespräch
+  const abw=H.filter(x=>x.kat==="A"&&tage(x.d)<=28).length;
+  if((neg(e)||e.kat==="N")&&abw>=3&&negL.filter(x=>tage(x.d)<=28).length>=2)dazu("t",1.5+0.3*abw,`${abw}× gefehlt/zu spät in 4 Wochen und Schwierigkeiten`);
+  // 4 Mitarbeit am Quartalsende → ILE (Lernentwicklung), einmal je Kind
+  if(e.kat==="MM"){const q=["10-31","01-31","04-30","07-31"].map(md=>{const y=+heute.slice(0,4);const c=`${md<"08"?y+(heute.slice(5)>md&&md<"08"?1:0):y}-${md}`;return c}).map(c=>tage(heute)-tage(c));
+    const bisEnde=Math.min(...q.filter(x=>x>=0).concat([99]));const mm=H.filter(x=>x.kat==="MM");
+    const erstes=(alle||[]).find(x=>x.k===e.k&&x.kat==="MM")===e;
+    if(erstes&&bisEnde<=14&&mm.length>=4){const a=mm.slice(0,Math.floor(mm.length/2)),b=mm.slice(Math.floor(mm.length/2));const tr=(b.reduce((s,x)=>s+ileMMwert(x.st),0)/b.length)-(a.reduce((s,x)=>s+ileMMwert(x.st),0)/a.length);
+      dazu("i",2.4+Math.min(1,Math.abs(tr)),`Quartalsende in ${Math.round(bisEnde)} Tagen, ${mm.length} Mitarbeitseinträge${Math.abs(tr)>=0.5?(tr>0?", steigend":", fallend"):""}`)}}
+  // 5 aus eigenen Entscheidungen lernen
+  const L=(store.get("ile-lernen",{})||{})[ileMerkmal(e)];
+  if(L){const n=Object.values(L).reduce((s,x)=>s+x,0);for(const f of Object.keys(P))if(L[f])dazu(f,3*L[f]/(n+2),`so hast du es ${L[f]}× gemacht`);const nein=L["-"]||0;if(nein)for(const f of Object.keys(P))P[f]*=1-0.6*nein/(n+2)}
+  const rang=Object.entries(P).sort((x,y)=>y[1]-x[1]);const [best,p1]=rang[0],p2=rang[1][1];
+  if(p1<2.5||p1<1.4*p2)return null;
+  const feld=best==="d"?feldD:Object.keys(ILE_FORMEN[best].felder)[0];
+  return {form:best,feld,grund:G[best].slice(0,3).join(", ")+(forder&&best==="f"?" (Forderbedarf)":""),punkte:Math.round(p1*10)/10};
+}
+// Nach der Freigabe: Entscheidungen merken (je Merkmal: welches Formular oder „-“ für nicht nach ILE)
+function ileLernen(eintraege){const L=store.get("ile-lernen",{})||{};for(const e of eintraege){if(!ileGeeignet(e))continue;const vorgeschlagen=e.ileVorschlag||"";const wahl=e.ile||"";
+  if(!wahl&&!vorgeschlagen&&!e.ileNein)continue;const k=ileMerkmal(e);L[k]=L[k]||{};const z=wahl||"-";L[k][z]=Math.min(50,(L[k][z]||0)+1)}store.set("ile-lernen",L)}
 const ileGeeignet=e=>e&&e.kat!=="A"&&e.kat!=="NO";
 const ileTitel=f=>(ILE_FORMEN[f]||{}).titel||"";
 function ileHilfeHTML(nur){return `<details class="ile-hilfe"><summary>ⓘ Was steckt hinter den ILE-PLUS-Formularen?</summary><dl>${Object.entries(ILE_FORMEN).filter(([f])=>!nur||nur.includes(f)).map(([f,x])=>`<dt>${esc(x.titel)}</dt><dd>${esc(x.info)}</dd>`).join("")}</dl><p class="note">Der Helfer füllt das Formular in LEB-online nur vor (ILE PLUS › Klassen › Kind › Anlegen). Speichern tust du dort selbst.</p></details>`}
@@ -100,3 +143,36 @@ async function ileDialog(gid,k,fach){
   await zeichnen();
 }
 window.saIleDialog=ileDialog;
+
+/* Intelligente Zuordnung mit Claude (ab 0.56): Auftrag mit den Einträgen der Stunde und den letzten Akten-Einträgen der Kinder
+   (nur Kürzel). Claude antwortet je Eintrag mit Formular, Feld, sachlichem Text und Grund; die Antwort wird in der Freigabe eingefügt. */
+function ileClaudeAuftrag(eintraege,gid,fach,datum,akteVon){
+  const nr=[];eintraege.forEach((e,i)=>{if(ileGeeignet(e))nr.push(`${i+1} | ${e.k} | ${wasAkte(e)}${e.text?" | "+e.text.replace(/\|/g,"/"):""}`)});
+  const kinder=[...new Set(eintraege.filter(ileGeeignet).map(e=>e.k))];
+  const akte=kinder.map(k=>{const z=String(akteVon(k)||"").split("\n").filter(x=>/^\s*-\s*\d{4}-\d{2}-\d{2}/.test(x)).slice(-15).map(x=>"  "+x.replace(/\s*\|\s*Quelle:[^|]*\|\s*\S+\s*$/,"").replace(/^\s*-\s*/,""));return z.length?`${k}:\n${z.join("\n")}`:`${k}: (noch nichts)`}).join("\n");
+  const formen=ILE_AUS_LIVE.map(f=>`- ${ILE_FORMEN[f].titel}: ${ILE_FORMEN[f].info} Felder: ${Object.values(ILE_FORMEN[f].felder).join("; ")}`).join("\n");
+  return `Ordne die Beobachtungen meiner Stunde (${gid}${fach?", "+fach:""}, ${datumDE(datum)}) den ILE-PLUS-Formularen in LEB-online zu. Nur Kürzel, keine Namen.
+
+Die meisten Einträge gehören NICHT nach ILE PLUS. Schlag nur vor, was dort wirklich hingehört: Vorfälle und Absprachen, die man festhalten muss, Muster über mehrere Wochen (dann Fördermaßnahme oder Forderung), Hinweise auf Förderbedarf, besonderes Engagement, Themen fürs Tutorengespräch, Lernentwicklung im Fach. Sieh dir dafür auch die Akte an (Häufungen, Entwicklung, schon Vorhandenes). Formuliere den Text sachlich und beobachtbar, ohne Deutungen oder Diagnosen, so dass ich ihn in LEB übernehmen kann. Kürzel bleiben Kürzel.
+
+ILE-PLUS-Formulare:
+${formen}
+
+Einträge der Stunde (Nr | Kürzel | Was | Situation):
+${nr.join("\n")||"(keine)"}
+
+Letzte Einträge aus den Akten:
+${akte||"(keine)"}
+
+Antworte am Ende mit einem Codeblock, genau eine Zeile je Nr:
+Nr | Formular: Aktennotiz, Fördermaßnahme, ILE, ILE Details, Tutorengespräch oder – | Feld: … | Text: … | Grund: …`}
+function ileClaudeLesen(text){
+  const aus={};const fm={aktennotiz:"a",fördermaßnahme:"f",foerdermassnahme:"f",fördermassnahme:"f",förderung:"f",ile:"i",lernentwicklung:"i","ile (lernentwicklung)":"i","ile details":"d",details:"d",tutorengespräch:"t",tutorengespraech:"t",nachteilsausgleich:"n"};
+  for(const roh of String(text||"").split(/\r?\n/)){const z=roh.replace(/^\s*[-*•]\s*/,"").trim();const m=z.match(/^(\d{1,3})\s*\|(.*)$/);if(!m)continue;
+    const e={};for(const t of m[2].split("|")){const p=t.match(/^\s*([^:]{2,20}):\s*([\s\S]*)$/);if(p)e[p[1].trim().toLowerCase()]=p[2].trim()}
+    const f=fm[(e.formular||"").toLowerCase().replace(/\s+/g," ").trim()];const i=+m[1]-1;
+    if(!f){aus[i]={nein:true,grund:e.grund||""};continue}
+    const felder=ILE_FORMEN[f].felder,fl=(e.feld||"").toLowerCase();
+    const feld=Object.keys(felder).find(n=>n===fl||felder[n].toLowerCase().startsWith(fl.slice(0,12))||fl.startsWith(felder[n].toLowerCase().slice(0,10)))||Object.keys(felder)[0];
+    aus[i]={form:f,feld,text:(e.text||"").slice(0,3000),grund:"Claude: "+(e.grund||"")}}
+  return aus}
