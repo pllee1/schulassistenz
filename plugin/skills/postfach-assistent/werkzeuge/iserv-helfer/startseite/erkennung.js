@@ -361,6 +361,7 @@ function lebKarte(){
    Fehlzeiten-Stand (nur Kürzel, Zählung ohne Namen). */
 function fzKlassen(){
   const da=new Set((ordner.gruppen||[]).map(g=>g.id));
+  const mk=window.saKlasse&&saKlasse.meine();if(mk)return {gids:[mk.id],ausAmpel:true};   // „Meine Klasse“ in ⚙ (ab 0.57)
   const kl=(store.get("fz-klassenleitung",[])||[]).filter(g=>da.has(g));
   if(kl.length)return {gids:kl,ausAmpel:true};
   return {gids:(ordner.gruppen||[]).filter(g=>gruppeInfo(g).klasse).map(g=>g.id).slice(0,4),ausAmpel:false};
@@ -453,9 +454,9 @@ function naechstes(){
         else li.push(punkt(true,"LEB-online: nichts offen (Stand beim letzten Öffnen)"));
       }else{
         const kl=t.klassen||{gids:[]};
-        if(!kl.gids.length)li.push(punkt(false,`Keine Klasse gefunden. <span class="note">In der Fehlzeiten-Ampel „Ich bin Klassenleitung“ ankreuzen, dann steht hier der Stand.</span>`));
+        if(!kl.gids.length)li.push(punkt(false,`Keine Klasse gefunden. <span class="note">Leg unter ⚙ „Meine Klasse“ fest, dann steht hier der Stand.</span>`));
         kl.gids.forEach(gid=>{const z=fzZeile(gid);li.push(punkt(z.ok,`<button class="nx-gr${z.ok?"":" offen"}" data-nx-fz="${esc(gid)}" title="Fehlzeiten-Ampel für ${esc(gid)} öffnen (dort „Frisch holen“)">${esc(gid)}</button> ${esc(z.text)}`))});
-        if(kl.gids.length&&!kl.ausAmpel)li.push(`<li class="nx-tipp note">Nur deine eigene Klasse zeigen: in der Ampel „Ich bin Klassenleitung“ ankreuzen.</li>`);
+        if(kl.gids.length&&!kl.ausAmpel)li.push(`<li class="nx-tipp note">Nur deine eigene Klasse zeigen: unter ⚙ „Meine Klasse“ festlegen.</li>`);
         if(t.tage<0)li.push(punkt(false,"Fehltage in LEB-online eintragen (Konferenz-Mappe füllt sie im Bewertungsformular vor, du speicherst)"));
       }
       const k=t.schritt.kachel?ALLE.find(x=>x.id===t.schritt.kachel):null;
@@ -492,7 +493,7 @@ function nxVerdrahten(sec,karten){
   q("[data-nx-leb]",b=>{const t=karten[+b.dataset.nxLeb];if(typeof window.saLebOeffnen==="function")window.saLebOeffnen(t.gruppe.id,t.schritt.leb,{sofort:true})});
   q("[data-nx-k]",b=>{const id=b.dataset.nxK.split("|")[1];const k=ALLE.find(x=>x.id===id);if(k){oeffne(k,{});$("#panel-slot").scrollIntoView({behavior:"smooth",block:"start"})}});
   q("[data-nx-fz]",b=>{const gid=b.dataset.nxFz;store.set("fz-gruppe",gid);
-    if(typeof gruppeZeigen==="function")gruppeZeigen(gid,"fehlzeiten");else if(window.saFehlzeiten)saFehlzeiten.zeigen(gid)});
+    if(window.saAnsicht&&saAnsicht.gruppe)saAnsicht.gruppe(gid,"fehlzeiten");else if(window.saFehlzeiten)saFehlzeiten.zeigen(gid)});
   q("[data-nx-mm]",b=>{const [i,j]=b.dataset.nxMm.split("|").map(Number);const g=karten[i].gruppen[j];
     const k=ALLE.find(x=>x.id==="beob-note");if(k){oeffne(k,{gruppe:g._gruppe.id});$("#panel-slot").scrollIntoView({behavior:"smooth",block:"start"})}});
   q("[data-nx-spaeter]",b=>{nxSetzen(nxKey(karten[+b.dataset.nxSpaeter]),plusT(isoTag(new Date()),7));naechstes()});

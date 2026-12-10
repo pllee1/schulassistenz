@@ -468,7 +468,7 @@ function zeichnen(meldung){
   const inTagen=store.get("fz-anzeige","stunden")==="tage";const tageMap=inTagen&&F.zeilen?ganzeTage(F.zeilen):null;
   const einheitHTML=F.zeilen?`<div class="seg" role="group" aria-label="Anzeige in"><button class="btn small${inTagen?" ghost":" primary"}" data-anz="stunden">Stunden</button><button class="btn small${inTagen?" primary":" ghost"}" data-anz="tage">Ganze Tage</button></div>`:"";
   // Klassenleitung: alle Fächer; sonst der eigene Unterricht bzw. nur das Fach dieser Lerngruppe (braucht die WebUntis-PDF mit Lehrkraft und Fach)
-  const kl=(store.get("fz-klassenleitung",[])||[]).includes(F.gid);const hatMein=!!(F.zeilen&&F.zeilen.some(z=>z.mein!==undefined));
+  const kl=(store.get("fz-klassenleitung",[])||[]).includes(F.gid)||!!(window.saKlasse&&(saKlasse.meine()||{}).id===F.gid);const hatMein=!!(F.zeilen&&F.zeilen.some(z=>z.mein!==undefined));
   const meineFaecher=hatMein?[...new Set(F.zeilen.filter(z=>z.mein&&z.fach).map(z=>z.fach))].sort((a,b)=>a.localeCompare(b,"de")):[];
   const gFach=norm(((ordner.gruppen.find(g=>g.id===F.gid)||{}).gruppeText||"").match(/^fach:\s*(.+)$/mi)?.[1]||"");
   const fachPasst=f=>{const a=norm(f).split(" ")[0];return !!gFach&&a.length>=2&&(gFach.startsWith(a)||a.startsWith(gFach.split(" ")[0]))};

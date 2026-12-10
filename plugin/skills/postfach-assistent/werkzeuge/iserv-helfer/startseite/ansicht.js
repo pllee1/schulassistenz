@@ -115,7 +115,7 @@ function imReiter(gid){return S.v==="gruppen"&&S.gid===gid&&slot.parentNode===in
 zeigeGruppe=function(g){if(g&&imReiter(g.id)&&S.reiter==="akten")return _zeigeGruppe(g);return gruppeZeigen(g&&g.id,"akten")};
 zeigeNoten=function(gid,opt){gid=gid||S.gid||store.get("noten-gruppe","");if(imReiter(gid)&&S.reiter==="noten")return _zeigeNoten(gid,opt);S.notenOpt=opt;return gruppeZeigen(gid,"noten")};
 kuerzellisteBearbeiten=function(g){if(g&&imReiter(g.id)&&S.reiter==="namen")return _kl(g);return gruppeZeigen(g&&g.id,"namen")};
-if(window.saFehlzeiten&&_fz)window.saFehlzeiten.zeigen=function(gid){gid=gid||S.gid||store.get("fz-gruppe","")||((ordner.gruppen.find(x=>/^\d+[a-z]/i.test(x.id))||ordner.gruppen[0]||{}).id);if(imReiter(gid)&&S.reiter==="fehlzeiten")return _fz(gid);return gruppeZeigen(gid,"fehlzeiten")};
+if(window.saFehlzeiten&&_fz)window.saFehlzeiten.zeigen=function(gid){gid=gid||S.gid||store.get("fz-gruppe","")||(window.saKlasse&&(saKlasse.meine()||{}).id)||((ordner.gruppen.find(x=>/^\d+[a-z]/i.test(x.id))||ordner.gruppen[0]||{}).id);if(imReiter(gid)&&S.reiter==="fehlzeiten")return _fz(gid);return gruppeZeigen(gid,"fehlzeiten")};
 
 function gruppeZeigen(gid,reiter,ausAdresse){
   if(gid&&ordner.gruppen.length&&!gruppeVon(gid))gid=ordner.gruppen[0].id;
