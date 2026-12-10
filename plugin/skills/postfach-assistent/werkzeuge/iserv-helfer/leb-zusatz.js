@@ -679,9 +679,10 @@
       if (art === "f") {
         const live = gew.filter(x => x.kat);
         // Förderbasis: „Fach“ nie ohne Fach (LEB bietet dort nur BZ). Bei AV und SV gemischt: das häufigere, bei Gleichstand AV, mit Hinweis.
+        // Eine Fördermaßnahme hat genau eine Förderbasis. Sind AV- und SV-Einträge zugleich angehakt, setzt der Helfer keine Basis und warnt.
         const nAV = live.filter(x => x.kat === "AV").length, nSV = live.filter(x => x.kat === "SV").length;
-        const basis = nAV || nSV ? (nAV >= nSV ? "1" : "2") : "";
-        if (basis) p.push({ n: "foerderbasis", neu: basis, zeige: (basis === "1" ? "Arbeitsverhalten" : "Sozialverhalten") + (nAV && nSV ? ` (Einträge zu AV und SV gemischt, bitte prüfen)` : ""), radio: true });
+        if (nAV && nSV) p.push({ n: "foerderbasis", hinweis: true, warn: true, zeige: "nicht gesetzt: Es sind Einträge zu Arbeitsverhalten UND Sozialverhalten angehakt. Bitte nur eine Art anhaken; die andere wird eine zweite Fördermaßnahme." });
+        else if (nAV || nSV) p.push({ n: "foerderbasis", neu: nAV ? "1" : "2", zeige: nAV ? "Arbeitsverhalten" : "Sozialverhalten", radio: true });
         else p.push({ n: "foerderbasis", hinweis: true, zeige: "bitte selbst wählen: Arbeitsverhalten, Sozialverhalten oder Fach (der Helfer setzt hier nichts)" });
         const positiv = live.length && live.every(x => x.st === "+" || x.kat === "*" || (x.kat === "MM" && /\+/.test(x.st)));
         if (leer("foerder_forderbedarf")) p.push({ n: "foerder_forderbedarf", neu: positiv ? "forder" : "foerder", zeige: positiv ? "Forderbedarf" : "Förderbedarf", wechsel: true });
@@ -713,7 +714,8 @@
         ${ks.length ? `<p>Kind: <b>${esc(ks.join(", "))}</b></p>` : merk.length || tk.length ? `<p class="warn">Kind nicht erkannt. Ist die Kürzelliste in der Startseite geladen? ${tk.length ? `<select class="w" id="k"><option value="">Kürzel wählen …</option>${[...new Set([...merk.map(x => x.k), ...tk])].sort().map(k => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</p>` : ""}
         ${hier.length ? `<p><b>Für ${esc(F.titel)} vorgemerkt</b></p>${hier.map(zeile).join("")}` : ks.length ? `<p>Für ${esc(F.titel)} ist bei diesem Kind nichts vorgemerkt. In der Live-Beobachtung „→ ILE“ antippen oder auf der Startseite „ILE+“ nutzen.</p>` : !merk.length && !tk.length ? `<p>Noch nichts vorgemerkt. In der Live-Beobachtung bei einem Eintrag „→ ILE“ antippen oder „ILE+“ nutzen; danach steht es hier.</p>` : ""}
         ${andere.length ? `<details${hier.length ? "" : " open"}><summary>Andere Vormerkungen dieses Kindes (${andere.length}) auch hier verwenden</summary>${andere.map(zeile).join("")}</details>` : ""}
-        ${p.length ? `<p><b>Das füllt der Helfer ein</b></p><dl>${p.map(x => `<dt>${esc(art === "t" && x.n === "beginn_am" ? "Einladung am" : FELDNAME[x.n] || x.n)}</dt><dd>${x.anhaengen ? "<i>wird angehängt:</i> " : ""}${esc(x.zeige || x.neu)}</dd>`).join("")}</dl>
+        ${zweiteMassnahme()}
+        ${p.length ? `<p><b>Das füllt der Helfer ein</b></p><dl>${p.map(x => `<dt>${esc(art === "t" && x.n === "beginn_am" ? "Einladung am" : FELDNAME[x.n] || x.n)}</dt><dd${x.warn ? ' class="warn"' : ""}>${x.anhaengen ? "<i>wird angehängt:</i> " : ""}${esc(x.zeige || x.neu)}</dd>`).join("")}</dl>
           ${mailEl() ? `<fieldset style="border:1px solid #e8b86a;border-radius:8px;margin:6px 0;padding:4px 8px"><legend class="warn" style="font-size:12.5px">„E-Mail versenden“ ist in LEB ${mailVorher() ? "angehakt" : "nicht angehakt"}. Was soll passieren?</legend>
             <label class="c"><input type="radio" name="sa-mail" value="aus"${mail === "aus" ? " checked" : ""}> Keine E-Mail senden (${mailVorher() ? "Haken abnehmen" : "Haken bleibt aus"})</label>
             <label class="c"><input type="radio" name="sa-mail" value="an"${mail === "an" ? " checked" : ""}> E-Mail senden (${mailVorher() ? "Haken lassen" : "Haken setzen"})</label></fieldset>` : ""}
@@ -747,7 +749,22 @@
         if (!ks.length) ks = kinderDerSeite(Object.keys(tutor)); zeichnen(Object.keys(r.aus).length + " übernommen.", "ok"); });
       if ($("#weg")) zweimal($("#weg"), async () => { tutor = {}; try { await chrome.storage.local.remove("saLebTutor"); } catch (e) {} zeichnen("Gelöscht.", "ok"); });
     }
-    function vorwahl() { wahl = new Set(merk.filter(x => ks.includes(x.k) && x.form === art && x.status === "offen").map(x => x.id)); }
+    // Fördermaßnahme: nur die Einträge der häufigeren Basis vorwählen (Gleichstand: AV); die anderen bleiben offen für eine zweite Maßnahme
+    const basisVon = x => x.kat === "AV" || x.kat === "SV" ? x.kat : "";
+    function vorwahl() {
+      let l = merk.filter(x => ks.includes(x.k) && x.form === art && x.status === "offen");
+      if (art === "f") { const nAV = l.filter(x => basisVon(x) === "AV").length, nSV = l.filter(x => basisVon(x) === "SV").length;
+        if (nAV && nSV) { const b = nAV >= nSV ? "AV" : "SV"; l = l.filter(x => !basisVon(x) || basisVon(x) === b); } }
+      wahl = new Set(l.map(x => x.id)); }
+    function zweiteMassnahme() {
+      if (art !== "f") return "";
+      const offen = merk.filter(x => ks.includes(x.k) && x.form === "f" && x.status === "offen" && !wahl.has(x.id) && basisVon(x));
+      const gew = merk.filter(x => wahl.has(x.id) && basisVon(x)).map(basisVon);
+      const rest = offen.filter(x => !gew.includes(basisVon(x)));
+      if (!rest.length || !gew.length) return "";
+      const b = basisVon(rest[0]) === "AV" ? "Arbeitsverhalten" : "Sozialverhalten";
+      return `<p class="warn">${rest.length} ${rest.length === 1 ? "Eintrag" : "Einträge"} zu ${b} ${rest.length === 1 ? "ist" : "sind"} nicht angehakt: Eine Fördermaßnahme hat nur eine Förderbasis. Nach dem Speichern eine zweite Fördermaßnahme anlegen, dort ${rest.length === 1 ? "ist er" : "sind sie"} vorgewählt.</p>`;
+    }
     (async () => {
       await listeLaden(); merk = await ileMerk();
       try { const v = await chrome.storage.local.get("saLebTutor"); tutor = art === "t" ? ((v.saLebTutor && v.saLebTutor.eintraege) || {}) : {}; } catch (e) {}
