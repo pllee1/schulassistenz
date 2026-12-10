@@ -216,8 +216,10 @@ async function iservPruefen(sichtbar){
   if(sichtbar){SP.meldung="Prüfe IServ …";anzeigen()}
   try{
     const h=new DavOrdner(String(E.schuelerdaten).trim().replace(/\/?$/,"/"),"schuelerdaten");
-    try{await h.laden()}catch(e){if(sichtbar){SP.meldung=e&&e.anmelden?"IServ ist erreichbar, braucht aber deine Anmeldung. Bitte unter „Lerngruppen“ anmelden.":"IServ ist noch nicht erreichbar.";anzeigen()}
-      if(e&&e.anmelden){sdZustand="anmelden";SP.offline=false;clearInterval(pruefT);await speichern();sdHandle=null;renderOrdner()}return}
+    // Ab 0.54.1: Fragt IServ nach der Anmeldung, bleibt die Startseite im Spiegel (sonst Sackgasse, wenn IServ nach der Anmeldung gestört ist).
+    try{await h.laden()}catch(e){SP.anmelden=!!(e&&e.anmelden);
+      if(sichtbar||SP.anmelden){SP.meldung=SP.anmelden?"IServ fragt nach deiner Anmeldung. Du arbeitest weiter mit der Sicherung, bis die Anmeldung geklappt hat.":"IServ ist noch nicht erreichbar.";anzeigen()}return}
+    SP.anmelden=false;
     await speichern();await kopieEinlesen();
     clearInterval(pruefT);SP.offline=false;sdHandle=h;sdZustand="an";davFehler=null;SP.uebertragen=0;
     await abgleich();
@@ -306,7 +308,10 @@ async function anzeigen(){
     html.push(`<p><b>IServ ist gerade nicht erreichbar.</b> Du arbeitest mit der verschlüsselten Sicherung vom ${esc(zeitDE(SP.seit))}. Was du jetzt einträgst, wird gesichert und automatisch auf IServ übertragen, sobald IServ wieder geht.</p>`);
     html.push(Object.keys(SP.kopie).length?`<p class="note">Lesbare Kopie für Claude: <span class="path">${esc(pfad(KOPIE+"/"))}</span>. Sag Claude, dass es dort statt auf dem IServ-Laufwerk arbeiten soll. Änderungen darin übernimmt die Startseite.</p>`
       :`<p class="note">Claude kann die verschlüsselte Sicherung nicht lesen. Braucht Claude die Akten, lege eine lesbare Kopie im Datenordner an; sie wird gelöscht, sobald IServ wieder da ist.</p>`);
-    html.push(`<div class="zeile"><button class="btn primary small" id="sp-pruef">IServ jetzt prüfen</button>${Object.keys(SP.kopie).length?`<button class="btn ghost small" id="sp-kopie-neu">Kopie einlesen</button>`:`<button class="btn ghost small" id="sp-kopie">Lesbare Kopie für Claude anlegen</button>`}<span class="toast" id="sp-t" role="status">${esc(SP.meldung||"")}</span></div>`)}
+    html.push(`<div class="zeile">${SP.anmelden?`<button class="btn primary small" id="sp-anmelden" title="Öffnet das kleine IServ-Anmeldefenster. Ist IServ noch gestört, schließt es sich von selbst.">Bei IServ anmelden</button>`:""}<button class="btn ${SP.anmelden?"ghost":"primary"} small" id="sp-pruef">IServ jetzt prüfen</button>${Object.keys(SP.kopie).length?`<button class="btn ghost small" id="sp-kopie-neu">Kopie einlesen</button>`:`<button class="btn ghost small" id="sp-kopie">Lesbare Kopie für Claude anlegen</button>`}<span class="toast" id="sp-t" role="status">${esc(SP.meldung||"")}</span></div>`)}
+  else if(SP.key&&sdZustand==="anmelden"&&ordner.zustand==="an"){art="warn";
+    html.push(`<p><b>IServ fragt nach deiner Anmeldung.</b> Melde dich unter „Lerngruppen“ an. Ist IServ gestört (zum Beispiel „sudo_php failed“) oder kommst du gerade nicht hinein, arbeite mit der verschlüsselten Sicherung weiter; die Startseite überträgt alles, sobald IServ wieder geht.</p>
+      <div class="zeile"><button class="btn ghost small" id="sp-offline">Mit der Sicherung weiterarbeiten</button><span class="toast" id="sp-t" role="status"></span></div>`)}
   else if(!SP.key){
     if(store.get("spiegel-spaeter","")>heuteISO()){box.hidden=true;return}
     if(andereDa===null){andereDa=(await spiegelListe().catch(()=>[])).length>0}
@@ -349,6 +354,8 @@ async function anzeigen(){
     catch(e){SP.key=SP.key&&!andereDa?SP.key:null;toast((e&&e.message)||"Hat nicht geklappt.")}});
   an("sp-recht",async()=>{if(await recht(true)==="granted"){if(SP.offline)speichernBald();SP.letzteRoot=null;nachRender()}else anzeigen()});
   an("sp-pruef",()=>iservPruefen(true));
+  an("sp-anmelden",async()=>{try{await davRuf("anmelden",basisUrl())}catch(e){toast("Das Anmeldefenster ließ sich nicht öffnen. Bitte „IServ jetzt prüfen“.")}});
+  an("sp-offline",async()=>{toast("Öffne die Sicherung …");try{if(!await offlineGehen())toast("Auf diesem PC gibt es noch keine Sicherung, mit der du weiterarbeiten kannst.")}catch(e){fehlerMerken(e)}});
   an("sp-kopie",async()=>{try{toast("Lege die Kopie an …");const n=await kopieAnlegen();toast(`${n} Dateien abgelegt.`);anzeigen()}catch(e){toast(e.message)}});
   an("sp-kopie-neu",async()=>{try{const n=await kopieEinlesen();toast(n?`${n} Änderungen übernommen.`:"Keine Änderungen in der Kopie.");if(n){await ordnerLesen(ordnerHandle);renderOrdner()}}catch(e){toast(e.message)}});
   an("sp-kopie-weg",async()=>{await kopieEntfernen(true);anzeigen()});
@@ -383,6 +390,6 @@ async function status(el){
       if(window.saSicherung.vergleichen)window.saSicherung.vergleichen(dateien,"Stand vom "+datumDE(t.tag))}
     catch(e){b.textContent=e.message}}))}
 
-window.saSpiegel={status,abgleich:()=>abgleich(true),zustand:()=>({an:!!SP.key,offline:SP.offline,stand:SP.stand,konflikte:Object.keys(SP.konflikte).length})};
+window.saSpiegel={pruefen:()=>iservPruefen(true),status,abgleich:()=>abgleich(true),zustand:()=>({an:!!SP.key,offline:SP.offline,stand:SP.stand,konflikte:Object.keys(SP.konflikte).length})};
 (async()=>{try{await schluesselLaden()}catch(e){console.warn(e)}initFertig=true;nachRender()})();
 })();

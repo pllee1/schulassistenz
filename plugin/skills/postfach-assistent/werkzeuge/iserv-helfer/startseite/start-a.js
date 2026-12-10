@@ -275,7 +275,11 @@ async function davAutoAnmelden(){
     await chrome.storage.session.set({saDavAuto:Date.now()});await sdVerbinden()}catch{}
 }
 /* Nach der IServ-Anmeldung im kleinen Fenster (Helfer) Akten und Schulserver sofort neu lesen */
-if(window.chrome&&chrome.runtime&&chrome.runtime.onMessage)chrome.runtime.onMessage.addListener(m=>{if(m&&m.cmd==="dav-angemeldet"){if(sdDav()&&sdZustand!=="an")sdOeffnen();$("#ordner-note").textContent=""}});
+if(window.chrome&&chrome.runtime&&chrome.runtime.onMessage)chrome.runtime.onMessage.addListener(m=>{
+  if(m&&m.cmd==="dav-angemeldet"){if(window.saSpiegel&&saSpiegel.zustand().offline)saSpiegel.pruefen();else if(sdDav()&&sdZustand!=="an")sdOeffnen();$("#ordner-note").textContent=""}
+  /* ab 0.54.1: Anmeldung geklappt, IServ-Dateidienst aber gestört → wie ein Ausfall behandeln (Doppelsicherung übernimmt) */
+  if(m&&m.cmd==="dav-ausfall"){$("#ordner-note").textContent="";if(window.saSpiegel&&saSpiegel.zustand().offline)return saSpiegel.pruefen();
+    if(sdDav()&&sdZustand!=="an"){sdHandle=null;sdZustand="fehler";davFehler=m.fehler||"IServ-Dateizugriff gestört";renderOrdner();renderStatus()}}});
 
 /* Werkzeuge im Helfer (ab 0.10): Pseudonymisierer und Abschluss-Check laufen als eigene Seiten des Helfers (werkzeuge/…html).
    Sie sind abgeschottet (kein Zugriff auf Speicher, Ordner oder Netz der Startseite). Der Abschluss-Check bekommt auf Nachfrage
