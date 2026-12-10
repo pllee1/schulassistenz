@@ -597,6 +597,19 @@
     if (x.kat === "AV") return "Arbeitsverhalten " + st; if (x.kat === "SV") return "Sozialverhalten " + st; if (x.kat === "MM") return "Mitarbeit " + (/^-?\d/.test(x.st) && !/[+−-]$/.test(x.st) ? x.was.replace(/^MM\s*/, "") : st);
     if (x.kat === "!") return "Auffälligkeit"; if (x.kat === "*") return "Stärke/Fortschritt"; if (x.kat === "N" || !x.was || x.was === "Eintrag" || x.was === "Notiz") return ""; return x.was; };
   const zeileVon = x => { const w = wasLesbar(x); return `${dDE(x.datum)}${x.fach ? " (" + x.fach + ")" : ""}: ${w}${w && x.text ? ": " : ""}${x.text || ""}`; };
+  // Mehrere Einträge aus derselben Stunde (Live-Beobachtung: gleiches Datum, Fach, Lerngruppe) ergeben EINE Zeile,
+  // z. B. „10.12.2026 (Informatik): Arbeitsverhalten − (2×); Sozialverhalten −“. Verschiedene Stunden und freie Einträge bleiben eigene Zeilen.
+  function zeilenVon(liste) {
+    const gruppen = new Map();
+    for (const x of liste) { const key = /^live/.test(x.quelle || "") ? `${x.datum}|${x.fach || ""}|${x.gid || ""}` : "frei|" + x.id; if (!gruppen.has(key)) gruppen.set(key, []); gruppen.get(key).push(x); }
+    return [...gruppen.values()].map(g => {
+      if (g.length === 1) return { k: g[0].k, z: zeileVon(g[0]) };
+      const teile = new Map();
+      for (const x of g) { const w = wasLesbar(x), t = (x.text || "").trim(); const st = w && t ? `${w}: ${t}` : w || t; if (st) teile.set(st, (teile.get(st) || 0) + 1); }
+      const x0 = g[0];
+      return { k: x0.k, z: `${dDE(x0.datum)}${x0.fach ? " (" + x0.fach + ")" : ""}: ${[...teile].map(([t, n]) => n > 1 ? `${t} (${n}×)` : t).join("; ")}` };
+    });
+  }
 
   // Seite eines Kindes mit dem Menü „Anlegen“: Vorgemerktes zeigen und direkt ins passende Formular springen
   async function ileKindSeite() {
@@ -649,7 +662,9 @@
     function plan() {
       const gew = merk.filter(x => wahl.has(x.id)); const p = [];
       const text = {};
-      for (const x of gew) { const n = feld(x.feld) && x.form === art ? x.feld : F.feld; (text[n] = text[n] || []).push(klar(zeileVon(x), x.k)); }
+      const proFeld = {};
+      for (const x of gew) { const n = feld(x.feld) && x.form === art ? x.feld : F.feld; (proFeld[n] = proFeld[n] || []).push(x); }
+      for (const [n, l] of Object.entries(proFeld)) text[n] = zeilenVon(l).map(y => klar(y.z, y.k));
       for (const k of ks) for (const t of tutorPlan(k)) { if (feld(t.n) && feld(t.n).tagName === "TEXTAREA") (text[t.n] = text[t.n] || []).push(t.neu); else p.push(t); }
       for (const [n, zeilen] of Object.entries(text)) { const el = feld(n); if (!el) continue; const alt = el.value.trim();
         const neu = zeilen.filter(z => !alt.includes(z)); if (!neu.length) continue; p.push({ n, neu: (alt ? alt + "\n" : "") + neu.join("\n"), zeige: neu.join("\n"), anhaengen: !!alt }); }
