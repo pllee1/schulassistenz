@@ -480,7 +480,7 @@ function zeigeGruppe(g){
     <p class="note" id="akte-hint">Kürzel anklicken, um die Akte zu lesen. Orange Zahlen sind offene Punkte.</p>
     <p class="note" id="g-wer" hidden></p>
     <pre class="prompt" id="akte" hidden></pre>
-    <div class="actions"><button class="btn primary" id="akte-claude" hidden>Mit Claude besprechen</button><button class="btn ghost" id="kind-weg" hidden>Kürzel entfernen</button><button class="btn ghost" id="kind-neu">Kürzel hinzufügen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="g-toast" role="status"></span></div>
+    <div class="actions"><button class="btn primary" id="akte-claude" hidden>Mit Claude besprechen</button><button class="btn ghost" id="akte-ile" hidden title="Für dieses Kind einen Eintrag für ILE PLUS in LEB-online vormerken (Aktennotiz, Fördermaßnahme, ILE …). Der Helfer füllt das Formular dort vor, du speicherst selbst.">ILE+ vormerken</button><button class="btn ghost" id="kind-weg" hidden>Kürzel entfernen</button><button class="btn ghost" id="kind-neu">Kürzel hinzufügen</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="g-toast" role="status"></span></div>
     <div class="guard frage" id="g-frage" hidden></div></div>`;
   let aktiv=null,namen={};
   const nameVon=k=>{const n=namen[k];return n?[n.vor,n.nach].filter(Boolean).join(" "):""};
@@ -503,7 +503,7 @@ function zeigeGruppe(g){
   slot.querySelectorAll(".kid").forEach(b=>b.addEventListener("click",()=>{
     slot.querySelectorAll(".kid").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");
     aktiv=b.dataset.k;const a=g.akten.find(x=>x.kuerzel===aktiv);
-    $("#akte-claude").hidden=false;
+    $("#akte-claude").hidden=false;$("#akte-ile").hidden=!aktiv;
     $("#kind-weg").hidden=!(a&&akteLeer(a.text));$("#g-frage").hidden=true;
     akteZeigen();namenSetzen();
   }));
@@ -518,6 +518,7 @@ function zeigeGruppe(g){
     $("#akte").hidden=false;
     $("#akte").textContent=!a?g.gruppeText:alle?akteGesamt([{g:g.id,k:aktiv,text:a.text},...andAkten]):a.text;
   }
+  $("#akte-ile").addEventListener("click",()=>{if(aktiv)ileDialog(g.id,aktiv,((g.gruppeText||"").match(/^fach:\s*(.+)$/m)||[])[1]||"")});
   $("#akte-claude").addEventListener("click",()=>{
     const k=ALLE.find(x=>x.id==="akte")||{id:"akte",titel:"Akte befragen",typ:"claude",felder:["gruppe","kuerzel"],auftrag:"Was steht in der Lernstandsakte von {kuerzel} in {gruppe}?"};
     const and=aktiv?verknAndere(aktiv,g.id):[];

@@ -1,7 +1,8 @@
 // Beispiel für --vorher: ILE PLUS vormerken in der Live-Beobachtung (ab Helfer 0.56) mit 21 Kunstkindern, ohne Datenordner.
 // Aufruf: node pruefung/oberflaeche.mjs plugin/skills/postfach-assistent/werkzeuge/iserv-helfer/startseite/start.html --vorher pruefung/beispiele/live-ile.js
 // window.SCHRITT (erste Zeile einer Kopie): "liste" (Beobachtung mit „→ ILE“-Markierungen, Standard), "freigabe" (Spalte „→ ILE PLUS“),
-// "dialog" („ILE+“-Fenster mit Erklärung und Vorgemerktem), "leer" („ILE+“-Fenster ohne Vorgemerktes).
+// "dialog" („ILE+“-Fenster mit Erklärung und Vorgemerktem), "leer" („ILE+“-Fenster ohne Vorgemerktes),
+// "lerngruppe" (Lerngruppe › Akten › Kind › „ILE+ vormerken“, ohne Live-Beobachtung).
 (async()=>{
 const warte=ms=>new Promise(r=>setTimeout(r,ms));
 const lang="Versuchsprotokollüberarbeitungsbereitschaftsbekundung";
@@ -15,6 +16,7 @@ const schritt=window.SCHRITT||"liste";
 if(schritt!=="leer")await chrome.storage.local.set({saLebIle:{stand:Date.now(),eintraege:[
   {id:"x1",k:"I04",gid:"10d",fach:"Informatik",form:"a",datum:"2026-12-08",was:"Auffälligkeit",text:"verlässt ohne Absprache den Raum",status:"gefuellt"},
   {id:"x2",k:"I04",gid:"10d",fach:"Informatik",form:"f",datum:"2026-12-09",was:"AV -",kat:"AV",st:"-",text:`vergisst das ${lang}-Formular zum dritten Mal`,status:"offen"}]}});
+if(schritt==="lerngruppe"){location.hash="#gruppe/10d/akten";await warte(600);document.querySelector('.kid[data-k="I04"]')?.click();await warte(200);document.querySelector("#akte-ile")?.click();await warte(400);return}
 await rasterStarten("10d",null);await warte(200);
 const klick=(sel)=>{const b=document.querySelector(sel);if(b)b.click();return b};
 for(let i=1;i<=21;i++){const k="I"+String(i).padStart(2,"0");

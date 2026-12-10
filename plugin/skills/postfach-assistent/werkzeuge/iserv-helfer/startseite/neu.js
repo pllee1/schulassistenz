@@ -4,7 +4,7 @@
 window.SA_WAS_IST_NEU = [
   { v: "0.56.0", punkte: [
     "Live-Beobachtung: Bei jedem Eintrag kannst du „→ ILE“ antippen. Er geht dann zusätzlich nach ILE PLUS in LEB-online, lila markiert; bei der Freigabe wählst du das Formular (Aktennotiz, Fördermaßnahme, ILE, ILE Details, Tutorengespräch).",
-    "Mit „ILE+“ merkst du auch ohne Beobachtung etwas für ILE PLUS vor. ⓘ erklärt jedes Formular, damit du dich in LEB nicht durchklicken musst.",
+    "Mit „ILE+“ merkst du auch ohne Beobachtung etwas für ILE PLUS vor, in der Live-Beobachtung oder unter Lerngruppen › Akten › Kind › „ILE+ vormerken“. ⓘ erklärt jedes Formular, damit du dich in LEB nicht durchklicken musst.",
     "In LEB-online füllt der Helfer das Formular aus deiner Merkliste vor, zeigt vorher, was wohin geht, und fragt, ob LEB eine E-Mail senden soll. Speichern tust du selbst.",
   ] },
   { v: "0.55.0", punkte: [
