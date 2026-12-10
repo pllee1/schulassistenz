@@ -117,6 +117,15 @@ async function wudLesen(o, teile) {
     }
     return alle;
   });
+  // Ab 0.58: ganzer eigener Stundenplan für die Wochenansicht (statt iCal-Link), vorige bis übernächste Woche plus eine
+  await teil("stundenplan", async () => {
+    const mo = wudPlus(heute, -((heute.getDay() + 6) % 7)); let alle = [];
+    for (const w of [-7, 0, 7, 14, 21]) {
+      const q = "start=" + wudIso(wudPlus(mo, w)) + "&end=" + wudIso(wudPlus(mo, w + 6)) + "&format=1&resourceType=TEACHER&resources=" + encodeURIComponent(pid) + "&periodTypes=&timetableType=MY_TIMETABLE&layout=START_TIME";
+      alle = alle.concat(wudPlan(await wudJson(o, t, "rest/view/v1/timetable/entries?" + q)).map(e => ({ tag: e.tag, von: e.von, bis: e.bis, art: e.art, status: e.status, fach: e.fach, klasse: e.klasse, raum: e.raum, name: e.name, geaendert: e.geaendert })));
+    }
+    return alle;
+  });
   await teil("pruefungen", async () => wudPruefungen(await wudJson(o, t, "rest/view/v1/exams?start=" + wudIso(heute) + "&end=" + wudIso(wudPlus(heute, 42)) + "&withDeleted=false")));
   await teil("hausaufgaben", async () => {
     // Eigene Einträge und, für Klassenleitungen, alle Fächer der eigenen Klasse (WebUntis nennt sie in den Vorgaben der Seite „Offene Stunden“)
@@ -293,8 +302,10 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
   if (!m || m.cmd !== "wu-direkt") return;
   if (!sender || !String(sender.url || "").startsWith(chrome.runtime.getURL(""))) { antwort({ ok: false, art: "intern", fehler: "Nur von der Startseite aus." }); return; }
   const o = String(m.host || "").replace(/\/+$/, "");
-  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["plan", "pruefungen", "hausaufgaben", "offen"].includes(x));
+  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["plan", "stundenplan", "pruefungen", "hausaufgaben", "offen"].includes(x));
   if (!WUD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die WebUntis-Adresse fehlt oder passt nicht (https://<schule>.webuntis.com)." }); return; }
+  // Geführte Einrichtung (ab 0.58): nur prüfen, ob man angemeldet ist (holt ein Anmelde-Zeichen, liest nichts)
+  if (m.pruefen === true) { wudToken(o).then(() => antwort({ ok: true, angemeldet: true })).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }
   if (!teile.length) { antwort({ ok: true, stand: Date.now(), daten: {}, fehler: {} }); return; }
   wudLesen(o, teile).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) }));
   return true;

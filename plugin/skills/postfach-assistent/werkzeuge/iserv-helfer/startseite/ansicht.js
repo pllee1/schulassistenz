@@ -24,12 +24,14 @@ function ansichtZeigen(v){
   dialogPruefen();
   if(v==="heute")renderHeute();
   if(v==="einstellungen")renderEinst();
+  if(v==="einrichten"&&window.saEinrichten)saEinrichten.zeigen(S.einrSchritt);   // geführte Einrichtung (einrichten.js, ab 0.58)
   if(v==="gruppen")gruppeZeigen(S.gid||store.get("letzte-gruppe","")||((ordner.gruppen[0]||{}).id),S.reiter,true);
 }
 function adresseLesen(){
   const h=decodeURIComponent(location.hash.replace(/^#/,""));
   const m=h.match(/^gruppe\/([^/]+)(?:\/(\w+))?$/);
   if(m){S.gid=m[1];if(m[2])S.reiter=m[2];return "gruppen"}
+  const ei=h.match(/^einrichten(?:\/(\d))?$/);if(ei){S.einrSchritt=ei[1]||null;return "einrichten"}
   return ["heute","gruppen","werkzeuge","einstellungen"].includes(h)?h:null;
 }
 function geheZu(hash){if(location.hash!=="#"+hash)location.hash=hash;else anwenden()}
@@ -231,8 +233,8 @@ const sich=$("#sich-hinweis");if(sich)hinweise.appendChild(sich);
 function hinweisePruefen(){
   let einrOffenPunkte=0;try{if(einrBereit)einrOffenPunkte=einrPunkte().filter(x=>x.pflicht&&!x.ok).length}catch{}
   let h=$("#einr-hw");
-  if(einrOffenPunkte&&S.v!=="einstellungen"){if(!h){h=document.createElement("div");h.id="einr-hw";h.className="hw";hinweise.prepend(h)}
-    h.innerHTML=`<span>Einrichtung auf diesem PC: noch ${einrOffenPunkte} ${einrOffenPunkte===1?"Schritt":"Schritte"} nötig.</span><a class="btn primary small" href="#einstellungen">Ansehen</a>`}
+  if(einrOffenPunkte&&S.v!=="einstellungen"&&S.v!=="einrichten"){if(!h){h=document.createElement("div");h.id="einr-hw";h.className="hw";hinweise.prepend(h)}
+    h.innerHTML=`<span>Einrichtung auf diesem PC: noch ${einrOffenPunkte} ${einrOffenPunkte===1?"Schritt":"Schritte"} nötig.</span><a class="btn primary small" href="#einrichten">Geführt einrichten</a><a class="btn ghost small" href="#einstellungen">Liste ansehen</a>`}
   else if(h)h.remove();
   $("#rad-punkt").hidden=!(einrOffenPunkte||(sich&&!sich.hidden));
 }
@@ -321,6 +323,6 @@ document.addEventListener("click",e=>{const t=e.target.closest(".klapp-t[data-kl
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".klapp-t[data-klapp]")){e.preventDefault();klappen(e.target)}});
 document.querySelectorAll(".klappbar .klapp-t[data-klapp]").forEach(t=>{const zu=klappZu().includes(t.dataset.klapp);t.closest(".klappbar").classList.toggle("zu",zu);t.setAttribute("aria-expanded",String(!zu))});
 
-window.saAnsicht={gruppe:(gid,reiter)=>gruppeZeigen(gid,reiter||store.get("lg-reiter","akten")),suchZiele,geheZu,nameSpeichern};
+window.saAnsicht={gruppe:(gid,reiter)=>gruppeZeigen(gid,reiter||store.get("lg-reiter","akten")),suchZiele,geheZu,nameSpeichern,toast};
 render();anwenden();hinweisePruefen();
 })();

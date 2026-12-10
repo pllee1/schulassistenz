@@ -139,5 +139,5 @@
   einstZeichnen(); zeichnen();
   if (an().length) holen();
   document.addEventListener("visibilitychange", () => { if (!document.hidden && an().length && !laeuft && (!stand || Date.now() - stand.stand > 6e5)) holen(); });
-  window.saIservDirekt = { holen };
+  window.saIservDirekt = { holen, teile: TEILE, host, neuZeichnen: () => { einstZeichnen(); zeichnen(); } };
 })();

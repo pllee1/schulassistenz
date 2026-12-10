@@ -701,6 +701,7 @@ html{scroll-padding-top:90px}
     <div class="wz-kopf"><h2 id="einst-h">Einrichtung &amp; Daten</h2><div class="status" id="status"></div></div>
     <section id="einr" hidden aria-label="Einrichtung auf diesem PC"></section>
     <div class="einst-grid">
+      <section class="karte" id="einst-assi" aria-label="Geführte Einrichtung"></section>
       <section class="karte"><h3>Schülerdaten</h3><p class="note" id="einst-daten-note"></p><div class="actions" id="einst-daten"></div></section>
       <section class="karte" id="einst-klasse-sec" aria-label="Meine Klasse"></section>
       <section class="karte"><h3>Kalender und Stundenplan</h3><p class="note">Stundenplan-Link aus WebUntis, weitere Kalender (IServ, Schulkalender) und ihre Filter.</p><div class="actions" id="einst-kal"></div></section>
@@ -716,6 +717,9 @@ html{scroll-padding-top:90px}
       <span><button class="linkbtn" id="einr-pruefen">Einrichtung prüfen</button> · <span id="version"></span></span>
     </footer>
   </section>
+
+  <!-- Geführte Einrichtung (einrichten.js, ab Helfer 0.58) -->
+  <section class="ansicht" id="v-einrichten" data-v="einrichten" hidden aria-label="Geführte Einrichtung"></section>
 
   <!-- Ältere Bedienelemente, die der Code noch anspricht; bleiben unsichtbar -->
   <div id="alt" hidden>

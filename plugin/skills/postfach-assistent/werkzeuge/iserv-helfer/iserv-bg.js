@@ -173,6 +173,8 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
   const o = String(m.host || "").replace(/\/+$/, "");
   const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["mail", "krank", "antraege"].includes(x));
   if (!ISD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die IServ-Adresse fehlt oder passt nicht (https://deine-schule.de)." }); return; }
+  // Geführte Einrichtung (ab 0.58): nur prüfen, ob man angemeldet ist (Zähler der Navigation, keine Inhalte)
+  if (m.pruefen === true) { isdHolen(o, "/iserv/app/navigation/badges").then(() => antwort({ ok: true, angemeldet: true })).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }
   if (m.cmd === "is-mail") { isdMail(o, m).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }
   if (!teile.length) { antwort({ ok: true, stand: Date.now(), daten: {}, fehler: {} }); return; }
   isdLesen(o, teile, m.namen === true).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) }));
