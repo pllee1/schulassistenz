@@ -240,7 +240,7 @@
     a{color:#8fb3e8}
     .ver{display:none}
     .hilfe{background:#22201d;border-left:3px solid #e9786a;border-radius:4px 8px 8px 4px;padding:8px 10px;margin-top:6px;font-size:12px;line-height:1.45}
-    .hilfe div{margin:2px 0} .hilfe b{color:#8fb3e8;display:inline-block;min-width:92px}
+    .hilfe div{margin:2px 0} .hilfe b{color:#8fb3e8;display:inline-block;min-width:92px} .hilfe .plugin{margin-top:6px;color:#f0d9a8} .hilfe .plugin b{color:#f0c674;min-width:0}
   </style>
   <button class="fab" title="Schulassistenz-Helfer"><img src="${chrome.runtime.getURL("icon48.png")}" alt="">An die KI</button>
   <div class="panel" role="dialog" aria-label="Schulassistenz-Helfer">
@@ -302,6 +302,8 @@
     const h = HILFE[$(".modus").value]; const box = $(".hilfe"); box.innerHTML = "";
     if (!h) return;
     [["1. Vorher du:", h[0]], ["2. KI:", h[1]], ["3. Danach du:", h[2]]].forEach(([k, v]) => { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = k; d.append(b, " " + v); box.appendChild(d); });
+    // Schreibt die KI in Aufgabenliste/Wochenplaner, braucht sie das Plugin
+    if (["aufgaben", "kalender", "stundenplan"].includes($(".modus").value)) { const d = document.createElement("div"); d.className = "plugin"; const b = document.createElement("b"); b.textContent = "ⓘ Braucht das Plugin:"; d.append(b, " Das Eintragen in deine Aufgabenliste klappt nur in einer KI, in der das Plugin „schulassistenz“ installiert ist. Nicht jede KI kann Plugins."); box.appendChild(d); }
   }
   function ausgabeBauen() {
     hilfeZeigen();

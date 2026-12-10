@@ -612,7 +612,7 @@ async function folienDaten(){
 }
 async function anClaude(){
   const t=await tabelle(K,"tsv");
-  oeffne({id:"konferenz-mappe",titel:"Tischvorlage mit KI",typ:"claude",felder:[],auftrag:
+  oeffne({id:"konferenz-mappe",titel:"Tischvorlage mit KI",typ:"claude",plugin:true,felder:[],auftrag:
 `Zeugnis vorbereiten (zeugnis-vorbereiten): Erstelle die Tischvorlage für die Konferenz der Lerngruppe ${K.gid}.
 Daten aus LEB-online und der Fehlzeiten-Ampel (nur Kürzel), gespeichert unter ${sdPfad("ausgaben/konferenz/"+DATEI(K.gid)+".tsv")}:
 

@@ -148,7 +148,9 @@ function kopiere(text,toast,auswahlEl){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,fallback);else fallback();
 }
 
-/* ---------- Auftrag an Claude ---------- */
+/* ---------- Auftrag an die KI ---------- */
+// Aufträge mit Skill (Kacheln) oder Daten aus dem Datenordner brauchen das Plugin in der KI; freie Aufträge und Aufträge mit allem im Text nicht.
+const brauchtPlugin=k=>k.plugin===true||(k.plugin!==false&&!!k.skill);
 function oeffne(k,vor){
   vor=vor||{};
   const slot=$("#panel-slot");
@@ -158,7 +160,7 @@ function oeffne(k,vor){
   const kopierModus=E.claude==="kopieren";
   slot.innerHTML=`<div class="panel" role="region" aria-label="${esc(k.titel)}"><h4>${esc(k.titel)}</h4>${f?`<div class="fields">${f}</div>`:""}
     <textarea class="prompt prompt-edit" id="p-text" spellcheck="true" aria-label="Auftrag an die KI, frei bearbeitbar"></textarea>
-    <p class="note p-hinweis" id="p-hinweis">Du kannst den Auftrag hier direkt ergänzen oder umformulieren.</p>
+    <p class="note p-hinweis" id="p-hinweis">Du kannst den Auftrag hier direkt ergänzen oder umformulieren.</p>${brauchtPlugin(k)?`<p class="note p-plugin" id="p-plugin"><b>ⓘ Braucht das Plugin:</b> Dieser Auftrag nutzt die Schulassistenz-Skills und deinen Datenordner. Das klappt nur in einer KI, in der das Plugin „schulassistenz“ installiert ist, und nicht jede KI kann Plugins. Ohne Plugin bekommst du nur eine allgemeine Antwort.</p>`:""}
     <div class="p-anh" id="p-anh"><label class="btn ghost small p-anh-knopf">Dateien anhängen<input type="file" id="p-datei" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.doc,.xlsx,.xls,.csv,.pptx,.txt,.md,.odt,.ods"></label><span class="p-anh-zone" id="p-zone">oder Dateien hierher ziehen</span><span id="p-chips" class="p-chips"></span></div>
     <div class="guard frage" id="p-anh-hinweis" hidden></div><div class="guard" id="p-guard" hidden></div>
     <div class="actions">${kopierModus?`<button class="btn primary" id="p-copy">Auftrag kopieren</button>`:`<a class="btn primary" id="p-open" target="_blank" rel="noopener" href="#">In der KI öffnen</a><button class="btn ghost" id="p-copy">Nur kopieren</button>`}
@@ -2530,7 +2532,7 @@ function auswertenMitClaude(gid){
   const g=ordner.gruppen.find(x=>x.id===gid);if(!g)return;
   const zeilen=[];g.akten.forEach(a=>(a.text.match(/^- .*\|\s*Beobachtung\s*\|.*$/gm)||[]).forEach(z=>zeilen.push(`${a.kuerzel}: ${z.replace(/^- /,"").replace(/\s*\|\s*Quelle:[^|]*\|\s*\S+\s*$/,"")}`)));
   const k=ALLE.find(x=>x.id==="beob-note")||{id:"beob-note",titel:"Mündliche Note vorschlagen",typ:"claude",felder:["gruppe"],auftrag:"Werte die Beobachtungen in {gruppe} aus und schlage mündliche Noten vor."};
-  oeffne({...k,felder:[],auftrag:`Werte die Beobachtungen in ${gid} aus und schlage mündliche Noten vor (nur Kürzel).\n\nBeobachtungen aus der Lernstandsakte:\n${zeilen.join("\n")||"(noch keine)"}`});
+  oeffne({...k,plugin:false,felder:[],auftrag:`Werte die Beobachtungen in ${gid} aus und schlage mündliche Noten vor (nur Kürzel).\n\nBeobachtungen aus der Lernstandsakte:\n${zeilen.join("\n")||"(noch keine)"}`});
 }
 
 /* ---------- Start ---------- */
@@ -2741,7 +2743,7 @@ async function zeigeMaterial(){
         else{const a=document.createElement("a");a.href=url;a.download=file.name;a.click();$("#m-toast").textContent="Kopie heruntergeladen. Zum Bearbeiten die Datei über „Pfad kopieren“ im Explorer öffnen."}
         setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(err){alertLeise(err&&err.anmelden?"Bitte bei IServ anmelden (Knopf „Schulserver einlesen“ öffnet die Anmeldung), dann noch einmal.":"Datei nicht gefunden. Bitte „Neu einlesen“.")}}
       else{const beschr=[e.art,e.fach,e.jahrgang?"Jg. "+e.jahrgang:"",e.niveau,e.thema].filter(Boolean).join(", ");
-        oeffne({id:"material-nutzen",titel:"Material weiterverwenden",typ:"claude",felder:["gruppe","thema"],auftrag:`Materiallager: Ich möchte dieses Material wiederverwenden: „${e.titel}“ (${beschr}${e.schule?", vom Schulserver, Gruppenordner "+e.gruppe+", nur lesen":""}). Datei: ${mVoll(e)}\nFür {gruppe}. Was angepasst werden soll: {thema}`},{thema:""});
+        oeffne({id:"material-nutzen",titel:"Material weiterverwenden",typ:"claude",plugin:true,felder:["gruppe","thema"],auftrag:`Materiallager: Ich möchte dieses Material wiederverwenden: „${e.titel}“ (${beschr}${e.schule?", vom Schulserver, Gruppenordner "+e.gruppe+", nur lesen":""}). Datei: ${mVoll(e)}\nFür {gruppe}. Was angepasst werden soll: {thema}`},{thema:""});
         $("#f-thema")&&($("#f-thema").placeholder="z. B. auf G-Niveau, kürzer, mit Hilfekarten");}
     }));
   };

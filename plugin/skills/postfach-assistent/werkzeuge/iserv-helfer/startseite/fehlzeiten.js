@@ -776,7 +776,7 @@ function anClaude(){
   const a=F.ampel||[];const r=regeln();
   const z=x=>`${x.k}: unentschuldigt ${fmt(x.unent)} Std.${x.seit?" seit "+x.seit:""}, offen ${fmt(x.offenStd)} Std.${x.ueberStd?" (davon "+fmt(x.ueberStd)+" Frist abgelaufen)":""}, entschuldigt ${fmt(x.ent)} Std., Verspätungen ${x.versp}`;
   const rot=a.filter(x=>x.farbe==="rot"),gelb=a.filter(x=>x.farbe==="gelb");
-  oeffne({id:"fehlzeiten-ampel",titel:"Fehlzeiten mit KI abgleichen",typ:"claude",felder:[],auftrag:
+  oeffne({id:"fehlzeiten-ampel",titel:"Fehlzeiten mit KI abgleichen",typ:"claude",plugin:true,felder:[],auftrag:
 `Fehlzeiten abgleichen (verwaltungsassistent), Lerngruppe ${F.gid}, Stand ${F.stand||heuteISO()}${F.neu?" (noch nicht gespeichert)":""}.
 Datei (nur Kürzel): ${sdPfad("ausgaben/fehlzeiten/"+DATEI(F.gid))}
 Ampel der Startseite nach den Regeln aus meinem Profil (Eltern ab ${fmt(r.schwelle)} unentsch. Std., Frist ${r.frist} ${r.einheit==="kalendertage"?"Kalendertage":"Schultage"}):
