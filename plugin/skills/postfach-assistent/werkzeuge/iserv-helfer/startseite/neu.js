@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.58.1", punkte: [
+    "ILE PLUS erkennt das Kind in den Anlegen-Formularen jetzt sicherer, auch bei zweitem Vornamen in der Kürzelliste oder Sonderzeichen im Namen. Klappt es doch einmal nicht, wählst du das Kürzel im Kasten; der Helfer merkt es sich für dieses Kind.",
+  ] },
   { v: "0.58.0", punkte: [
     "Neu unter ⚙: die „Geführte Einrichtung“. Sie führt in fünf Schritten mit Tipps durch alles, was ein neuer Rechner oder eine Kollegin braucht. Bei dir bleibt alles, wie es ist.",
     "Mit „Schulpaket erstellen“ gibst du die Adressen und Einstellungen eurer Schule als kleine Datei weiter, ohne Namen. Kolleginnen und Kollegen müssen dann nichts mehr eintippen.",
