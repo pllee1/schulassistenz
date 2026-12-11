@@ -52,6 +52,8 @@ Optional:
 7. **Stundenplan:** mit Helfer und WebUntis-Anmeldung „Aus WebUntis lesen“ (ab 0.58), sonst auf der Startseite unter „Stundenplan“ deinen persönlichen iCal-Link aus WebUntis (o. Ä.) eintragen oder eine `.ics`-Datei hineinziehen. Der Link enthält einen persönlichen Schlüssel: Er bleibt nur in deinem Browser, gib ihn nie an Claude oder andere weiter.
 8. **Schulkalender:** „IServ verbinden“ oder einen Kalender-Link (`.ics`) ergänzen. Ein Filter zeigt nur Termine, die deine Jahrgänge, Klassen und Fächer betreffen.
 
+**Mac:** Der Helfer läuft in Chrome auf dem Mac genauso. Eingerichtet und aktuell gehalten wird er über eine Zeile im Terminal (siehe [updater/mac/LIESMICH.md](../updater/mac/LIESMICH.md)): Sie legt ihn nach `~/Schulassistenz-Helfer`, prüft alle 2 Stunden auf neue Fassungen, verbindet IServ auf Wunsch im Finder (statt Laufwerk I:) und führt durch das Laden in Chrome. Auf dem Mac zeigt der Helfer ⌘ statt Strg und den Finder statt des Explorers.
+
 Was in Dateien steht, wandert mit dem Datenordner auf andere PCs. **Weiterer PC (Windows):** Wenn der Datenordner dort angekommen ist, `Neuer-PC-einrichten.cmd` im Datenordner doppelklicken. Es richtet Updates ein, verbindet IServ als Laufwerk und führt durch das Laden des Helfers. Auf der Startseite übernimmst du danach mit einem Klick die Einstellungen des anderen PCs (Kalender, Filter, Favoriten, Sitzpläne, WebUntis- und LEB-Zuordnungen, Kürzel für Kolleg:innen). Neu nötig sind dann nur noch die Datenordner-Freigabe im Browser und der iCal-Link, weil er einen persönlichen Schlüssel enthält und nie in eine Datei kommt.
 
 ## 5. Was das Plugin kann
@@ -111,6 +113,8 @@ Der Server gehört bewusst nicht ins Plugin: Server aus Plugins laufen in Claude
 ## Updates
 
 **Skills:** kommen über den Marketplace von selbst (siehe Abschnitt 2). Falls Claude eine neue Fassung nicht sofort zeigt: beim Marketplace schulassistenz auf „Aktualisieren“ (Update) klicken.
+
+**Mac:** Die Terminal-Zeile aus [updater/mac/LIESMICH.md](../updater/mac/LIESMICH.md) richtet die Updates ein (bei jeder Anmeldung und alle zwei Stunden). Sofort aktualisieren: dieselbe Zeile noch einmal starten.
 
 **Startseite, Schulassistenz-Helfer, Pseudonymisierer (Windows):** Im Datenordner liegt `werkzeuge\updater\`. Einmal je PC `einrichten.cmd` doppelklicken. Danach holt der PC bei jeder Anmeldung und alle zwei Stunden die neueste Fassung aus GitHub und ersetzt nur geänderte Dateien. Der Schulassistenz-Helfer lädt sich danach selbst neu (offene IServ-Tabs einmal mit F5 neu laden). Dein Profil, deine Akten, Kürzellisten und `meine-einstellungen.js` werden nie ersetzt. Eigene Ausnahmen trägst du in `werkzeuge\updater\nicht-ersetzen.txt` ein (eine Datei je Zeile, z. B. `werkzeuge/abschluss-check/Abschluss-Check.html`). Den Ordner `updater` gibt es auf GitHub unter `updater/`, falls er dir noch fehlt: dann alle Dateien daraus nach `<Datenordner>\werkzeuge\updater\` legen.
 

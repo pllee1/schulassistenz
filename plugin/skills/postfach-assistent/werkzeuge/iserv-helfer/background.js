@@ -25,9 +25,9 @@ async function senden(tab, msg) {
   if (!tab || !tab.id) return;
   if (!/^https?:/.test(tab.url || "https:")) { hinweis("Auf dieser Seite geht es nicht. Bitte in IServ oder auf einer normalen Webseite benutzen."); return; }
   try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: DATEIEN }); }
-  catch (e) { hinweis("Diese Seite lässt keine Erweiterungen zu. Bitte Seite neu laden (F5) und noch einmal versuchen."); return; }
+  catch (e) { hinweis("Diese Seite lässt keine Erweiterungen zu. Bitte Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+") und noch einmal versuchen."); return; }
   try { await chrome.tabs.sendMessage(tab.id, msg); }
-  catch (e) { hinweis("Bitte die Seite einmal neu laden (F5) und noch einmal versuchen."); }
+  catch (e) { hinweis("Bitte die Seite einmal neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+") und noch einmal versuchen."); }
 }
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "sa-auswahl") senden(tab, { cmd: "oeffnen", auswahl: info.selectionText });

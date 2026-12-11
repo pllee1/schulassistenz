@@ -1,5 +1,7 @@
 # schulassistenz-Update (Windows)
 
+Mac: siehe [mac/LIESMICH.md](mac/LIESMICH.md).
+
 Hält Startseite, Schulassistenz-Helfer, Pseudonymisierer und Abschluss-Check im Datenordner aktuell. Es lädt nur herunter, es lädt nichts hoch.
 
 **Neuer PC:** `Neuer-PC-einrichten.cmd` im Datenordner doppelklicken. Es macht alles von `einrichten.cmd` und verbindet zusätzlich IServ als Laufwerk (Adressen aus `profil\profil.md`, Passwort fragt Windows ab), öffnet die Erweiterungsseite von Chrome bzw. Edge mit dem Helfer-Pfad in der Zwischenablage und sagt am Ende, was noch fehlt. Mehrfach starten schadet nicht, es ändert nur Fehlendes.

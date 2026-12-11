@@ -27,7 +27,7 @@ const merken = z => store.set("einr-assi", z);
 const hatChrome = () => typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
 const ls = async k => { try { return hatChrome() ? await chrome.storage.local.get(k) : {}; } catch (e) { return {}; } };
 const lsSet = async o => { try { if (hatChrome()) await chrome.storage.local.set(o); } catch (e) { /* Prüfseite ohne Erweiterung */ } };
-const sende = async m => { try { return await chrome.runtime.sendMessage(m); } catch (e) { return { ok: false, art: "helfer", fehler: "Der Helfer antwortet nicht. Bitte die Seite neu laden (F5)." }; } };
+const sende = async m => { try { return await chrome.runtime.sendMessage(m); } catch (e) { return { ok: false, art: "helfer", fehler: "Der Helfer antwortet nicht. Bitte die Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")." }; } };
 const ursprung = (u, typ) => { try { const x = new URL(/^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "https://" + String(u || "").trim()); if (x.protocol !== "https:" || !/\.[a-z]{2,}$/i.test(x.hostname)) return ""; if (typ === "webuntis" && !/\.webuntis\.com$/i.test(x.hostname)) return ""; return x.origin; } catch (e) { return ""; } };
 const meldung = (t, f) => { if (window.saAnsicht && saAnsicht.toast) saAnsicht.toast(t, f); else setStatus(t, f); };
 const heuteDE = () => new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
@@ -467,8 +467,8 @@ function inhalt(id) {
     if (oz === "an") h += zeile("ok", "Datenordner", `Verbunden${E.datenordner ? ": <span class=\"mono\">" + esc(E.datenordner) + "</span>" : ""}. Hier liegen Profil, Planung und Einstellungen, keine Schülerdaten.`);
     else if (oz === "erlauben") h += zeile("warn", "Datenordner", "Der Browser fragt nach dem Zugriff.", `<button class="btn small primary" id="ei-erlauben" data-tipp="Der Browser fragt einmal je Sitzung nach dem Zugriff auf deinen Datenordner. Hier klicken und <b>Zulassen</b> wählen.">Zugriff erlauben</button>`);
     else if (oz === "nicht") h += zeile("warn", "Datenordner", "Dieser Browser kann keine Ordner öffnen. Bitte Chrome oder Edge verwenden.");
-    else h += zeile("offen", "Datenordner", "Ein Ordner nur für schulassistenz, z. B. in OneDrive unter „Schule“. Gibt es ihn schon (die KI hat ihn angelegt oder er kommt von deinem anderen PC), wähle ihn. Sonst legt der Helfer ihn mit allen Unterordnern an.",
-      `<button class="btn small primary" id="ei-neu" data-tipp="Noch keinen Datenordner? Klick hier und wähle einen Ort, z. B. OneDrive › Schule. Der Helfer legt darin den Ordner <b>schulassistenz</b> an.">Neu anlegen</button><button class="btn small" id="ei-waehlen">Vorhandenen wählen</button>`);
+    else h += zeile("offen", "Datenordner", (window.SA_MAC ? "Ein Ordner nur für schulassistenz, z. B. in Dokumente unter „Schule“ (OneDrive geht auch). Im Auswahlfenster hilft ⌘⇧G: Pfad einfügen, Enter. Gibt es ihn schon" : "Ein Ordner nur für schulassistenz, z. B. in OneDrive unter „Schule“. Gibt es ihn schon") + " (die KI hat ihn angelegt oder er kommt von deinem anderen PC), wähle ihn. Sonst legt der Helfer ihn mit allen Unterordnern an.",
+      `<button class="btn small primary" id="ei-neu" data-tipp="Noch keinen Datenordner? Klick hier und wähle einen Ort, z. B. ${window.SA_MAC ? "Dokumente" : "OneDrive"} › Schule. Der Helfer legt darin den Ordner <b>schulassistenz</b> an.">Neu anlegen</button><button class="btn small" id="ei-waehlen">Vorhandenen wählen</button>`);
     if (oz === "an") {
       const fg = freigabe();
       h += zeile(fg === "erteilt" ? "ok" : "warn", "Zustimmung der Schulleitung", fg === "erteilt" ? "Eingetragen. Lernstandsakten und Kürzellisten sind möglich." : "Lernstandsakten mit Kürzeln gibt es erst, wenn die Schulleitung zugestimmt hat. Die KI erstellt dir dafür eine kurze Checkliste.",

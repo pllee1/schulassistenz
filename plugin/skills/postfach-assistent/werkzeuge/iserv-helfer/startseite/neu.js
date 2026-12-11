@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.60.0", punkte: [
+    "Der Helfer läuft jetzt auch auf dem Mac: Eine Zeile im Terminal richtet ihn ein und hält ihn aktuell. Auf dem Mac zeigt er ⌘ statt Strg und den Finder statt des Explorers.",
+    "Unter Windows ändert sich nichts.",
+  ] },
   { v: "0.59.3", punkte: [
     "ILE PLUS erkennt das Kind in den Anlegen-Formularen jetzt sicherer, auch bei zweitem Vornamen in der Kürzelliste oder Sonderzeichen im Namen. Klappt es doch einmal nicht, wählst du das Kürzel im Kasten; der Helfer merkt es sich für dieses Kind.",
   ] },

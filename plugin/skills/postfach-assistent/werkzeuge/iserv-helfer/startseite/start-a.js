@@ -40,7 +40,7 @@ const sdPfad=rel=>sdDav()?"IServ › Eigene › "+decodeURIComponent(String(E.sc
 const sdDav=()=>/^https:\/\/[^/]+\/webdav\/Files(\/|$)/i.test(String(E.schuelerdaten||"").trim());
 let davFehler=null;
 function davRuf(op,url,daten){return new Promise((ok,nein)=>{const id=Math.random().toString(36).slice(2);
-  const t=setTimeout(()=>{window.removeEventListener("message",h);nein(new Error("Der Schulassistenz-Helfer antwortet nicht. Ist Version 0.4 geladen? Seite neu laden (F5)."))},30000);
+  const t=setTimeout(()=>{window.removeEventListener("message",h);nein(new Error("Der Schulassistenz-Helfer antwortet nicht. Ist Version 0.4 geladen? Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")."))},30000);
   function h(e){if(e.source!==window||!e.data||e.data.sa!=="dav-antwort"||e.data.id!==id)return;clearTimeout(t);window.removeEventListener("message",h);
     if(e.data.ok)ok(e.data);else{const f=new Error(e.data.fehler||"IServ-Fehler");f.anmelden=!!e.data.anmelden;f.fehlt=!!e.data.fehlt;f.name=e.data.fehlt?"NotFoundError":"DavError";nein(f)}}
   window.addEventListener("message",h);window.postMessage({sa:"dav",op,url,daten,id},"*")})}
@@ -72,7 +72,9 @@ class DavOrdner{constructor(url,name){this.kind="directory";this.name=name;this.
 const zielPfad=rel=>SD_ORDNER.some(o=>rel.startsWith(o+"/"))?sdPfad(rel):pfad(rel);
 const istNeu=k=>{if(!k.neu_seit)return false;const t=(Date.now()-new Date(k.neu_seit))/864e5;return t>=0&&t<14};
 const claudeUrl=q=>"https://claude.ai/new?q="+encodeURIComponent(q);
-const pfad=rel=>E.datenordner?E.datenordner.replace(/[\\/]+$/,"")+"\\"+rel.replace(/\//g,"\\").replace(/\\$/,""):"<Datenordner>\\"+rel.replace(/\//g,"\\");
+/* Trennzeichen passend zum Rechner (ab 0.60): Windows „\\“, Mac „/“. Ein eingetragener Datenordner gibt den Ausschlag. */
+const pfadTrenner=()=>{const d=String(E.datenordner||"");return /^[A-Za-z]:|\\/.test(d)?"\\":/^\//.test(d)?"/":(window.SA_MAC?"/":"\\")};
+const pfad=rel=>{const t=pfadTrenner(),r=String(rel).replace(/[\\/]/g,t);return E.datenordner?E.datenordner.replace(/[\\/]+$/,"")+t+r.replace(/[\\/]$/,""):"<Datenordner>"+t+r};
 
 /* ---------- Status ---------- */
 function freigabe(){return (ordner.profil&&ordner.profil.freigabe)||E.schuelerdaten_freigabe||"offen"}
@@ -143,8 +145,8 @@ const nameVerdacht=v=>/\b(von|für|mit|bei|an|Frau|Herr|Herrn)\s+[A-ZÄÖÜ][a-z
 
 /* ---------- Kopieren ---------- */
 function kopiere(text,toast,auswahlEl){
-  const ok=()=>toast.textContent="Kopiert. In der KI mit Strg+V einfügen.";
-  const fallback=()=>{if(auswahlEl&&auswahlEl.tagName==="TEXTAREA"){auswahlEl.focus();auswahlEl.select()}else if(auswahlEl){const r=document.createRange();r.selectNodeContents(auswahlEl);const s=getSelection();s.removeAllRanges();s.addRange(r)}toast.textContent="Markiert. Mit Strg+C kopieren."};
+  const ok=()=>toast.textContent="Kopiert. In der KI mit "+(window.SA_MAC?"⌘V":"Strg+V")+" einfügen.";
+  const fallback=()=>{if(auswahlEl&&auswahlEl.tagName==="TEXTAREA"){auswahlEl.focus();auswahlEl.select()}else if(auswahlEl){const r=document.createRange();r.selectNodeContents(auswahlEl);const s=getSelection();s.removeAllRanges();s.addRange(r)}toast.textContent="Markiert. Mit "+(window.SA_MAC?"⌘C":"Strg+C")+" kopieren."};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,fallback);else fallback();
 }
 
@@ -235,7 +237,7 @@ function zeigeLokal(k){
     const ordnerZiel=/\/$/.test(k.ziel);
     const hinweis=k.ziel==="lerngruppen/"?(freigabe()==="erteilt"?"":"<p class=\"note\">Lernstandsakten legt die KI erst an, wenn die Schulleitung zugestimmt hat. Bis dahin ist dieser Ordner leer oder fehlt.</p>"):"";
     body=`<p><span class="path" id="p-pfad">${esc(zielPfad(k.ziel))}</span></p>${hinweis}
-      <p class="note">${ordnerZiel?"Im Explorer: Windows-Taste + E, Pfad oben in die Adresszeile einfügen.":"Die Datei kannst du hier im Browser lesen oder im Explorer mit einem Editor öffnen."}</p>`;
+      <p class="note">${window.SA_MAC?(ordnerZiel?"Im Finder: ⌘⇧G drücken, Pfad einfügen, Enter.":"Die Datei kannst du hier im Browser lesen oder im Finder mit einem Editor öffnen."):(ordnerZiel?"Im Explorer: Windows-Taste + E, Pfad oben in die Adresszeile einfügen.":"Die Datei kannst du hier im Browser lesen oder im Explorer mit einem Editor öffnen.")}</p>`;
     if(!(sdExtern()&&SD_ORDNER.some(o=>k.ziel.startsWith(o+"/"))))body+=`<div class="actions"><a class="btn ghost small" href="${esc(k.ziel)}" target="_blank" rel="noopener">Im Browser ansehen</a></div>`;
   }
   slot.innerHTML=`<div class="panel"><h4>${esc(k.titel)}</h4>${body}<div class="actions"><button class="btn primary" id="p-kopie">Pfad kopieren</button><button class="btn ghost" id="p-close">Schließen</button><span class="toast" id="p-toast" role="status"></span></div></div>`;
@@ -420,8 +422,8 @@ async function sdVerbinden(){
   renderOrdner();renderStatus();
 }
 /* Ordner, in dem diese Seite liegt (aus der Adresse), z. B. C:\Users\…\OneDrive\#Schule\schulassistenz */
-function seitenOrdner(){try{if(location.protocol!=="file:")return String(E.datenordner||"");let p=decodeURIComponent(location.pathname).replace(/\/[^\/]*$/,"");if(/^\/[A-Za-z]:/.test(p))p=p.slice(1);return p.replace(/\//g,"\\")}catch{return ""}}
-const DATENORDNER_HILFE=()=>{const o=seitenOrdner();return (location.protocol==="file:"?"Gemeint ist der Ordner, in dem diese Startseite liegt":"Gemeint ist dein schulassistenz-Ordner (meist im OneDrive unter #Schule)")+(o?" („"+o+"“)":"")+", also dein Ordner mit profil/ und werkzeuge/. Er enthält keine Schülerdaten. Akten und Kürzellisten holt die Seite"+(sdDav()?" über den Schulassistenz-Helfer direkt von IServ. Den IServ-Ordner (Laufwerk Z: oder I:) hier nicht wählen: Chrome lehnt Netzlaufwerke mit „enthält Systemdateien“ ab.":" aus dem Schülerdaten-Ordner.")};
+function seitenOrdner(){try{if(location.protocol!=="file:")return String(E.datenordner||"");let p=decodeURIComponent(location.pathname).replace(/\/[^\/]*$/,"");if(/^\/[A-Za-z]:/.test(p))p=p.slice(1);else if(window.SA_MAC)return p;return p.replace(/\//g,"\\")}catch{return ""}}
+const DATENORDNER_HILFE=()=>{const o=seitenOrdner();return (location.protocol==="file:"?"Gemeint ist der Ordner, in dem diese Startseite liegt":(window.SA_MAC?"Gemeint ist dein schulassistenz-Ordner (z. B. in Dokumente oder OneDrive)":"Gemeint ist dein schulassistenz-Ordner (meist im OneDrive unter #Schule)"))+(o?" („"+o+"“)":"")+", also dein Ordner mit profil/ und werkzeuge/. Er enthält keine Schülerdaten. Akten und Kürzellisten holt die Seite"+(sdDav()?(window.SA_MAC?" über den Schulassistenz-Helfer direkt von IServ. Einen im Finder verbundenen IServ-Ordner hier nicht wählen.":" über den Schulassistenz-Helfer direkt von IServ. Den IServ-Ordner (Laufwerk Z: oder I:) hier nicht wählen: Chrome lehnt Netzlaufwerke mit „enthält Systemdateien“ ab."):" aus dem Schülerdaten-Ordner.")};
 async function ordnerVerbinden(){
   try{
     const h=await window.showDirectoryPicker({id:"schulassistenz",mode:"read"});
@@ -448,7 +450,7 @@ function renderOrdner(){
       else note.textContent="IServ-Ordner nicht erreichbar"+(davFehler?": "+davFehler:".");
       knopf("Erneut versuchen",sdOeffnen,sdZustand==="anmelden"?"ghost":"primary");return}
     if(sdZustand==="erlauben"){note.textContent="Akten und Kürzellisten liegen im Schülerdaten-Ordner ("+sdPfad("")+"). Der Browser fragt einmal je Sitzung, ob die Seite ihn öffnen darf.";knopf("Schülerdaten öffnen",sdOeffnen,"primary")}
-    else{note.textContent="Akten und Kürzellisten liegen im Schülerdaten-Ordner ("+sdPfad("")+"). Verbinde ihn einmal auf diesem PC. Ist es ein IServ-Laufwerk, muss es im Explorer verbunden sein.";knopf("Schülerdaten-Ordner verbinden",sdVerbinden,"primary")}
+    else{note.textContent="Akten und Kürzellisten liegen im Schülerdaten-Ordner ("+sdPfad("")+"). Verbinde ihn einmal auf diesem PC. "+(window.SA_MAC?"Ist es ein IServ-Ordner, muss er im Finder verbunden sein (⌘K).":"Ist es ein IServ-Laufwerk, muss es im Explorer verbunden sein.");knopf("Schülerdaten-Ordner verbinden",sdVerbinden,"primary")}
     knopf("Anderen Schülerdaten-Ordner wählen",sdVerbinden);
     return;
   }
@@ -983,7 +985,7 @@ function zeigePlanEinrichten(){
     <p>Oder füge den Kalender-Link (iCal) aus WebUntis ein: in WebUntis oben rechts auf dein Profil, dann „Freigaben“ bzw. „Abonnement“. Der Link bleibt nur in diesem Browser auf diesem Rechner gespeichert.</p>
     <div class="fields"><label style="flex:1 1 100%">iCal-Link<input id="ical" type="url" class="mono" placeholder="https://…webuntis.com/WebUntis/ical_export?…" value="${esc(url)}"></label></div>
     <div class="actions"><button class="btn primary" id="ical-go">Speichern und laden</button>${url?`<a class="btn ghost" id="ical-dl" href="${esc(url)}" target="_blank" rel="noopener">Datei herunterladen</a><button class="btn ghost" id="ical-weg">Link entfernen</button>`:""}<span class="toast" id="ical-toast" role="status"></span></div>
-    <p class="note">${helferDa()?"Schulassistenz-Helfer erkannt: Er holt den Plan bei jedem Öffnen der Seite frisch.":`Schulassistenz-Helfer auf dieser Seite nicht erkannt. So holt er den Plan: 1. In der Adresszeile ${/Edg\//.test(navigator.userAgent)?"edge://extensions":"chrome://extensions"} öffnen. 2. Beim Schulassistenz-Helfer auf „Neu laden“ (Kreispfeil) klicken, Version 0.3.1 oder neuer. 3. „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`}</p>
+    <p class="note">${helferDa()?"Schulassistenz-Helfer erkannt: Er holt den Plan bei jedem Öffnen der Seite frisch.":`Schulassistenz-Helfer auf dieser Seite nicht erkannt. So holt er den Plan: 1. In der Adresszeile ${/Edg\//.test(navigator.userAgent)?"edge://extensions":"chrome://extensions"} öffnen. 2. Beim Schulassistenz-Helfer auf „Neu laden“ (Kreispfeil) klicken, Version 0.3.1 oder neuer. 3. „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit ${window.SA_MAC?"⌘R":"F5"} neu laden.`}</p>
     <div class="guard" id="ical-guard" ${ok===false?"":"hidden"}>Der Plan ließ sich nicht abrufen. ${helferDa()?"Prüfe den Link (in WebUntis neu kopieren).":"Ohne Schulassistenz-Helfer darf der Browser WebUntis nicht direkt abfragen. Entweder den Helfer einrichten (siehe oben) oder „Datei herunterladen“ klicken und die .ics-Datei hier unten hineinziehen."}</div>
     <div class="drop" id="ical-drop">.ics-Datei hier ablegen oder <label style="color:var(--accent);cursor:pointer;text-decoration:underline">auswählen<input type="file" id="ical-file" accept=".ics,text/calendar" hidden></label></div>
     <div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
@@ -1161,7 +1163,7 @@ async function zeigeKuerzel(){
     $("#kn-body").querySelectorAll("button[data-k]").forEach(b=>b.addEventListener("click",()=>{const g=ordner.gruppen.find(y=>y.id===b.dataset.g);if(!g)return;zeigeGruppe(g);const z=$(`.kid[data-k="${b.dataset.k}"]`);if(z)z.click()}));
   };
   $("#kn-dat").innerHTML=gruppen.map(id=>`<div class="kn-datei"><span>${esc(id)}</span>${dateien[id]?`<span class="path" data-pfad="${esc(sdPfad("kuerzellisten/"+dateien[id]))}">${esc(sdPfad("kuerzellisten/"+dateien[id]))}</span><button class="btn ghost small">Pfad kopieren</button>`:`<span class="warn">keine Kürzelliste gefunden</span>`}<button class="btn ghost small" data-bearb="${esc(id)}">Bearbeiten</button></div>`).join("")
-    +`<p class="note">Namen korrigieren geht direkt mit „Bearbeiten“. Für Excel: Pfad kopieren, im Explorer oben in die Adresszeile einfügen, Enter.</p>`;
+    +`<p class="note">Namen korrigieren geht direkt mit „Bearbeiten“. Für Excel: Pfad kopieren, ${window.SA_MAC?"im Finder ⌘⇧G drücken, einfügen":"im Explorer oben in die Adresszeile einfügen"}, Enter.</p>`;
   $("#kn-dat").querySelectorAll(".kn-datei button:not([data-bearb])").forEach(b=>b.addEventListener("click",()=>{const el=b.previousElementSibling;kopiere(el.dataset.pfad,$("#kn-toast"),el)}));
   $("#kn-dat").querySelectorAll("button[data-bearb]").forEach(b=>b.addEventListener("click",()=>{const g=ordner.gruppen.find(y=>y.id===b.dataset.bearb);if(g)kuerzellisteBearbeiten(g)}));
   $("#kn-q").addEventListener("input",zeichne);$("#kn-g").addEventListener("change",zeichne);
@@ -1516,6 +1518,30 @@ function terEl(t){
   d.title=[t.weg?"(vom Filter ausgeblendet)":"",t.titel,t.zeit?(t.bis?t.zeit+"–"+t.bis:t.zeit):"ganztägig",t.raum,t.quelle].filter(Boolean).join(" · ");return d;
 }
 /* ---------- Einrichtung auf diesem PC ---------- */
+/* Mac (ab 0.60): Der Helfer kommt über das Skript updater/mac/schulassistenz-mac.sh und hält sich über launchd aktuell.
+   Das Skript schreibt bei jedem Lauf update-stand.json in den Helfer-Ordner; daran sieht die Liste, ob Updates laufen. */
+const MAC_BEFEHL='/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/pllee1/schulassistenz/main/updater/mac/schulassistenz-mac.sh)"';
+let macStand=null;
+async function macStandLesen(){
+  if(!window.SA_MAC||typeof chrome==="undefined"||!chrome.runtime||!chrome.runtime.getURL)return;
+  try{const r=await fetch(chrome.runtime.getURL("update-stand.json")+"?t="+Date.now(),{cache:"no-store"});macStand=r.ok?await r.json():{fehlt:true}}
+  catch(e){macStand={fehlt:true}}  // Datei fehlt: Updates auf diesem Mac noch nicht eingerichtet (kein Fehler, der Punkt erklärt es)
+  if(typeof renderEinrichtung==="function")renderEinrichtung();
+}
+function macUpdatePunkt(){
+  if(!window.SA_MAC)return [];
+  const st=macStand,zeit=st&&st.geprueft?new Date(st.geprueft):null,alt=zeit&&!isNaN(zeit)?(Date.now()-zeit)/864e5:99;
+  const wann=zeit&&!isNaN(zeit)?zeit.toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"}):"";
+  const ok=!!(st&&!st.fehlt&&st.ok&&alt<3);
+  const ohne="Noch nicht eingerichtet. Auf dem Mac kommen neue Fassungen über ein kleines Skript: Terminal öffnen (⌘ Leertaste, „Terminal“ tippen, Enter), mit „Befehl kopieren“ die Zeile holen, mit ⌘V einfügen, Enter. Es legt den Helfer in den Ordner „Schulassistenz-Helfer“ in deinem Benutzerordner und prüft alle 2 Stunden auf neue Fassungen. Lädst du den Helfer bisher aus dem Datenordner, gib den Datenordner an, wenn das Skript fragt: Dann bleibt alles, wie es ist.";
+  const hilfe=st===null?"Wird geprüft …":st.fehlt?ohne:ok?`Zuletzt geprüft ${wann}${st.stand?" (Stand "+st.stand+")":""}. Neue Fassungen kommen von selbst.${st.datenordner==="fehler"?" Die Werkzeuge im Datenordner darf macOS im Hintergrund nicht ersetzen; bei Bedarf werkzeuge/updater/mac/jetzt-aktualisieren.command starten.":""}`
+    :`${st.ok?"Seit "+wann+" keine Prüfung mehr":"Letzte Prüfung "+(wann||"unbekannt")+" hat nicht geklappt"+(st.meldung?": "+String(st.meldung).replace(/[.\s]+$/,""):"")}. Ist der Mac länger aus gewesen, kommt das von selbst wieder. Sonst den Befehl noch einmal im Terminal starten.`;
+  return [{id:"mac-update",pflicht:false,ok,titel:"Automatische Updates (Mac)",hilfe,
+    knopf:ok?null:["Befehl kopieren",()=>{const t=(m,f)=>window.saAnsicht&&saAnsicht.toast?saAnsicht.toast(m,f):null;
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(MAC_BEFEHL).then(()=>t("Befehl kopiert. Im Terminal mit ⌘V einfügen und Enter drücken."),()=>t("Kopieren hat nicht geklappt. Die Zeile steht auch in werkzeuge/updater/mac/LIESMICH.md im Datenordner.",true));
+      else t("Kopieren geht in diesem Browser nicht. Die Zeile steht in werkzeuge/updater/mac/LIESMICH.md im Datenordner.",true)}]}];
+}
+macStandLesen();
 let einrOffen=false,einrBereit=false;  // erst nach der Ordnerprüfung zeigen, sonst blitzt der Hinweis beim Laden kurz auf
 function einrPunkte(){
   const ext=/Edg\//.test(navigator.userAgent)?"edge://extensions":"chrome://extensions";
@@ -1538,13 +1564,14 @@ function einrPunkte(){
       hilfe:ordner.zustand!=="an"?"Wird geprüft, sobald der Datenordner verbunden ist.":!gr.length?"Noch keine Lerngruppen. Rechts „Neue Lerngruppe“ anlegen.":ohne.length?`Ohne Namen: ${ohne.join(", ")}. ${klVerschluesselt()?"Trag sie unter Lerngruppen › Akten › „Kürzelliste bearbeiten“ ein (die Listen liegen verschlüsselt).":"Trag sie in kuerzellisten/ ein."} Die Listen gehen nie an die KI.`:`Alle ${gr.length} Lerngruppen haben Namen. Stehen Vor- und Nachname falsch herum, im Live-Raster „Vor-/Nachname tauschen“ klicken (gilt nur für diesen Browser).`},
     ...(window.saKlassePunkte?window.saKlassePunkte():[]),   // „Meine Klasse“ (klasse.js, ab 0.57)
     {id:"helfer",pflicht:false,ok:helferDa(),titel:"Schulassistenz-Helfer (Browser-Erweiterung)",
-      hilfe:helferDa()?"Erkannt. Er holt Stundenplan, IServ-Kalender und Fehlzeiten aus WebUntis oder dem IServ-Klassenbuch und hilft im Postfach.":`Nicht erkannt. Am einfachsten: im Datenordner „Neuer-PC-einrichten.cmd“ doppelklicken. Sonst: 1. ${ext} öffnen, „Entwicklermodus“ einschalten. 2. „Entpackte Erweiterung laden“ und den Ordner werkzeuge\\iserv-helfer im Datenordner wählen. 3. Beim Helfer „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`},
+      hilfe:helferDa()?"Erkannt. Er holt Stundenplan, IServ-Kalender und Fehlzeiten aus WebUntis oder dem IServ-Klassenbuch und hilft im Postfach.":window.SA_MAC?`Nicht erkannt. Am einfachsten: Terminal öffnen und die Zeile aus werkzeuge/updater/mac/LIESMICH.md einfügen, sie führt durch alles. Sonst: 1. ${ext} öffnen, „Entwicklermodus“ einschalten. 2. „Entpackte Erweiterung laden“, im Fenster ⌘⇧G drücken und den Ordner Schulassistenz-Helfer (oder werkzeuge/iserv-helfer im Datenordner) wählen. 3. Beim Helfer „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit ⌘R neu laden.`:`Nicht erkannt. Am einfachsten: im Datenordner „Neuer-PC-einrichten.cmd“ doppelklicken. Sonst: 1. ${ext} öffnen, „Entwicklermodus“ einschalten. 2. „Entpackte Erweiterung laden“ und den Ordner werkzeuge\\iserv-helfer im Datenordner wählen. 3. Beim Helfer „Details“ öffnen und „Zugriff auf Datei-URLs zulassen“ einschalten. 4. Diese Seite mit F5 neu laden.`},
     {id:"plan",pflicht:false,ok:plan.events.length>0,titel:"Stundenplan aus WebUntis",
       hilfe:plan.events.length?`${plan.quelle}.`:"Am einfachsten: in der geführten Einrichtung „Stundenplan aus WebUntis“ anhaken, dann liest der Helfer ihn über deine Anmeldung. Sonst den persönlichen iCal-Link aus WebUntis einfügen (nur in diesem Browser gespeichert).",
       knopf:plan.events.length?null:["Stundenplan",()=>{zeigePlanEinrichten();$("#panel-slot").scrollIntoView({block:"start",behavior:"smooth"})}]},
     {id:"iserv",pflicht:false,ok:iservOk,titel:"IServ-Kalender verbunden",
       hilfe:iservOk?"Termine aus IServ werden geladen und gefiltert.":!helferDa()?"Braucht zuerst den Schulassistenz-Helfer.":iserv.length?"Verbindung eingetragen, aber noch keine Termine geladen. In IServ angemeldet? Einmal den IServ-Kalender öffnen, dann hier „Kalender“ → „Kalender hinzufügen“.":"Im Kalender auf „Kalender hinzufügen“ → „IServ verbinden“. Die Verbindung gilt nur für diesen Browser.",
       knopf:iservOk?null:["Kalender öffnen",()=>{kalVerwalten=true;zeigeKalender(true)}]},
+    ...macUpdatePunkt(),
     ...(window.saUmzugPunkte?window.saUmzugPunkte():[]),
   ];
 }
@@ -1562,7 +1589,7 @@ function renderEinrichtung(){
   box.innerHTML=`<div class="einr-kopf">${klappbar?`<button class="einr-klapp" id="einr-klapp" aria-expanded="${!zuGeklappt}" aria-controls="einr-liste" title="${zuGeklappt?"Liste aufklappen":"Liste einklappen"}"><span class="pf" aria-hidden="true">${zuGeklappt?"▸":"▾"}</span><b>${kopfText}</b></button>`:`<b>${kopfText}</b>`}<span class="einr-bar" aria-hidden="true"><i style="width:${Math.round(erl/P.length*100)}%"></i></span><span class="m" style="font-size:12.5px;color:var(--muted)">${erl} von ${P.length}</span><span class="sp"></span>${klappbar?`<button class="btn ghost small" id="einr-klapp2" aria-expanded="${!zuGeklappt}" aria-controls="einr-liste">${zuGeklappt?"Liste zeigen":"Einklappen"}</button>`:""}
     <button class="btn ghost small" id="einr-auf" aria-expanded="${einrOffen}">${einrOffen?"Liste schließen":"Anzeigen"}</button>${pflOffen?"":`<button class="btn ghost small" id="einr-weg">Ausblenden</button>`}</div>
     ${liste?`<ol id="einr-liste">${P.map((x,i)=>`<li class="${x.ok?"ok":x.pflicht?"offen":"opt"}"><span class="ic" aria-label="${x.ok?"erledigt":"offen"}">${x.ok?"✓":x.pflicht?"!":"○"}</span><span>${esc(x.titel)}${x.pflicht?"":` <small style="display:inline">(optional)</small>`}</span><small>${esc(x.hilfe)}</small>${x.knopf?`<button class="btn small ${x.pflicht?"primary":"ghost"}" data-i="${i}">${esc(x.knopf[0])}</button>`:""}</li>`).join("")}</ol>
-    <p class="note">${sdExtern()?`Akten und Kürzellisten liegen im Schülerdaten-Ordner (${esc(sdPfad(""))}), Aufgaben und Einstellungen im Datenordner. Auf einem anderen PC sind sie da, sobald dort beide Ordner verbunden sind.`:"Was in Dateien steht (Akten, Kürzellisten, Aufgaben, Einstellungen), kommt über deinen Cloud-Speicher (z. B. OneDrive) auf andere PCs mit."} Einstellungen dieser Seite und des Helfers (Kalender, Filter, Favoriten, Sitzpläne, Zuordnungen) übernimmt ein anderer PC mit einem Klick. Auf jedem PC neu nötig sind nur die Datenordner-Freigabe, die IServ-Anmeldung und der iCal-Link. Unter Windows hilft „Neuer-PC-einrichten.cmd“ im Datenordner.</p>`:""}`;
+    <p class="note">${sdExtern()?`Akten und Kürzellisten liegen im Schülerdaten-Ordner (${esc(sdPfad(""))}), Aufgaben und Einstellungen im Datenordner. Auf einem anderen PC sind sie da, sobald dort beide Ordner verbunden sind.`:"Was in Dateien steht (Akten, Kürzellisten, Aufgaben, Einstellungen), kommt über deinen Cloud-Speicher (z. B. OneDrive) auf andere PCs mit."} Einstellungen dieser Seite und des Helfers (Kalender, Filter, Favoriten, Sitzpläne, Zuordnungen) übernimmt ein anderer PC mit einem Klick. Auf jedem PC neu nötig sind nur die Datenordner-Freigabe, die IServ-Anmeldung und der iCal-Link. ${window.SA_MAC?"Auf dem Mac hilft „Mac-einrichten.command“ in werkzeuge/updater/mac/ des Datenordners.":"Unter Windows hilft „Neuer-PC-einrichten.cmd“ im Datenordner."}</p>`:""}`;
   $("#einr-auf").addEventListener("click",()=>{einrOffen=!einrOffen;renderEinrichtung()});
   const klapp=()=>{const id=document.activeElement&&document.activeElement.id;store.set("einr-klapp",{zu:!zuGeklappt,ids:offenIds});renderEinrichtung();if(id&&$("#"+id))$("#"+id).focus()};
   box.querySelectorAll("#einr-klapp,#einr-klapp2").forEach(b=>b.addEventListener("click",klapp));
@@ -2616,7 +2643,9 @@ SCH.web=String(SCH.web||"").trim().replace(/\/+$/,"");
 const schulAn=()=>/^https:\/\/[^/]+\/webdav\/Groups$/i.test(SCH.web);
 const SCH_KLASSE=/(^|[\s._-])(klasse|kl|kurs|jg|jahrgang)[\s._-]*\d|\.wop$|^\d{1,2}[a-z]([\s._-]|$)/i;   // Klassen- und Kursgruppen: dort liegen Schülerabgaben
 const schulHelferOk=()=>{const v=document.documentElement.getAttribute("data-sa-helfer")||"";const [a,b]=v.split(".").map(Number);return a>0||b>=5};
-const schulVoll=p=>(SCH.laufwerk?SCH.laufwerk.replace(/[\\/]+$/,"")+"\\":"IServ › Gruppen › ")+p;
+// Basis + Pfad; beginnt die Basis mit „/“ (Mac, z. B. /Volumes/Groups), mit „/“ statt „\\“ (ab 0.60)
+const pfadAn=(basis,p)=>/^\//.test(basis)?basis.replace(/[\\/]+$/,"")+"/"+String(p).replace(/\\/g,"/"):basis.replace(/[\\/]+$/,"")+"\\"+p;
+const schulVoll=p=>SCH.laufwerk?pfadAn(SCH.laufwerk,p):"IServ › Gruppen › "+p;
 const schulUrl=p=>SCH.web+"/"+p.split("\\").map(encodeURIComponent).join("/");
 function schulAuswahl(alle){const fest=(SCH.gruppen||[]).filter(Boolean);if(fest.length)return fest;
   const g=store.get("schul-gruppen",null);if(Array.isArray(g))return g;return (alle||[]).filter(n=>!SCH_KLASSE.test(n))}
@@ -2706,7 +2735,7 @@ function matAlle(){
   const idx=[...((mat.index&&mat.index.eintraege)||[]),...((schulAn()&&mat.schul&&mat.schul.eintraege)||[])];const reg=new Map(mat.register.map(r=>[String(r.pfad||"").toLowerCase(),r]));
   const liste=idx.map(e=>{const k=(e.schule?schulVoll(e.pfad):e.pfad).toLowerCase();const r=reg.get(k);if(!r)return e;reg.delete(k);const m={...e,imRegister:true};
     ["titel","art","fach","jahrgang","niveau","thema","lehrplan","schlagworte","lizenz","notiz"].forEach(k=>{if(r[k])m[k]=r[k]});return m});
-  reg.forEach(r=>{if(!r.pfad)return;const link=/^https?:\/\//i.test(r.pfad);if(!link&&SCH.laufwerk&&r.pfad.toLowerCase().startsWith(SCH.laufwerk.replace(/[\\/]+$/,"").toLowerCase()+"\\")&&!(mat.schul&&mat.schul.eintraege))return;liste.push({...r,titel:r.titel||r.pfad,link,imRegister:true,fehlt:!link,wissensbasis:matWissen(r.pfad.split("\\"))})});
+  reg.forEach(r=>{if(!r.pfad)return;const link=/^https?:\/\//i.test(r.pfad);if(!link&&SCH.laufwerk&&/^[\\/]/.test(r.pfad.slice(SCH.laufwerk.replace(/[\\/]+$/,"").length))&&r.pfad.toLowerCase().startsWith(SCH.laufwerk.replace(/[\\/]+$/,"").toLowerCase())&&!(mat.schul&&mat.schul.eintraege))return;liste.push({...r,titel:r.titel||r.pfad,link,imRegister:true,fehlt:!link,wissensbasis:matWissen(r.pfad.split("\\"))})});
   return liste;
 }
 function matSuche(q,f){
@@ -2745,7 +2774,7 @@ async function matBestandSpeichern(){
 }
 async function matDateiHandle(pfad){let d=mat.handle;const t=pfad.split("\\");for(const s of t.slice(0,-1))d=await d.getDirectoryHandle(s);return d.getFileHandle(t[t.length-1])}
 const mVoll=e=>e.link?e.pfad:e.schule?schulVoll(e.pfad):matVoll(e.pfad);
-const matVoll=p=>(MAT_E.wurzel?MAT_E.wurzel.replace(/[\\/]+$/,"")+"\\":(mat.handle?mat.handle.name+"\\":""))+p;
+const matVoll=p=>MAT_E.wurzel?pfadAn(MAT_E.wurzel,p):(mat.handle?mat.handle.name+(window.SA_MAC?"/":"\\"):"")+(window.SA_MAC?String(p).replace(/\\/g,"/"):p);
 async function zeigeMaterial(){
   const slot=$("#panel-slot");
   const zu=()=>{slot.innerHTML=""};
@@ -2797,12 +2826,12 @@ async function zeigeMaterial(){
       :`<div class="empty">Nichts gefunden. Anderer Begriff, Filter lockern, oder die KI fragen, ob es im Register unter anderem Namen steht.</div>`;
     box.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",async()=>{
       const e=zeige[+b.dataset.i].e;
-      if(b.dataset.a==="pfad"){kopiere(mVoll(e),$("#m-toast"));setTimeout(()=>{if($("#m-toast").textContent.startsWith("Kopiert"))$("#m-toast").textContent="Pfad kopiert. Im Explorer: Windows-Taste + E, Pfad in die Adresszeile."},0)}
+      if(b.dataset.a==="pfad"){kopiere(mVoll(e),$("#m-toast"));setTimeout(()=>{if($("#m-toast").textContent.startsWith("Kopiert"))$("#m-toast").textContent=window.SA_MAC?"Pfad kopiert. Im Finder: ⌘⇧G, Pfad einfügen, Enter.":"Pfad kopiert. Im Explorer: Windows-Taste + E, Pfad in die Adresszeile."},0)}
       else if(b.dataset.a==="auf"){try{let file;if(e.schule){$("#m-toast").textContent="Lade vom Schulserver …";const r=await davRuf("lesen",schulUrl(e.pfad));const n=e.pfad.split("\\").pop();
           file=new File([davBuf(r.daten)],n,{type:MIME[e.ext]||"application/octet-stream"});$("#m-toast").textContent=""}
         else{const fh=await matDateiHandle(e.pfad);file=await fh.getFile()}const url=URL.createObjectURL(file);
         if(/^(pdf|png|jpe?g|gif|svg|webp|txt|md|html?|mp4|webm|mp3)$/.test(e.ext||"")){window.open(url,"_blank","noopener")}
-        else{const a=document.createElement("a");a.href=url;a.download=file.name;a.click();$("#m-toast").textContent="Kopie heruntergeladen. Zum Bearbeiten die Datei über „Pfad kopieren“ im Explorer öffnen."}
+        else{const a=document.createElement("a");a.href=url;a.download=file.name;a.click();$("#m-toast").textContent="Kopie heruntergeladen. Zum Bearbeiten die Datei über „Pfad kopieren“ im "+(window.SA_MAC?"Finder":"Explorer")+" öffnen."}
         setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(err){alertLeise(err&&err.anmelden?"Bitte bei IServ anmelden (Knopf „Schulserver einlesen“ öffnet die Anmeldung), dann noch einmal.":"Datei nicht gefunden. Bitte „Neu einlesen“.")}}
       else{const beschr=[e.art,e.fach,e.jahrgang?"Jg. "+e.jahrgang:"",e.niveau,e.thema].filter(Boolean).join(", ");
         oeffne({id:"material-nutzen",titel:"Material weiterverwenden",typ:"claude",plugin:true,felder:["gruppe","thema"],auftrag:`Materiallager: Ich möchte dieses Material wiederverwenden: „${e.titel}“ (${beschr}${e.schule?", vom Schulserver, Gruppenordner "+e.gruppe+", nur lesen":""}). Datei: ${mVoll(e)}\nFür {gruppe}. Was angepasst werden soll: {thema}`},{thema:""});
@@ -2813,7 +2842,7 @@ async function zeigeMaterial(){
   ["#m-q","#m-fach","#m-jg","#m-art","#m-wissen","#m-quelle"].forEach(s=>{if($(s))$(s).addEventListener(s==="#m-q"?"input":"change",zeig)});
   if($("#m-schul"))$("#m-schul").addEventListener("click",async()=>{
     if(mat.laeuft)return;
-    if(!helferDa()||!schulHelferOk()){alertLeise("Für den Schulserver braucht die Startseite den Schulassistenz-Helfer ab Version 0.5. In chrome://extensions beim Schulassistenz-Helfer auf „Aktualisieren“ (↻) klicken, dann diese Seite neu laden (F5).");return}
+    if(!helferDa()||!schulHelferOk()){alertLeise("Für den Schulserver braucht die Startseite den Schulassistenz-Helfer ab Version 0.5. In chrome://extensions beim Schulassistenz-Helfer auf „Aktualisieren“ (↻) klicken, dann diese Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+").");return}
     mat.laeuft=true;$("#m-schul").disabled=true;$("#m-toast").textContent="Frage Gruppenordner ab …";
     try{const alle=await schulGruppenListe();const gr=schulAuswahl(alle).filter(g=>alle.includes(g));
       if(!gr.length){alertLeise("Kein Gruppenordner ausgewählt. „Gruppenordner wählen“.");return}

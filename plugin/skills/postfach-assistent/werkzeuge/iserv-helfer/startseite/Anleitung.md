@@ -58,7 +58,7 @@ Braucht den verbundenen Datenordner. Das Raster zeigt jedes Kind der Lerngruppe 
 Die Kachel „Material suchen“ (Reiter Material) macht deine vorhandenen Materialordner durchsuchbar, ohne etwas zu verschieben oder hochzuladen. Beim ersten Mal den Ordner wählen, in dem dein Unterrichtsmaterial liegt, dann „Jetzt einlesen“. Die Seite leitet Jahrgang, Fach, Kurs, Thema und Art (Arbeitsblatt, Lösung, Prüfung, Planung, Quelle …) aus Ordner- und Dateinamen ab; Schlagworte, die Claude ins Register (`materiallager/register.csv`) schreibt, werden mit durchsucht.
 
 - Filter für Fach, Jahrgang und Art; „nur Wissensbasis“ zeigt die Quellen der Einheiten (Ordner `90_Quellen`, Buchseiten, Literatur).
-- „Ansehen“ öffnet PDFs und Bilder im Browser, Word- und PowerPoint-Dateien kommen als Kopie; zum Bearbeiten „Pfad kopieren“ und im Explorer öffnen.
+- „Ansehen“ öffnet PDFs und Bilder im Browser, Word- und PowerPoint-Dateien kommen als Kopie; zum Bearbeiten „Pfad kopieren“ und im Explorer öffnen (Mac: Finder, ⌘⇧G).
 - „Weiterverwenden“ gibt Claude Titel und Pfad mit, z. B. für eine Fassung auf anderem Niveau.
 - „Für die KI speichern“ legt `materiallager/bestand.csv` im Datenordner an, damit Claude den Bestand ohne Suchen kennt. Nach größeren Änderungen „Neu einlesen“.
 - Auch das Suchfeld oben zeigt Treffer aus dem Materiallager.
@@ -118,7 +118,7 @@ Lernstandsakten gibt es erst, wenn die Schulleitung der Verarbeitung von Schüle
 
 In `meine-einstellungen.js` (mit dem Editor öffnen):
 
-- `claude: "web"` öffnet claude.ai im Browser. Arbeitest du mit der Claude-App, stell auf `"kopieren"`. Dann wird der Auftrag kopiert und du fügst ihn in der App mit Strg+V ein.
+- `claude: "web"` öffnet claude.ai im Browser. Arbeitest du mit der Claude-App, stell auf `"kopieren"`. Dann wird der Auftrag kopiert und du fügst ihn in der App mit Strg+V ein (Mac: ⌘V).
 - `lerngruppen`: Vorschläge für das Feld Lerngruppe, z. B. `["10d-bio", "11-che"]`.
 - `kuerzelliste`: wo deine Kürzelliste liegt (nur zur Anzeige).
 - `SA_MEINE_KACHELN`: eigene Knöpfe. Legst du mit Claude einen neuen Skill an, trägt Claude ihn hier ein.
@@ -137,6 +137,8 @@ Neue Skills des Plugins bringen ihren Knopf in `kacheln.js` mit. Er steht 14 Tag
 
 
 **Am schnellsten (ab Helfer 0.28, Windows):** Sobald OneDrive den Datenordner auf den neuen PC geholt hat, dort `Neuer-PC-einrichten.cmd` doppelklicken. Es richtet die automatischen Updates ein, verbindet IServ als Laufwerk (Adressen aus deinem Profil, das Passwort fragt Windows ab), öffnet die Erweiterungsseite von Chrome und legt den Pfad zum Helfer in die Zwischenablage. Danach: Helfer laden, auf das Helfer-Symbol klicken, „Datenordner verbinden“ und bei „Einstellungen von deinem anderen PC gefunden“ auf **Übernehmen** klicken. Dann kommen Kalender, Filter, Favoriten, Sitzpläne, WebUntis- und LEB-Zuordnungen, dein Name und die Kürzel für Kolleg:innen mit. Nur den Stundenplan-Link aus WebUntis trägst du einmal neu ein, weil er einen persönlichen Schlüssel enthält und deshalb nie in eine Datei kommt.
+
+**Mac (ab Helfer 0.60):** Terminal öffnen und die Zeile aus `werkzeuge/updater/mac/LIESMICH.md` einfügen (liegt der Datenordner schon auf dem Mac, geht auch ein Doppelklick auf `werkzeuge/updater/mac/Mac-einrichten.command`). Das Skript legt den Helfer nach `~/Schulassistenz-Helfer`, richtet Updates alle 2 Stunden ein, verbindet IServ auf Wunsch im Finder und führt durch das Laden in Chrome. Danach wie unter Windows: Helfer-Symbol, „Datenordner verbinden“ (im Fenster ⌘⇧G), „Übernehmen“. In der Liste „Einrichtung auf diesem PC“ zeigt der Punkt „Automatische Updates (Mac)“, wann zuletzt geprüft wurde.
 
 So kommen die Einstellungen mit: Die Startseite legt eine Kopie in `werkzeuge/startseite/browser-einstellungen.json` (ohne Namen, ohne Stundenplan-Link, ohne eigene Kalender-Links mit Schlüssel) und deinen Namen samt Kolleg:innen-Kürzeln in `kuerzellisten/helfer-personen.json` (bei den Kürzellisten, nie an Claude). Sie aktualisiert beide, wenn sich etwas ändert. Ein neuer PC schreibt erst, wenn du „Übernehmen“ oder „Nicht nötig“ geklickt hast. Die Kürzellisten muss niemand mehr in den Helfer ziehen: Die Startseite gibt ihm bei jedem Öffnen alle Listen aus `kuerzellisten/`.
 
@@ -164,7 +166,7 @@ Findet die Startseite lesbare Kürzellisten, bietet sie oben **Kürzellisten ver
 - **Alles andere bleibt gleich:** Akten, Live-Beobachtung, Notenübersicht, Kürzel nachschlagen, Fehlzeiten-Ampel, LEB-online und der Helfer im Postfach zeigen die Namen wie gewohnt. Neue Lerngruppen bekommen gleich eine verschlüsselte Liste; Namen trägst du über **Kürzelliste bearbeiten** ein.
 - **Pseudonymisierer:** über die Startseite öffnen (Werkzeuge › Pseudonymisierer) und **Meine Kürzellisten von der Startseite übernehmen** klicken. Verschlüsselte Dateien lassen sich nicht hineinziehen.
 - **In Excel bearbeiten** (z. B. weitere Tabellenblätter): In „Kürzelliste bearbeiten“ **Für Excel lesbar ablegen**. Nach dem Speichern in Excel fragt die Startseite oben: **Änderungen übernehmen** (verschlüsselt sie wieder) oder **Lesbare Fassung verwerfen**. Danach die lesbare Fassung löschen.
-- **Was es nicht schützt:** Wer an deinem entsperrten PC sitzt, sieht die Namen, weil die Startseite sie anzeigen muss. Bildschirmsperre und Windows-Passwort bleiben wichtig.
+- **Was es nicht schützt:** Wer an deinem entsperrten PC sitzt, sieht die Namen, weil die Startseite sie anzeigen muss. Bildschirmsperre und Anmeldepasswort (Windows oder Mac) bleiben wichtig.
 
 ## Notenübersicht: Noten eintragen und korrigieren
 
@@ -249,7 +251,7 @@ Chrome und Edge öffnen keine Netzlaufwerke. Die Startseite greift deshalb über
 
 1. **Ordner anlegen:** In IServ unter Dateien › Eigene einen Ordner `schulassistenz-daten` anlegen.
 2. **Startseite:** In `meine-einstellungen.js` eintragen: `schuelerdaten: "https://<eure-iserv-adresse>/webdav/Files/schulassistenz-daten"`. Schulassistenz-Helfer in `chrome://extensions` aktualisieren, Startseite neu laden, rechts „Bei IServ anmelden“ (einmal je Browser-Sitzung), dann „Erneut versuchen“.
-3. **Claude:** Explorer › „Dieser PC“ rechtsklicken › „Netzlaufwerk verbinden“, Laufwerk z. B. I:, Ordner `https://<eure-iserv-adresse>/webdav/Files`, „Verbindung bei Anmeldung wiederherstellen“ anhaken, mit IServ-Daten anmelden. In der Claude-App den Ordner `I:\schulassistenz-daten` freigeben. Im Profil steht er unter `ablage.schuelerdaten`.
+3. **Claude:** Explorer › „Dieser PC“ rechtsklicken › „Netzlaufwerk verbinden“, Laufwerk z. B. I:, Ordner `https://<eure-iserv-adresse>/webdav/Files`, „Verbindung bei Anmeldung wiederherstellen“ anhaken, mit IServ-Daten anmelden. In der Claude-App den Ordner `I:\schulassistenz-daten` freigeben. Im Profil steht er unter `ablage.schuelerdaten`. **Mac:** Finder › Gehe zu › „Mit Server verbinden“ (⌘K), `https://<eure-iserv-adresse>/webdav/Files`, mit IServ-Daten anmelden; der Ordner erscheint unter `/Volumes/…`. Gibt die Claude-App ihn nicht frei, gehen Claudes Akten-Einträge wie unter Windows über den Akten-Eingang.
 4. **Umziehen:** Liegen noch Akten im Datenordner, erscheint rechts „Schülerdaten umziehen“. Schritt 1 kopiert alles und vergleicht jede Datei. Vorhandenes wird nie überschrieben. Schritt 2 löscht die alte Fassung erst auf deinen Klick. Liegt der Datenordner in einem Cloud-Speicher, danach dort den Papierkorb leeren.
 
 Ohne Internet zeigt die Seite keine Akten an, alles andere funktioniert weiter. Die Genehmigung der Schulleitung für die Arbeit am Privatgerät bleibt nötig; den neuen Speicherort der Schulleitung kurz mitteilen.
@@ -262,6 +264,7 @@ Schuleigene Arbeitspläne, Vorlagen und Material der Fachgruppen liegen oft in d
    `schulordner: { web: "https://<eure-iserv-adresse>/webdav/Groups", laufwerk: "S:\\" },`
    Schulassistenz-Helfer ab 0.5 nötig (in `chrome://extensions` aktualisieren), Startseite neu laden. Unter „Material suchen“ dann „Gruppenordner wählen“ (Klassen- und Kursgruppen sind abgewählt, weil dort Abgaben von Schülerinnen und Schülern liegen) und „Schulserver einlesen“. Treffer tragen das Zeichen „Schulserver“; der Filter „Quelle“ trennt dein Material vom Schulserver. „Für die KI speichern“ legt zusätzlich `materiallager/bestand-schulserver.csv` an.
 2. **Claude:** Explorer › „Dieser PC“ rechtsklicken › „Netzlaufwerk verbinden“, Laufwerk **S:**, Ordner `https://<eure-iserv-adresse>/webdav/Groups`, „Verbindung bei Anmeldung wiederherstellen“ anhaken, mit IServ-Daten anmelden (wie beim Laufwerk für die Schülerdaten). In der Claude-App nur die Gruppenordner freigeben, die Claude lesen soll, z. B. `S:\Fachgruppe-NaWi` und `S:\Lehrer`. Klassen- und Kursgruppen nicht freigeben. Im Profil steht das unter `ablage.schulserver`.
-3. **Auf jedem PC** einmal: Netzlaufwerk verbinden und in der Claude-App freigeben; auf der Startseite „Gruppenordner wählen“ und „Schulserver einlesen“.
+3. **Auf dem Mac:** Finder › Gehe zu › „Mit Server verbinden“ (⌘K), `https://<eure-iserv-adresse>/webdav/Groups`. In `meine-einstellungen.js` dann statt `laufwerk: "S:\\"` den Ordner unter `/Volumes/…` eintragen, z. B. `laufwerk: "/Volumes/Groups"`.
+4. **Auf jedem PC** einmal: Netzlaufwerk verbinden und in der Claude-App freigeben; auf der Startseite „Gruppenordner wählen“ und „Schulserver einlesen“.
 
 Gut zu wissen: Windows lädt über ein solches Laufwerk Dateien nur bis 50 MB. Größere Videos öffnest du direkt in IServ. Ohne Internet bleibt die zuletzt eingelesene Liste in der Suche, öffnen geht dann nicht.

@@ -4,6 +4,8 @@
    2. Liest meine-einstellungen.js aus dem Datenordner als Text und wertet sie aus (Erweiterungsseiten dürfen sie nicht ausführen).
       Ohne Ordnerzugriff gilt die zuletzt gelesene Fassung (nur auf diesem Gerät gespeichert, keine Schülerdaten).
    3. Lädt danach die eigentliche Startseite (start-a.js, sicherung.js, spiegel.js, kuerzelschutz.js, fehlzeiten.js, erkennung.js, start-b.js). */
+// Mac oder Windows (ab 0.60): Tasten (⌘ statt Strg), Pfade und Hinweise (Finder statt Explorer) passend zum Rechner
+window.SA_MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
 // Systemeinstellung „Bewegung reduzieren“: weiches Scrollen überall abschalten (Checkliste Punkt 20)
 if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const ohne = o => (o && typeof o === "object" && o.behavior === "smooth") ? { ...o, behavior: "auto" } : o;

@@ -3,7 +3,7 @@
    Reihenfolge: data-tipp am Knopf, sonst Text aus TIPPS (nach Beschriftung), sonst vorhandenes title. */
 (function(){
   const ordnerTipp=()=>{const o=(typeof seitenOrdner==="function"&&seitenOrdner())||"…\\schulassistenz";
-    return "Wähle den <b>schulassistenz-Ordner auf diesem Gerät</b> ("+o.replace(/[<>&]/g,"")+"), also den Ordner, in dem diese Startseite liegt. Nicht den IServ-Ordner (Z: oder I:): Akten holt die Seite selbst über den Helfer."};
+    return "Wähle den <b>schulassistenz-Ordner auf diesem Gerät</b> ("+o.replace(/[<>&]/g,"")+"), also den Ordner, in dem diese Startseite liegt. "+(window.SA_MAC?"Im Fenster hilft ⌘⇧G: Pfad einfügen, Enter. Nicht den im Finder verbundenen IServ-Ordner":"Nicht den IServ-Ordner (Z: oder I:)")+": Akten holt die Seite selbst über den Helfer."};
   const TIPPS={
     "Datenordner verbinden":ordnerTipp,
     "Anderen Ordner wählen":ordnerTipp,
@@ -31,7 +31,7 @@
     "Mit KI auswerten":"Gibt die Daten (nur Kürzel) als Auftrag an die KI zur Auswertung.",
     "Mit KI abgleichen":"Lässt die KI die Fehlzeiten mit den Akten abgleichen (nur Kürzel).",
     "Als Auftrag an die KI":"Öffnet die KI mit deinem Text als Auftrag.",
-    "Auftrag kopieren":"Kopiert den Auftrag. In der KI mit Strg+V einfügen.",
+    "Auftrag kopieren":"Kopiert den Auftrag. In der KI mit "+(window.SA_MAC?"⌘V":"Strg+V")+" einfügen.",
     "In der KI öffnen":"Öffnet die KI mit diesem Auftrag. Angehängte Dateien dort noch hineinziehen.",
     "Auftrag neu aus den Feldern erzeugen":"Verwirft deine Änderungen am Auftragstext und baut ihn aus den Feldern neu.",
     "Dateien anhängen":"Dateien für die KI auswählen. Sie werden im Auftrag genannt.",
@@ -63,7 +63,7 @@
     "Gruppenordner wählen":"Wählt, welche Gruppenordner der Schule durchsucht werden.",
     "Für die KI speichern":"Speichert das Verzeichnis, damit die KI dein Material auch findet.",
     "Wissensbasis anlegen":"Legt in der Einheit den Ordner 90_Quellen für Hintergrundtexte an.",
-    "Pfad kopieren":"Kopiert den Pfad, z. B. zum Einfügen im Explorer.",
+    "Pfad kopieren":window.SA_MAC?"Kopiert den Pfad, z. B. für den Finder (⌘⇧G).":"Kopiert den Pfad, z. B. zum Einfügen im Explorer.",
     "Pseudonymisierer":"Ersetzt Namen in Dateien durch Kürzel, bevor sie an die KI gehen.",
     "Alle Werkzeuge":"Zeigt alle Knöpfe nach Bereichen.",
     "Einrichtung prüfen":"Zeigt, was auf diesem Gerät schon eingerichtet ist und was noch fehlt.",

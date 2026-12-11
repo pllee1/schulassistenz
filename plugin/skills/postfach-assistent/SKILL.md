@@ -17,7 +17,7 @@ Erkennbar an Aufträgen, die mit „Postfach-Assistent:“ beginnen (so schickt 
 
 ## 1. Wie Nachrichten ankommen
 
-1. **Schulassistenz-Helfer (empfohlen):** Browser-Erweiterung für Chrome/Edge im Ordner `werkzeuge/iserv-helfer/` dieses Skills (funktioniert per Rechtsklick auch außerhalb von IServ). Sie liest die offene Mail, die Postfach-Liste oder den Messenger-Verlauf (in IServ automatisch, sonst über Rechtsklick oder das Symbol), ersetzt Namen anhand der Kürzelliste, zeigt Verdachtsstellen und gibt nur das Ergebnis an Claude. Einrichtung: siehe `Anleitung.md` im Ordner. Beim Einrichten über **schulprofil** nach `<Datenordner>/werkzeuge/iserv-helfer/` kopieren.
+1. **Schulassistenz-Helfer (empfohlen):** Browser-Erweiterung für Chrome/Edge im Ordner `werkzeuge/iserv-helfer/` dieses Skills (funktioniert per Rechtsklick auch außerhalb von IServ). Sie liest die offene Mail, die Postfach-Liste oder den Messenger-Verlauf (in IServ automatisch, sonst über Rechtsklick oder das Symbol), ersetzt Namen anhand der Kürzelliste, zeigt Verdachtsstellen und gibt nur das Ergebnis an Claude. Einrichtung: siehe `Anleitung.md` im Ordner. Beim Einrichten über **schulprofil** nach `<Datenordner>/werkzeuge/iserv-helfer/` kopieren (Windows); auf dem Mac stattdessen die Terminal-Zeile aus `updater/mac/LIESMICH.md` nennen, sie legt den Helfer nach `~/Schulassistenz-Helfer` und hält ihn aktuell.
 2. **Einfügen von Hand:** Text über den **Pseudonymisierer** (Reiter 2, Textfeld) laufen lassen und einfügen.
 3. **Mail-Connector** (z. B. Outlook, Gmail) nur, wenn die Schule diesen Dienst nutzt und die Schulleitung die Verarbeitung erlaubt hat (Profil). Für IServ gibt es keinen.
 

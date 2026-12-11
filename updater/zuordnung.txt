@@ -15,3 +15,7 @@ updater/jetzt-aktualisieren.cmd                                            =>  w
 updater/LIESMICH.md                                                       =>  werkzeuge/updater/LIESMICH.md
 updater/neuer-pc.ps1                                                      =>  werkzeuge/updater/neuer-pc.ps1
 updater/Neuer-PC-einrichten.cmd                                           =>  Neuer-PC-einrichten.cmd
+updater/mac/schulassistenz-mac.sh                                         =>  werkzeuge/updater/mac/schulassistenz-mac.sh
+updater/mac/Mac-einrichten.command                                        =>  werkzeuge/updater/mac/Mac-einrichten.command
+updater/mac/jetzt-aktualisieren.command                                   =>  werkzeuge/updater/mac/jetzt-aktualisieren.command
+updater/mac/LIESMICH.md                                                   =>  werkzeuge/updater/mac/LIESMICH.md
