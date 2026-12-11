@@ -1,0 +1,27 @@
+# Baut bei jeder neuen Fassung des Schulassistenz-Helfers das ZIP für den Chrome Web Store.
+# Zum Herunterladen: GitHub › Actions › „Helfer-Paket für den Chrome Web Store“ › letzter Lauf › unten „Artifacts“.
+name: Helfer-Paket für den Chrome Web Store
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugin/skills/postfach-assistent/werkzeuge/iserv-helfer/**"
+      - "store/paket-bauen.mjs"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Paket bauen und prüfen
+        run: node store/paket-bauen.mjs --aus paket
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schulassistenz-helfer-store-paket
+          path: paket/*.zip
+          retention-days: 90
