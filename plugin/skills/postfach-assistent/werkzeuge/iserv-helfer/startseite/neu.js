@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.59.2", punkte: [
+    "Konferenz-Mappe: Der Sammler in LEB-online holt jetzt auch den Bericht „Lernstandskontrolle“ (alle Kinder, mündlich und schriftlich). Bisher kam nur der Bericht „Niveaustufen“ mit.",
+    "Klappt ein Abruf nicht, steht dabei, welcher es war und wo du den Bericht von Hand findest.",
+  ] },
   { v: "0.59.0", punkte: [
     "Notenübersicht: Unter „Skala“ stellst du je Lerngruppe ein, ob Noten 1–6 oder Punkte 0–15 erscheinen. Die Wahl gilt auch für die Live-Beobachtung, gespeicherte Noten bleiben unverändert und werden nur umgerechnet angezeigt.",
   ] },

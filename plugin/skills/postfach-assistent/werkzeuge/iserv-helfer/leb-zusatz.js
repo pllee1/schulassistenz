@@ -420,19 +420,29 @@
     return { kinder, klasse };
   }
 
+  // „Bewertungsformular ×2, Bericht Niveaustufen“
+  function abrufeText(liste) { const n = {}; for (const x of liste) n[x] = (n[x] || 0) + 1; return Object.entries(n).map(([x, k]) => k > 1 ? `${x} ×${k}` : x).join(", "); }
   const istPdf = b => { const u = new Uint8Array(b, 0, Math.min(5, b.byteLength)); return String.fromCharCode(...u) === "%PDF-"; };
   function zuB64(b) { const u = new Uint8Array(b); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
   /* Bericht „Lernstandskontrolle“ für alle Kinder, beide Leistungsarten. Das Druckformular wird nur zum Drucken
      abgeschickt (liest, ändert nichts); Ziel muss ein Bericht sein, nie speichern/löschen. */
   async function lernstandPdf(basis, hj, klassenId) {
-    const kandidaten = [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href")).filter(h => /berichte\/[^"']*lernstand/i.test(h));
-    const seiten = [...new Set(kandidaten.map(h => new URL(h, location.href).pathname)), basis + "berichte/lernstandskontrolle/index.php", basis + "berichte/lernstandskontrolle/print_pdf.php"];
-    for (const pfad of seiten) {
-      let url; try { url = adresse(pfad, { halbjahr: hj, klassen_id: klassenId }); } catch (e) { continue; }
+    // In LEB-online heißt der Bericht „Lernstandskontrolle“ intern „leistungsueberpruefung“ (Klassenbewertungen › Berichte).
+    // Bis 0.59 stand hier nur die geratene Adresse „lernstandskontrolle“, darum kam der Bericht nie mit.
+    const kandidaten = [...document.querySelectorAll("a[href]")]
+      .filter(a => /berichte\//i.test(a.getAttribute("href")) && (/lernstand|leistungsueberpruefung/i.test(a.getAttribute("href")) || /lernstandskontrolle/i.test(a.textContent)))
+      .map(a => a.getAttribute("href"));
+    // Der echte Menü-Link lautet …/berichte/leistungsueberpruefung/index.php?klassenbew=1&auswahl_schueler_klasse=klasse&halbjahr=…&klassen_id=…
+    // (steht in LEB nur im JS-Menü, darum als Standard). Weitere Angaben eines gefundenen Links werden mitgeschickt.
+    const seiten = [{ pfad: basis + "berichte/leistungsueberpruefung/index.php", extra: { klassenbew: "1", auswahl_schueler_klasse: "klasse" } }];
+    for (const h of kandidaten) { try { const u = new URL(h, location.href); const extra = {}; for (const [k, v] of u.searchParams) if (!/^(sid|halbjahr|klassen_id)$/.test(k)) extra[k] = v;
+      if (!seiten.some(x => x.pfad === u.pathname && JSON.stringify(x.extra) === JSON.stringify(extra))) seiten.push({ pfad: u.pathname, extra }); } catch (e) { /* unbrauchbarer Link, nächster */ } }
+    for (const { pfad, extra } of seiten) {
+      let url; try { url = adresse(pfad, { ...extra, halbjahr: hj, klassen_id: klassenId }); } catch (e) { continue; }
       let r; try { r = await fetch(url, { credentials: "include", cache: "no-store" }); } catch (e) { continue; }
       if (!r.ok) continue; const buf = await r.arrayBuffer(); if (istPdf(buf)) return buf;
       const doc = new DOMParser().parseFromString(new TextDecoder("windows-1252").decode(buf), "text/html");
-      if (doc.querySelector('input[type="password"]')) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
+      if (doc.querySelector('input[type="password"]')) return "anmeldung";   // Bericht wollte eine Anmeldung: nicht weiter versuchen
       const form = [...doc.forms].find(f => f.querySelector('[name^="leistungsarten_id"]')); if (!form) continue;
       const ziel = new URL(form.getAttribute("action") || url, url); const sid = Q.get("sid"); if (sid && !ziel.searchParams.has("sid")) ziel.searchParams.set("sid", sid);
       if (VERBOTEN.test(ziel.pathname + ziel.search) || /speicher|save/i.test(ziel.pathname) || ziel.origin !== location.origin) continue;
@@ -451,7 +461,9 @@
       else { for (const [k, v] of fd) ziel.searchParams.append(k, v); r2 = await fetch(ziel.href, { credentials: "include", cache: "no-store" }); }
       if (!r2.ok) continue; const b2 = await r2.arrayBuffer(); if (istPdf(b2)) return b2;
       // manche Berichte antworten mit einer Seite, die das PDF per window.open/location öffnet
-      const t2 = new TextDecoder("windows-1252").decode(b2); const m = t2.match(/["']([^"']*print_pdf\.php[^"']*)["']/i);
+      const t2 = new TextDecoder("windows-1252").decode(b2);
+      if (/type=["']password/i.test(t2)) return "anmeldung";
+      const m = t2.match(/["']([^"']*print_?pdf[^"']*\.php[^"']*)["']/i);
       if (m) { let u3; try { u3 = adresse(new URL(m[1].replace(/&amp;/g, "&"), ziel.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
     }
     return null;
@@ -502,12 +514,12 @@
       const basis = P.replace(/schueler\/(index\.php)?$/, "");   // …/klassenbewertungen/
       const wurzel = basis.replace(/klassenbewertungen\/$/, ""); // …/
       const daten = {}; kinder.forEach(x => daten[x.id] = { zeit: Date.now(), halbjahr: hj, klassen_id: klassenId, kandidaten: [x.text], quelle: "sammler", faecher: [], summen: { av: {}, sv: {} }, zeugnis: [], kurse: {} });
-      let fehler = 0;
+      const fehlt = []; const fehl = was => fehlt.push(was);
       if (opt.kb) for (const [i, x] of kinder.entries()) {
         melde(`Bewertungsformulare: ${i + 1} von ${kinder.length} …`);
         try { const r = bewertungsformLesen(await holen(adresse(basis + "schueler/bewertungsform.php", { halbjahr: hj, klassen_id: klassenId, klassen_schueler_id: x.id })));
-          if (r.gefunden) { const { gefunden, ...rest } = r; Object.assign(daten[x.id], rest); } else fehler++; }
-        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+          if (r.gefunden) { const { gefunden, ...rest } = r; Object.assign(daten[x.id], rest); } else fehl("Bewertungsformular"); }
+        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehl("Bewertungsformular"); }
         await pause(350);
       }
       const faecherStatus = [];
@@ -522,9 +534,9 @@
               for (const [id, n] of Object.entries(noten)) { if (!daten[id]) continue;
                 daten[id].zeugnis.push({ fach: f.text, note: n.note, schnitt: n.schnitt, anzahl: n.anzahl, letztes: n.letztes, q: "zeugnis" });
                 if (!daten[id].faecher.some(y => ohneAkz(y.fach) === ohneAkz(f.text)) && (n.av || n.sv)) daten[id].faecherZg = (daten[id].faecherZg || []).concat({ fach: f.text, werte: [n.av, n.sv] }); } }
-            catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+            catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehl("Zeugnis-Noteneingabe"); }
           }
-        } catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+        } catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehl("Zeugnis-Fächerliste"); }
       }
       let klasse = "";
       if (opt.xl) {
@@ -537,20 +549,28 @@
             for (const n of z.zeugnis) if (!d.zeugnis.some(y => y.note != null && ohneAkz(y.fach) === ohneAkz(n.fach))) { d.zeugnis = d.zeugnis.filter(y => ohneAkz(y.fach) !== ohneAkz(n.fach)); d.zeugnis.push({ fach: n.fach, note: n.note, q: "xls" }); }
             if (!d.fehltage && z.fehltage) { d.fehltage = z.fehltage; d.unent = z.unent; }
             if (!d.av && z.av) d.av = z.av; if (!d.sv && z.sv) d.sv = z.sv; }
-        } catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+        } catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehl("Excel-Leistungsübersicht"); }
       }
-      let pdfInfo = "";
+      let pdfInfo = "", lskAnmeldung = false;
       if (opt.pdf) {
         const dateien = [];
-        melde("Bericht Lernstandskontrolle …"); await pause(300);
-        try { const b = await lernstandPdf(basis, hj, klassenId); if (b) dateien.push({ art: "lernstand", name: `Lernstandskontrolle-${hj}.Hj.pdf`, b64: zuB64(b) }); else fehler++; }
-        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
         melde("Bericht Niveaustufen …"); await pause(300);
-        try { const b = await holen(adresse(basis + "berichte/niveaustufen/print_pdf.php", { halbjahr: hj, klassen_id: klassenId }), true); if (istPdf(b)) dateien.push({ art: "niveau", name: `Niveaustufen-${hj}.Hj.pdf`, b64: zuB64(b) }); else fehler++; }
-        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehler++; }
+        try { const b = await holen(adresse(basis + "berichte/niveaustufen/print_pdf.php", { halbjahr: hj, klassen_id: klassenId }), true); if (istPdf(b)) dateien.push({ art: "niveau", name: `Niveaustufen-${hj}.Hj.pdf`, b64: zuB64(b) }); else fehl("Bericht Niveaustufen"); }
+        catch (e) { if (/abgemeldet/.test(e.message)) throw e; fehl("Bericht Niveaustufen"); }
+        // Lernstandskontrolle zuletzt: Will LEB dafür eine Anmeldung, ist alles andere schon gesammelt und wird trotzdem gespeichert.
+        melde("Bericht Lernstandskontrolle …"); await pause(300);
+        try { const b = await lernstandPdf(basis, hj, klassenId);
+          if (b === "anmeldung") { fehl("Bericht Lernstandskontrolle"); lskAnmeldung = true; }
+          else if (b) dateien.push({ art: "lernstand", name: `Lernstandskontrolle-${hj}.Hj.pdf`, b64: zuB64(b) }); else fehl("Bericht Lernstandskontrolle"); }
+        catch (e) { fehl("Bericht Lernstandskontrolle"); }
         // nur in diesem Browser; die Startseite liest sie ein und löscht sie danach
         if (dateien.length) await chrome.storage.local.set({ saLebPdf: { zeit: Date.now(), halbjahr: hj, klassen_id: klassenId, klasse, dateien } });
-        pdfInfo = dateien.length === 2 ? " Beide Berichte (PDF) liegen für die Startseite bereit." : dateien.length ? ` Nur ${dateien[0].art === "lernstand" ? "die Lernstandskontrolle" : "die Niveaustufen"} ließ sich holen, den anderen Bericht bitte von Hand drucken.` : " Die Berichte (PDF) ließen sich nicht holen, bitte von Hand drucken.";
+        const per = "Klassenbewertungen › Berichte";
+        pdfInfo = dateien.length === 2 ? " Beide Berichte (PDF) liegen für die Startseite bereit."
+          : dateien.length ? (dateien[0].art === "lernstand"
+            ? ` Der Bericht „Lernstandskontrolle“ liegt bereit. Den Bericht „Niveaustufen“ bitte von Hand drucken (${per} › Niveaustufen) und in die Mappe ziehen.`
+            : ` Der Bericht „Niveaustufen“ liegt bereit.${lskAnmeldung ? " Beim Bericht „Lernstandskontrolle“ hat LEB-online eine neue Anmeldung verlangt; falls du abgemeldet bist, melde dich neu an." : ""} Den Bericht „Lernstandskontrolle“ bitte von Hand drucken (${per} › Lernstandskontrolle, beide Leistungsarten, alle Kinder) und in die Mappe ziehen.`)
+          : ` Die beiden Berichte (PDF) ließen sich nicht holen. Bitte von Hand drucken (${per}) und in die Mappe ziehen.`;
       }
       for (const d of Object.values(daten)) { if (!d.faecher.length && d.faecherZg) d.faecher = d.faecherZg; delete d.faecherZg; }
       gesammelt = daten;
@@ -561,7 +581,7 @@
       const kbSt = zaehlen(kinder.map(x => x.status[+hj - 1] || ""));
       await statusMerken({ halbjahr: hj, klassen_id: klassenId, klasse, kb: Object.assign({}, (await chrome.storage.local.get("saLebStatus")).saLebStatus?.kb || {}, { [hj]: kbSt, gesamt: kinder.length }), ...(faecherStatus.length ? { faecher: faecherStatus } : {}) });
       laeuft = false; uebersichtZeichnen();
-      zeichnen(`Fertig: ${kinder.length} Kinder gesammelt${fehler ? `, ${fehler} Abrufe ohne Ergebnis` : ""}.${pdfInfo} Öffne jetzt auf der Startseite die Konferenz-Mappe der Klasse, dort werden die Daten über die Kürzelliste zugeordnet.`, fehler ? "warn" : "ok");
+      zeichnen(`Fertig: ${kinder.length} Kinder gesammelt${fehlt.length ? `, ${fehlt.length === 1 ? "1 Abruf" : fehlt.length + " Abrufe"} ohne Ergebnis (${abrufeText(fehlt)})` : ""}.${pdfInfo} Öffne jetzt auf der Startseite die Konferenz-Mappe der Klasse, dort werden die Daten über die Kürzelliste zugeordnet.`, fehlt.length ? "warn" : "ok");
     }
     (async () => { await listeLaden(); try { an = !!(await chrome.storage.local.get("saKonfAn")).saKonfAn; } catch (e) {} zeichnen(); })();
   }
