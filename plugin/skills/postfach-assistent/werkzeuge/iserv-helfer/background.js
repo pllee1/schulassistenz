@@ -1,4 +1,7 @@
 /* Schulassistenz-Helfer · Hintergrund: Menüeinträge, Symbol, Tabs */
+/* Aus dem Chrome Web Store installiert (ab 0.61)? Der Store setzt „update_url“ ins Manifest, ein aus dem Ordner geladener Helfer hat keins.
+   Store-Fassungen holen Updates über Chrome, die Ordner-Fassung weiter über den Updater (Windows/Mac). */
+const SA_STORE = "update_url" in chrome.runtime.getManifest();
 const DATEIEN = ["sa-dock.js", "pseudo.js", "helfer.js"];
 chrome.runtime.onInstalled.addListener(async d => {
   chrome.contextMenus.removeAll(() => {
@@ -13,7 +16,7 @@ chrome.runtime.onInstalled.addListener(async d => {
     const tabs = await chrome.tabs.query({ url: ["https://*/iserv/*", "http://*/iserv/*"] });
     for (const t of tabs) chrome.scripting.executeScript({ target: { tabId: t.id }, files: DATEIEN }).catch(() => {});
   } catch (e) {}
-  if (d.reason === "install") chrome.runtime.openOptionsPage();
+  if (d.reason === "install") { if (SA_STORE) startseiteOeffnen("einrichten"); else chrome.runtime.openOptionsPage(); }   // Store: gleich die geführte Einrichtung
   else if (d.reason === "update" && !(await chrome.storage.local.get("saStartGezeigt")).saStartGezeigt) { await chrome.storage.local.set({ saStartGezeigt: Date.now() }); startseiteOeffnen(); }
 });
 function hinweis(text) {
@@ -245,10 +248,27 @@ chrome.runtime.onInstalled.addListener(async d => {
   chrome.storage.local.remove(["saNeustartOeffnen", "saUpdateBereit"]);
   if (saNeustartOeffnen) startseiteOeffnen();
 });
+/* Store-Fassung (ab 0.61): Chrome lädt neue Fassungen selbst herunter und meldet sie mit onUpdateAvailable.
+   Weil hier ein Empfänger hängt, spielt Chrome sie nicht von selbst ein, sondern wartet auf chrome.runtime.reload().
+   Gleiche Regel wie beim Ordner (Checkliste Punkt 22): Ist eine Helfer-Seite offen, nur „Neue Fassung ist da · Jetzt neu starten“
+   zeigen; sonst sofort neu laden. Spätestens beim nächsten Chrome-Start ist die neue Fassung ohnehin da. */
+chrome.runtime.onUpdateAvailable.addListener(async d => {
+  if (await helferSeitenOffen()) { chrome.storage.local.set({ saUpdateBereit: d.version }); return; }
+  chrome.runtime.reload();
+});
+async function storeFassungPruefen() {
+  const { saUpdateBereit } = await chrome.storage.local.get("saUpdateBereit");
+  if (saUpdateBereit && saUpdateBereit !== chrome.runtime.getManifest().version) {
+    if (!(await helferSeitenOffen())) chrome.runtime.reload();   // wartende Fassung einspielen, sobald keine Helfer-Seite mehr offen ist
+    return;
+  }
+  chrome.storage.local.remove("saUpdateBereit");   // Nach Fragen sucht Chrome selbst alle paar Stunden; öfter fragen drosselt der Store
+}
+const fassungPruefen = () => (SA_STORE ? storeFassungPruefen() : aufNeueFassungPruefen()).catch(() => {});
 chrome.alarms.create("sa-neue-fassung", { periodInMinutes: 30 });
-chrome.alarms.onAlarm.addListener(a => { if (a.name === "sa-neue-fassung") aufNeueFassungPruefen(); });
-chrome.runtime.onStartup.addListener(aufNeueFassungPruefen);
-aufNeueFassungPruefen();
+chrome.alarms.onAlarm.addListener(a => { if (a.name === "sa-neue-fassung") fassungPruefen(); });
+chrome.runtime.onStartup.addListener(fassungPruefen);
+fassungPruefen();
 
 /* WebUntis-Fehlzeiten für die Fehlzeiten-Ampel der Startseite (ab 0.7).
    WebUntis erzeugt Berichte (reports.do) für jeden Klick neu und liefert sie unter einer Einmal-Adresse (msgId) aus.

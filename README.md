@@ -33,3 +33,4 @@ Jede Änderung an einer Oberfläche folgt der Bedienkomfort-Checkliste in [`CLAU
 2. Version in `plugin/.claude-plugin/plugin.json` und `.claude-plugin/marketplace.json` erhöhen (beim Schulassistenz-Helfer zusätzlich in dessen `manifest.json`).
 3. Auf `main` hochladen. Claude-App und Updater (Windows und Mac) holen die neue Fassung von selbst.
 4. Neue Hinweise mit Tasten oder Pfaden für beide Systeme schreiben: auf der Startseite `window.SA_MAC` (aus `laden.js`) nutzen, also ⌘ statt Strg, Finder statt Explorer, „/“ statt „\\“. Für Windows ändert sich dabei nichts.
+5. Für den Chrome Web Store baut GitHub bei jeder neuen Helfer-Fassung das ZIP (Actions › „Helfer-Paket für den Chrome Web Store“); hochladen im Dashboard. Ablauf und Texte in [`store/LIESMICH.md`](store/LIESMICH.md). Neue Hinweise, die nur die Ordner-Fassung betreffen (Updater, Helfer-Ordner), mit `window.SA_STORE` ausblenden.
