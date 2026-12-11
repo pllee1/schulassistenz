@@ -1,4 +1,6 @@
 const $ = s => document.querySelector(s), P = window.SAPseudo;
+// Mac (ab 0.60): ⌘V statt Strg+V
+if (/mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "")) document.querySelectorAll(".sa-strg").forEach(x => { x.textContent = "⌘V"; });
 // Löschen erst nach zweitem Klick (innerhalb von 5 s), damit nichts aus Versehen weg ist
 const zweimal = (b, fn, frage = "Wirklich löschen? Nochmal klicken") => { let t = null; const alt = b.textContent; b.addEventListener("click", ev => { if (!t) { b.textContent = frage; b.classList.add("frage"); t = setTimeout(() => { t = null; b.textContent = alt; b.classList.remove("frage"); }, 5000); return; } clearTimeout(t); t = null; b.textContent = alt; b.classList.remove("frage"); fn(ev); }); };
 function zeigen(liste, name) {

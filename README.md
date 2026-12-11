@@ -17,6 +17,7 @@ Ausführliche Einrichtung: [plugin/README.md](plugin/README.md)
 - `.claude-plugin/marketplace.json` – Marketplace-Eintrag
 - `plugin/` – das Plugin (Skills und Werkzeuge: Startseite, Pseudonymisierer, Schulassistenz-Helfer, Abschluss-Check)
 - `updater/` – Windows-Skript, das die Werkzeuge im Datenordner automatisch aktuell hält ([LIESMICH](updater/LIESMICH.md))
+- `updater/mac/` – dasselbe für den Mac: Einrichtung per Terminal-Zeile, Helfer in `~/Schulassistenz-Helfer`, Updates über launchd ([LIESMICH](updater/mac/LIESMICH.md))
 
 ## Gestaltung der Werkzeuge
 
@@ -30,4 +31,5 @@ Jede Änderung an einer Oberfläche folgt der Bedienkomfort-Checkliste in [`CLAU
 
 1. Änderungen in `plugin/` vornehmen.
 2. Version in `plugin/.claude-plugin/plugin.json` und `.claude-plugin/marketplace.json` erhöhen (beim Schulassistenz-Helfer zusätzlich in dessen `manifest.json`).
-3. Auf `main` hochladen. Claude-App und Updater holen die neue Fassung von selbst.
+3. Auf `main` hochladen. Claude-App und Updater (Windows und Mac) holen die neue Fassung von selbst.
+4. Neue Hinweise mit Tasten oder Pfaden für beide Systeme schreiben: auf der Startseite `window.SA_MAC` (aus `laden.js`) nutzen, also ⌘ statt Strg, Finder statt Explorer, „/“ statt „\\“. Für Windows ändert sich dabei nichts.

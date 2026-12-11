@@ -6,6 +6,7 @@
 // Aufruf:  node pruefung/oberflaeche.mjs <Datei oder URL> [--aus ordner] [--name vorname]
 //          [--speicher daten.json]   (Startwerte für chrome.storage.local, nur Kunstkürzel!)
 //          [--vorher skript.js]      (läuft nach dem Laden, z. B. um eine Ansicht zu öffnen)
+//          [--mac]                   (tut so, als liefe die Seite auf einem Mac: navigator.platform „MacIntel“)
 // Extension-Seiten (Startseite, Einstellungen) bekommen einen Ersatz für chrome.storage/runtime.
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -18,6 +19,7 @@ const aus = opt("--aus") || "pruefung/bilder";
 const name = opt("--name");
 const speicherDatei = opt("--speicher");
 const vorherDatei = opt("--vorher");
+const mac = args.includes("--mac"); if (mac) args.splice(args.indexOf("--mac"), 1);
 const ziel = args[0];
 if (!ziel) { console.error("Aufruf: node pruefung/oberflaeche.mjs <Datei oder URL> [--aus ordner]"); process.exit(2); }
 // Dateien werden über einen kleinen lokalen Server geöffnet (wie im Helfer, nicht als file:-Seite)
@@ -135,6 +137,7 @@ let gesamt = 0;
 for (const g of GROESSEN) {
   const ctx = await browser.newContext({ viewport: { width: g.w, height: g.h }, deviceScaleFactor: 1, locale: "de-DE", colorScheme: "dark" });
   await ctx.addInitScript(chromeErsatz, speicher);
+  if (mac) await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" }); Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => ({ platform: "macOS", brands: [], mobile: false }) }); });
   const p = await ctx.newPage();
   const fehler = [];
   p.on("pageerror", e => fehler.push(String(e.message).slice(0, 150)));

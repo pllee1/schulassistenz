@@ -12,7 +12,7 @@
     if (e.source !== window || !e.data || e.data.sa !== "ical-holen") return;
     let antwort;
     try { antwort = await chrome.runtime.sendMessage({ cmd: "ical", url: String(e.data.url || "") }); }
-    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden (F5)." }; }
+    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")." }; }
     window.postMessage({ sa: "ical-antwort", id: e.data.id, ...(antwort || { ok: false, fehler: "Keine Antwort" }) }, "*");
   });
   // Vom Kalender-Finder gemerkte IServ-Kalenderadressen an die Startseite geben
@@ -26,7 +26,7 @@
     if (e.source !== window || !e.data || e.data.sa !== "dav") return;
     let antwort;
     try { antwort = await chrome.runtime.sendMessage({ cmd: "dav", op: e.data.op, url: String(e.data.url || ""), daten: e.data.daten }); }
-    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden (F5)." }; }
+    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")." }; }
     window.postMessage({ sa: "dav-antwort", id: e.data.id, ...(antwort || { ok: false, fehler: "Keine Antwort" }) }, "*");
   });
   // WebUntis-Fehlzeiten-Export für die Fehlzeiten-Ampel
@@ -34,7 +34,7 @@
     if (e.source !== window || !e.data || e.data.sa !== "wu-export") return;
     let antwort;
     try { antwort = await chrome.runtime.sendMessage({ cmd: "wu-export", op: e.data.op, host: e.data.host, von: e.data.von, bis: e.data.bis }); }
-    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden (F5)." }; }
+    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")." }; }
     window.postMessage({ sa: "wu-export-antwort", id: e.data.id, ...(antwort || { ok: false, fehler: "Keine Antwort" }) }, "*");
   });
   // IServ-Klassenbuch: Statistik-Export für die Akten
@@ -42,7 +42,7 @@
     if (e.source !== window || !e.data || e.data.sa !== "kb-export") return;
     let antwort;
     try { antwort = await chrome.runtime.sendMessage({ cmd: "kb-export", op: e.data.op, host: e.data.host }); }
-    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden (F5)." }; }
+    catch (err) { antwort = { ok: false, fehler: "Helfer nicht erreichbar. Bitte die Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")." }; }
     window.postMessage({ sa: "kb-export-antwort", id: e.data.id, ...(antwort || { ok: false, fehler: "Keine Antwort" }) }, "*");
   });
   // Alte Startseite (Datei): Browserdaten an den Helfer übergeben und auf die neue Startseite hinweisen

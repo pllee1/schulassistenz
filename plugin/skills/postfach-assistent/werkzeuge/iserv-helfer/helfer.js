@@ -3,6 +3,9 @@
   if (window.__saHelfer) return; window.__saHelfer = true;
   const P = window.SAPseudo;
   const istIServ = /\/iserv\//.test(location.pathname);
+  // Mac (ab 0.60): ⌘ statt Strg in allen Hinweisen; Mehrfachauswahl in IServ mit ⌘-Klick
+  const MAC = /mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
+  const STRG_KLICK = MAC ? "⌘-Klick" : "Strg+Klick", STRG_V = MAC ? "⌘V" : "Strg+V";
 
   const AUFTRAG = {
     uebersicht: "Postfach-Assistent: Hier ist meine Postfach-Übersicht (pseudonymisiert, nur Kürzel). Sortiere und priorisiere bitte, sag mir je Mail, was von mir erwartet wird, und schlag vor, was ich zuerst beantworte.",
@@ -18,9 +21,9 @@
   // [vorher du, Claude macht, danach du]
   const HILFE = {
     mail: ["Eine Mail in IServ öffnen.", "Fasst sie in einem Satz zusammen, sagt, was von dir erwartet wird und bis wann, und schreibt einen Antwortentwurf.", "Entwurf in der KI kopieren → hier „Antwort einsetzen“ → in IServ lesen und selbst abschicken."],
-    mehrere: ["In der Liste 2–15 Mails mit Strg+Klick auswählen.", "Fasst jede Mail kurz zusammen, sortiert nach Dringlichkeit und schreibt Antwortentwürfe, wo nötig.", "Je Antwort: Mail in IServ öffnen, „Antworten“, Entwurf über „Antwort einsetzen“ einfügen, selbst abschicken."],
+    mehrere: ["In der Liste 2–15 Mails mit " + STRG_KLICK + " auswählen.", "Fasst jede Mail kurz zusammen, sortiert nach Dringlichkeit und schreibt Antwortentwürfe, wo nötig.", "Je Antwort: Mail in IServ öffnen, „Antworten“, Entwurf über „Antwort einsetzen“ einfügen, selbst abschicken."],
     uebersicht: ["Posteingang öffnen, keine Mail auswählen.", "Liest nur die Zeilen der Liste (Absender, Betreff, Datum) und sagt dir, was dringend ist und womit du anfangen solltest. Keine Antworten.", "Die dringenden Mails öffnen und mit „Eine Mail beantworten“ weitermachen."],
-    aufgaben: ["Eine Mail öffnen oder mehrere mit Strg+Klick auswählen.", "Sucht Termine, Fristen und Aufgaben heraus und zeigt sie dir als Tabelle. Nach deinem OK trägt die KI sie in deine Aufgabenliste für den Wochenplaner ein, Termine zusätzlich als Kalenderdatei.", "In der KI die Tabelle prüfen und „ok“ schreiben. Die Kalenderdatei bei Bedarf in IServ importieren."],
+    aufgaben: ["Eine Mail öffnen oder mehrere mit " + STRG_KLICK + " auswählen.", "Sucht Termine, Fristen und Aufgaben heraus und zeigt sie dir als Tabelle. Nach deinem OK trägt die KI sie in deine Aufgabenliste für den Wochenplaner ein, Termine zusätzlich als Kalenderdatei.", "In der KI die Tabelle prüfen und „ok“ schreiben. Die Kalenderdatei bei Bedarf in IServ importieren."],
     kalender: ["IServ-Kalender in der Listen- oder Wochenansicht öffnen, gewünschten Zeitraum einstellen.", "Übernimmt nur die Termine, die dich betreffen, fragt bei unklaren nach und leitet Vorbereitungsaufgaben ab. Nach deinem OK landen sie in deiner Aufgabenliste.", "In der KI prüfen und „ok“ schreiben. Danach „Woche planen“ auf der Startseite."],
     chat: ["Den Chat im IServ-Messenger öffnen.", "Fasst zusammen, was offen ist, und schreibt eine kurze Antwort.", "Entwurf über „Antwort einsetzen“ ins Eingabefeld des Messengers, selbst senden."],
     stundenplan: ["Normalerweise nicht nötig: Die Startseite holt deinen Stundenplan automatisch aus WebUntis. Nur als Notlösung: WebUntis-Wochenansicht öffnen und auf das Symbol des Helfers klicken.", "Liest deine Stunden, Aufsichten und Vertretungen heraus und zeigt sie dir als Tabelle. Nach deinem OK speichert die KI den Plan für den Wochenplaner.", "In der KI prüfen und „ok“ schreiben. Danach „Woche planen“ auf der Startseite."],
@@ -123,7 +126,7 @@
     status("Stelle deine Auswahl wieder her …");
     for (let i = 0; i < links.length; i++) {
       const a = zeileZu(links[i]); if (!a) continue;
-      a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, ctrlKey: i > 0, metaKey: false }));
+      a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, ctrlKey: i > 0, metaKey: MAC && i > 0 }));
       await warte(i === 0 ? 500 : 150);
     }
     letzteAnzahl = links.length;
@@ -138,7 +141,7 @@
     }
     if (modus === "mail" || modus === "mehrere" || modus === "aufgaben") {
       const t = iservMail() || (lesePane() ? null : leseBereich()); if (t) return { text: t, quelle: "geöffnete Mail" };
-      if (lesePane()) return { text: "", quelle: "⚠ Keine Mail geöffnet. Bitte eine Mail öffnen oder mehrere mit Strg+Klick auswählen, dann „Neu holen“." };
+      if (lesePane()) return { text: "", quelle: "⚠ Keine Mail geöffnet. Bitte eine Mail öffnen oder mehrere mit " + STRG_KLICK + " auswählen, dann „Neu holen“." };
     }
     if (modus === "uebersicht") {
       const z = [...document.querySelectorAll("li.message-list-entry")];
@@ -265,7 +268,7 @@
     </div>
     <div data-s="rueck" style="display:none">
       <label>1. Entwurf der KI hier einfügen (mit Kürzeln)</label>
-      <textarea class="rein" placeholder="Strg+V"></textarea>
+      <textarea class="rein" placeholder="${STRG_V}"></textarea>
       <div class="zeile"><button class="b einsetzen">Namen einsetzen</button></div>
       <label>2. Ergebnis mit echten Namen (bleibt auf diesem Rechner)</label>
       <textarea class="klar"></textarea>
@@ -369,15 +372,15 @@
   }
   $(".kopieren").onclick = async () => {
     const t = $(".aus").value; if (namenRest(t)) { $(".meld").innerHTML = `<div class="warn">Im Text steht noch ein Name aus deiner Kürzelliste. Bitte „Neu holen“ oder den Namen entfernen.</div>`; return; }
-    await kopieren(t); $(".meld").innerHTML = `<div class="ok">Kopiert. In der KI mit Strg+V einfügen.</div>`;
+    await kopieren(t); $(".meld").innerHTML = `<div class="ok">Kopiert. In der KI mit ${STRG_V} einfügen.</div>`;
   };
   $(".senden").onclick = async () => {
     const t = $(".aus").value; if (namenRest(t)) { $(".meld").innerHTML = `<div class="warn">Im Text steht noch ein Name aus deiner Kürzelliste. Bitte „Neu holen“ oder den Namen entfernen.</div>`; return; }
     await kopieren(t);
-    if (ziel === "kopieren") { $(".meld").innerHTML = `<div class="ok">Kopiert. Jetzt in der KI-App mit Strg+V einfügen.</div>`; return; }
+    if (ziel === "kopieren") { $(".meld").innerHTML = `<div class="ok">Kopiert. Jetzt in der KI-App mit ${STRG_V} einfügen.</div>`; return; }
     const url = t.length < 6000 ? "https://claude.ai/new?q=" + encodeURIComponent(t) : "https://claude.ai/new";
     chrome.runtime.sendMessage({ cmd: "tab", url });
-    $(".meld").innerHTML = `<div class="ok">${t.length < 6000 ? "Die KI ist mit dem Text geöffnet. Bitte dort auf Senden klicken." : "Die KI ist geöffnet. Der Text ist lang, bitte dort mit Strg+V einfügen."}</div>`;
+    $(".meld").innerHTML = `<div class="ok">${t.length < 6000 ? "Die KI ist mit dem Text geöffnet. Bitte dort auf Senden klicken." : "Die KI ist geöffnet. Der Text ist lang, bitte dort mit " + STRG_V + " einfügen."}</div>`;
   };
   $(".aufbau").onclick = async e => { e.preventDefault(); await kopieren(aufbau()); $(".meld").innerHTML = `<div class="ok">Seitenaufbau kopiert (nur Bausteine, keine Texte oder Namen). In den Chat mit KI einfügen.</div>`; };
   $(".zuEinst").onclick = e => { e.preventDefault(); chrome.runtime.sendMessage({ cmd: "einstellungen" }); };
@@ -387,7 +390,7 @@
   $(".klarKopieren").onclick = async () => { await kopieren($(".klar").value); $(".meld2").innerHTML = `<div class="ok">Kopiert.</div>`; };
   $(".insFeld").onclick = () => {
     const t = $(".klar").value; const f = letztesFeld;
-    if (!f || !f.isConnected) { kopieren(t); $(".meld2").innerHTML = `<div class="warn">Kein Antwortfeld gefunden. Der Text ist kopiert: ins Antwortfeld klicken und Strg+V drücken.</div>`; return; }
+    if (!f || !f.isConnected) { kopieren(t); $(".meld2").innerHTML = `<div class="warn">Kein Antwortfeld gefunden. Der Text ist kopiert: ins Antwortfeld klicken und ${STRG_V} drücken.</div>`; return; }
     f.focus();
     if (f.isContentEditable) { f.ownerDocument.execCommand("insertText", false, t); }
     else { const s = f.selectionStart ?? f.value.length; f.setRangeText(t, s, f.selectionEnd ?? s, "end"); f.dispatchEvent(new Event("input", { bubbles: true })); }

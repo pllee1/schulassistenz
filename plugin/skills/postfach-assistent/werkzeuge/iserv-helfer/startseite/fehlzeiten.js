@@ -403,11 +403,11 @@ async function standLesen(gid){
 
 /* ---------- Helfer: Export aus WebUntis holen ---------- */
 function wuRuf(op,extra){return new Promise((ok,nein)=>{const id=Math.random().toString(36).slice(2);
-  const t=setTimeout(()=>{window.removeEventListener("message",h);nein(new Error("Der Schulassistenz-Helfer antwortet nicht. Ist Version 0.8 geladen? Seite neu laden (F5)."))},60000);
+  const t=setTimeout(()=>{window.removeEventListener("message",h);nein(new Error("Der Schulassistenz-Helfer antwortet nicht. Ist Version 0.8 geladen? Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")."))},60000);
   function h(e){if(e.source!==window||!e.data||e.data.sa!=="wu-export-antwort"||e.data.id!==id)return;clearTimeout(t);window.removeEventListener("message",h);ok(e.data)}
   window.addEventListener("message",h);window.postMessage({sa:"wu-export",op,id,...(extra||{})},"*")})}
 function kbRuf(op,extra){return new Promise((ok,nein)=>{const id=Math.random().toString(36).slice(2);
-  const t=setTimeout(()=>{window.removeEventListener("message",h);nein(new Error("Der Schulassistenz-Helfer antwortet nicht. Ist Version 0.25 geladen? Seite neu laden (F5)."))},60000);
+  const t=setTimeout(()=>{window.removeEventListener("message",h);nein(new Error("Der Schulassistenz-Helfer antwortet nicht. Ist Version 0.25 geladen? Seite neu laden ("+(/mac/i.test(navigator.platform||"")?"⌘R":"F5")+")."))},60000);
   function h(e){if(e.source!==window||!e.data||e.data.sa!=="kb-export-antwort"||e.data.id!==id)return;clearTimeout(t);window.removeEventListener("message",h);ok(e.data)}
   window.addEventListener("message",h);window.postMessage({sa:"kb-export",op,id,...(extra||{})},"*")})}
 const helferAb=(a,b)=>{const v=helferVersion().split(".").map(Number);return v.length>1&&(v[0]>a||(v[0]===a&&v[1]>=b))};

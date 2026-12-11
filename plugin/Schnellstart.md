@@ -6,7 +6,7 @@ Kurzanleitung zum Einrichten von Plugin und Schulassistenz-Helfer. Ausführlich:
 
 ## 1. Plugin installieren
 1. **Claude-Desktop-App** öffnen → links **Plugins** → **Hinzufügen** → Marketplace `pllee1/schulassistenz` eintragen → **schulassistenz** installieren.
-2. Claude Zugriff auf einen Ordner geben, z. B. `Dokumente\Schule`.
+2. Claude Zugriff auf einen Ordner geben, z. B. `Dokumente\Schule` (Mac: `Dokumente/Schule`).
 3. Neuer Chat: **„Richte schulassistenz ein.“** Claude fragt Schule, Fächer, Jahrgänge, Bewertung und Ablage ab und legt den **Datenordner** an (Profil, Werkzeuge, Lerngruppen).
 
 ## 2. Schulassistenz-Helfer in Chrome oder Edge laden
@@ -21,6 +21,8 @@ Oben steht **„Einrichtung auf diesem PC“**. Die Punkte der Reihe nach abarbe
 2. **Lerngruppe anlegen** (z. B. `7b-deutsch`). Die Seite legt Akten mit Kürzeln an.
 3. In der **Kürzelliste** (`kuerzellisten\Kuerzelliste-<gruppe>.xlsx`) selbst die Namen neben die Kürzel schreiben. Diese Datei nie hochladen.
 4. Optional: **Stundenplan** (iCal-Link aus WebUntis o. Ä., bleibt nur im Browser) und **Schulkalender** (IServ verbinden).
+
+**Mac:** Statt Schritt 2 im Terminal die Zeile aus [updater/mac/LIESMICH.md](https://github.com/pllee1/schulassistenz/blob/main/updater/mac/LIESMICH.md) einfügen. Das Skript holt den Helfer nach `~/Schulassistenz-Helfer`, hält ihn aktuell und führt durch das Laden in Chrome. Im Auswahlfenster von Chrome hilft **⌘⇧G** (Pfad einfügen, Enter). Statt Strg gilt ⌘.
 
 **Zweiter PC:** Wenn OneDrive den Datenordner geholt hat, dort `Neuer-PC-einrichten.cmd` doppelklicken (Updates, IServ-Laufwerk, Helfer-Pfad in der Zwischenablage). Dann Helfer laden, Startseite öffnen, „Datenordner verbinden“ und „Einstellungen von deinem anderen PC übernehmen“. Nur den Stundenplan-Link trägst du dort neu ein.
 
@@ -37,4 +39,4 @@ Lerngruppe › **Fehlzeiten** liest den Abwesenheits-Export aus **WebUntis** ode
 - Alles sind Entwürfe. In Akten wird erst nach deinem Klick geschrieben, und nichts wird verschickt.
 - Keine Diagnosen, Gesundheits- oder Herkunftsangaben in die Akten.
 - **Kürzellisten** gibt die Startseite dem Helfer automatisch, Hineinziehen ist nicht mehr nötig.
-- **Updates** kommen von selbst über die Claude-App. Für die Werkzeuge im Datenordner richtet `werkzeuge\updater\einrichten.cmd` die automatische Aktualisierung ein (einmal je PC). Der Helfer lädt sich danach selbst neu.
+- **Updates** kommen von selbst über die Claude-App. Für die Werkzeuge im Datenordner richtet `werkzeuge\updater\einrichten.cmd` die automatische Aktualisierung ein (einmal je PC, Mac: Terminal-Zeile aus `updater/mac/LIESMICH.md`). Der Helfer lädt sich danach selbst neu.
