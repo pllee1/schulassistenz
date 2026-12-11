@@ -53,16 +53,16 @@
   async function listeLaden() { try { liste = (await chrome.storage.local.get({ liste: [] })).liste || []; } catch (e) { liste = []; } }
   // Alle Kürzel, die zu einem Namen „Nachname, Vorname(n)“ passen (ein Kind kann in mehreren Kürzellisten stehen, z. B. I07 und M13).
   // Vergleich über Nachname + ersten Vornamen, zusätzliche Vornamen auf der Seite oder in der Liste stören nicht.
-  const nrm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase().replace(/[^a-z, -]/g, "").replace(/\s+/g, " ").trim();
+  // Vergleich ohne Akzente: „Kücük“ = „Kucuk“ = „Kuecuek“, türkisches ı = i, NFD wie NFC
+  const nrm = t => String(t || "").normalize("NFC").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase().replace(/[^a-z, -]/g, "").replace(/\s+/g, " ").trim();
+  const formen = t => { const a = nrm(t), b = nrm(String(t || "").normalize("NFC").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")); return a === b ? [a] : [a, b]; };
+  const teilen = n => { let nach = "", vor = ""; if (n.includes(",")) [nach, vor] = n.split(/\s*,\s*/); else { const w = n.split(" "); vor = w[0]; nach = w.slice(1).join(" "); } return [nach || "", (vor || "").split(/[ -]/)[0]]; };
   function kandidaten(name) {
-    const n = nrm(name); let nach = "", vor = "";
-    if (n.includes(",")) { [nach, vor] = n.split(/\s*,\s*/); } else { const w = n.split(" "); vor = w[0]; nach = w.slice(1).join(" "); }
-    const v1 = (vor || "").split(/[ -]/)[0]; if (!nach || !v1) return [];
+    const gesucht = formen(name).map(teilen).filter(([n, v]) => n && v); if (!gesucht.length) return [];
     const aus = new Set();
     for (const r of liste) {
-      const o = nrm(r.orig); let rn = "", rv = "";
-      if (o.includes(",")) [rn, rv] = o.split(/\s*,\s*/); else continue;
-      if (rn === nach && (rv || "").split(/[ -]/)[0] === v1) aus.add(r.kurz);
+      if (!String(r.orig || "").includes(",")) continue;
+      for (const [rn, rv] of formen(r.orig).map(teilen)) if (gesucht.some(([n, v]) => n === rn && v === rv)) aus.add(r.kurz);
     }
     return [...aus];
   }
@@ -618,6 +618,29 @@
     let t = ""; try { t = window.SAPseudo.pseudonymisieren(st.join(" ").replace(/\s+/g, " ").slice(0, 20000), liste.slice()).text; } catch (e) { return []; }
     return keys.filter(k => new RegExp("(^|[^A-Za-z0-9])" + k + "(?![A-Za-z0-9])").test(t));
   }
+  // Welches Kind zeigt diese Seite? Drei Wege, der erste, der trifft, gilt:
+  // 1. LEB-Kennung aus der Adresse (in der Klassenliste ohne Namen gemerkt), 2. Name im Kopf „Nachname, Vorname“ (ohne Akzente verglichen),
+  // 3. wie bisher über die Ersetzungsregeln des Pseudonymisierers. Nur Kürzel aus „keys“ zählen.
+  function kopfNamenDerSeite() {
+    const kopie = document.body.cloneNode(true); kopie.querySelectorAll("select,textarea,script,style,input,option,button").forEach(x => x.remove());
+    const aus = [], w = document.createTreeWalker(kopie, NodeFilter.SHOW_TEXT); let n = 0;
+    while (w.nextNode() && n++ < 400) for (let t of String(w.currentNode.nodeValue || "").split(/[|\n\t]/)) {
+      t = klein(t).replace(/^(Klasse|Kurs|Name|Schüler(in)?)\s*:?\s*[\w.-]*\s+(?=\S+,)/i, "");
+      if (/^[^\d,;:()]{2,60},\s*[^\d,;:()]{2,60}$/.test(t)) aus.push(t);
+    }
+    return aus;
+  }
+  async function kindErkennen(keys) {
+    const erlaubt = new Set(keys), aus = new Set(); if (!keys.length) return [];
+    const sid = Q.get("klassen_schueler_id") || Q.get("kurse_schueler_id");
+    if (sid) try {
+      const v = (await chrome.storage.local.get("saLebIleKinder")).saLebIleKinder || {};
+      for (const [k, id] of Object.entries(v)) if (erlaubt.has(k) && id && String(id.schueler) === sid && (!Q.get("klassen_id") || !id.klassen_id || id.klassen_id === Q.get("klassen_id")) && (!Q.get("kurse_id") || !id.kurse_id || id.kurse_id === Q.get("kurse_id"))) aus.add(k);
+    } catch (e) { /* dann über den Namen */ }
+    if (!aus.size) for (const t of kopfNamenDerSeite()) for (const k of kandidaten(t)) if (erlaubt.has(k)) aus.add(k);
+    if (!aus.size) for (const k of kinderDerSeite(keys)) aus.add(k);
+    return [...aus];
+  }
   async function ileMerk() { try { const v = (await chrome.storage.local.get("saLebIle")).saLebIle; return Array.isArray(v && v.eintraege) ? v.eintraege : []; } catch (e) { return []; } }
   async function ileMerkSetzen(l) { await chrome.storage.local.set({ saLebIle: { stand: Date.now(), eintraege: l } }); }
   // „AV -“ → „Arbeitsverhalten −“ usw.; Notizen und freie Einträge nur mit ihrem Text
@@ -681,7 +704,7 @@
   }
   async function ileKindSeite() {
     await listeLaden(); const merk = (await ileMerk()).filter(x => x.status !== "erledigt");
-    const ks = kinderDerSeite([...new Set(merk.map(x => x.k))]); const meine = merk.filter(x => ks.includes(x.k));
+    const ks = await kindErkennen([...new Set(merk.map(x => x.k))]); const meine = merk.filter(x => ks.includes(x.k));
     const ziel = art => { const u = new URL("form.php", location.href); for (const k of ["sid", "bereich", "klassen_id", "klassen_schueler_id", "kurse_id"]) if (Q.get(k)) u.searchParams.set(k, Q.get(k)); u.searchParams.set("art", art); u.searchParams.set("limit", "0"); return u.href; };
     if (!Q.get("klassen_schueler_id")) return;
     const { el: box } = kasten("Schulassistenz: ILE PLUS", "#c9a6e8");
@@ -805,7 +828,8 @@
       const p = plan(), tk = Object.keys(tutor).sort();
       const zeile = x => `<label class="c"><input type="checkbox" data-id="${esc(x.id)}"${wahl.has(x.id) ? " checked" : ""}> <span><b>${esc(dDE(x.datum))}</b>${x.fach ? " · " + esc(x.fach) : ""}${x.form !== art ? ` · <i>vorgemerkt für ${esc((ILE_FORMEN[x.form] || {}).titel || x.form)}</i>` : ""}${x.status === "gefuellt" ? ' · <span class="ok">✓ schon einmal gefüllt</span>' : ""}<br>${esc(zeileVon(x).replace(/^[^:]*:\s*/, ""))}</span></label>`;
       box.innerHTML = `<p title="${esc(F.info)}">${esc(F.info)}</p>
-        ${ks.length ? `<p>Kind: <b>${esc(ks.join(", "))}</b></p>` : merk.length || tk.length ? `<p class="warn">Kind nicht erkannt. Ist die Kürzelliste in der Startseite geladen? ${tk.length ? `<select class="w" id="k"><option value="">Kürzel wählen …</option>${[...new Set([...merk.map(x => x.k), ...tk])].sort().map(k => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</p>` : ""}
+        ${ks.length ? `<p>Kind: <b>${esc(ks.join(", "))}</b>${merk.length || tk.length ? ` <button class="g" id="k-neu" title="Falsches Kind? Ein anderes Kürzel wählen">ändern</button>` : ""}</p>` : merk.length || tk.length ? `<p class="warn">Kind nicht erkannt. ${liste.length ? "Bitte das Kürzel wählen; der Helfer merkt es sich für dieses Kind." : "Die Kürzelliste ist im Helfer nicht geladen: Startseite einmal öffnen, dann dieses Fenster neu laden. Oder das Kürzel hier wählen."}</p>
+          <p><label for="k">Kürzel: </label><select class="w" id="k"><option value="">Kürzel wählen …</option>${[...new Set([...merk.filter(x => x.status !== "erledigt").map(x => x.k), ...tk])].sort().map(k => `<option>${esc(k)}</option>`).join("")}</select></p>` : ""}
         ${hier.length ? `<p><b>Für ${esc(F.titel)} vorgemerkt</b></p>${hier.map(zeile).join("")}` : ks.length ? `<p>Für ${esc(F.titel)} ist bei diesem Kind nichts vorgemerkt. In der Live-Beobachtung „→ ILE“ antippen oder auf der Startseite „ILE+“ nutzen.</p>` : !merk.length && !tk.length ? `<p>Noch nichts vorgemerkt. In der Live-Beobachtung bei einem Eintrag „→ ILE“ antippen oder „ILE+“ nutzen; danach steht es hier.</p>` : ""}
         ${andere.length ? `<details${hier.length ? "" : " open"}><summary>Andere Vormerkungen dieses Kindes (${andere.length}) auch hier verwenden</summary>${andere.map(zeile).join("")}</details>` : ""}
         ${zweiteMassnahme()}
@@ -822,7 +846,12 @@
       const $ = s => box.querySelector(s);
       box.querySelectorAll("input[data-id]").forEach(c => c.addEventListener("change", () => { c.checked ? wahl.add(c.dataset.id) : wahl.delete(c.dataset.id); zeichnen(); }));
       box.querySelectorAll('input[name="sa-mail"]').forEach(r => r.addEventListener("change", () => { mail = r.value; zeichnen(); }));
-      if ($("#k")) $("#k").addEventListener("change", e => { ks = e.target.value ? [e.target.value] : []; vorwahl(); zeichnen(); });
+      if ($("#k")) $("#k").addEventListener("change", e => { ks = e.target.value ? [e.target.value] : [];
+        // Wahl für dieses Kind merken (nur Kürzel und LEB-Kennung, kein Name), damit es beim nächsten Formular erkannt wird
+        const sid = Q.get("klassen_schueler_id") || Q.get("kurse_schueler_id");
+        if (ks.length && sid) ileKennungMerken([[ks[0], { bereich: Q.get("bereich") || "klassen", klassen_id: Q.get("klassen_id") || "", kurse_id: Q.get("kurse_id") || "", schueler: sid }]]);
+        vorwahl(); zeichnen(); });
+      if ($("#k-neu")) $("#k-neu").addEventListener("click", () => { ks = []; wahl.clear(); zeichnen(); });
       if ($("#fuellen")) $("#fuellen").addEventListener("click", async () => {
         if (mailEl() && !mail) return;
         // erst die Felder, bei denen LEB selbst nachlädt, dann warten, dann Texte (sonst könnte das Nachladen Gefülltes überschreiben)
@@ -842,7 +871,7 @@
       if ($("#erledigt")) zweimal($("#erledigt"), async () => { const ids = new Set([...wahl]); try { const l = (await ileMerk()).map(x => ids.has(x.id) ? { ...x, status: "erledigt", erledigt: Date.now() } : x); await ileMerkSetzen(l); merk = l; wahl.clear(); gefuellt = false; zeichnen("Aus der Merkliste genommen.", "ok"); } catch (e) { zeichnen("Ging nicht. Bitte nochmal versuchen.", "err"); } }, "Gespeichert? Nochmal klicken");
       if ($("#ok")) $("#ok").addEventListener("click", async () => { const r = zeilenLesen($("#text").value); if (!Object.keys(r.aus).length) { zeichnen("Keine Zeile erkannt.", "warn"); return; }
         tutor = Object.assign({}, tutor, r.aus); try { await chrome.storage.local.set({ saLebTutor: { stand: Date.now(), eintraege: tutor } }); } catch (e) { zeichnen("Speichern im Browser ging nicht, die Zeile gilt nur bis zum Schließen.", "warn"); }
-        if (!ks.length) ks = kinderDerSeite(Object.keys(tutor)); zeichnen(Object.keys(r.aus).length + " übernommen.", "ok"); });
+        if (!ks.length) ks = await kindErkennen(Object.keys(tutor)); zeichnen(Object.keys(r.aus).length + " übernommen.", "ok"); });
       if ($("#weg")) zweimal($("#weg"), async () => { tutor = {}; try { await chrome.storage.local.remove("saLebTutor"); } catch (e) {} zeichnen("Gelöscht.", "ok"); });
     }
     // Fördermaßnahme: nur die Einträge der häufigeren Basis vorwählen (Gleichstand: AV); die anderen bleiben offen für eine zweite Maßnahme
@@ -864,7 +893,7 @@
     (async () => {
       await listeLaden(); merk = await ileMerk();
       try { const v = await chrome.storage.local.get("saLebTutor"); tutor = art === "t" ? ((v.saLebTutor && v.saLebTutor.eintraege) || {}) : {}; } catch (e) {}
-      ks = kinderDerSeite([...new Set([...merk.filter(x => x.status !== "erledigt").map(x => x.k), ...Object.keys(tutor)])]);
+      ks = await kindErkennen([...new Set([...merk.filter(x => x.status !== "erledigt").map(x => x.k), ...Object.keys(tutor)])]);
       vorwahl(); zeichnen();
     })();
   }
