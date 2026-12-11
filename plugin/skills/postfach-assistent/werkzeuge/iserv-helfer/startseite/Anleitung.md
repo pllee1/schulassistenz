@@ -203,7 +203,7 @@ Claude sieht dabei nichts: Die Zuordnung Name ↔ Kürzel passiert nur im Helfer
 
 ## Skala im Live-Raster
 
-Oben im Raster wählst du unter „Mitarbeit als“ zwischen Symbolen (++ bis --), Noten 1–6 und Punkten 0–15. Die Wahl gilt je Lerngruppe und bleibt in diesem Browser gespeichert. Voreingestellt sind Punkte ab Jahrgang 11, sonst Symbole. Wer es dauerhaft festlegen will, trägt in meine-einstellungen.js z. B. `live_skala: { "13-che-ea": "np", "10d-inf": "note" }` ein. In den Akten steht dann `MM ++`, `MM Note 2` oder `MM 12 NP`.
+Oben im Raster wählst du unter „Mitarbeit als“ zwischen Symbolen (++ bis --), Noten 1–6 und Punkten 0–15. Die Wahl gilt je Lerngruppe und bleibt in diesem Browser gespeichert. Voreingestellt ist, was ein Konferenzbeschluss im Profil vorgibt, sonst Punkte ab Jahrgang 11, Noten in 9 und 10, sonst Symbole. Dieselbe Wahl stellst du in der Notenübersicht unter „Skala“ ein (Noten 1–6, Punkte 0–15 oder „Automatisch“); sie gilt für Anzeige, Schnitte und Eingabe dieser Lerngruppe. Wer es dauerhaft festlegen will, trägt in meine-einstellungen.js z. B. `live_skala: { "13-che-ea": "np", "10d-inf": "note" }` ein. In den Akten steht dann `MM ++`, `MM Note 2` oder `MM 12 NP`.
 
 ## Termine in Outlook
 

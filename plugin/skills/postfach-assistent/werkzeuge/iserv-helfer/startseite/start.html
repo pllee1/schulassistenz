@@ -224,14 +224,14 @@ footer{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 1
 .r-tab-wrap{overflow-x:auto}
 .kl-tab td{vertical-align:middle}
 .n-steuer{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.n-tab td,.n-tab th{white-space:nowrap}.n-tab td.b{font-weight:600}.n-tab td.z{font-weight:700;color:var(--accent)}.n-tab td.z small{font-weight:400;color:var(--muted)}
+.n-tab td,.n-tab th{white-space:nowrap}.n-tab td.b{font-weight:600}.n-tab td.z{font-weight:700;color:var(--accent)}.n-tab td.z small{font-weight:400;color:var(--muted);font-size:12px}
 .n-tab tfoot td{border-top:2px solid var(--line);color:var(--muted);font-size:12.5px}
 .n-liste{display:flex;flex-wrap:wrap;gap:3px;white-space:normal;max-width:340px}
 .n-e{display:inline-block;font-family:var(--f-mono);font-size:12px;padding:1px 5px;border:1px solid var(--line);border-radius:5px;background:var(--bg);margin:1px}
 .n-leer,.n-anz{color:var(--muted);font-size:12px}
 .n-wechsel{display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;font-size:12px;font-weight:600;color:var(--warn,#c77d00);border:1px solid currentColor}
 .n-beschluss{margin:6px 0 8px;line-height:1.45}
-button.n-e{cursor:pointer;color:var(--ink)}button.n-e:hover{border-color:var(--accent)}
+button.n-e{cursor:pointer;color:var(--ink);min-height:24px;min-width:24px}button.n-e:hover{border-color:var(--accent)}
 .n-e.alt{text-decoration:line-through;color:var(--muted);opacity:.75}
 .n-e.neu{background:var(--warn-soft);border-color:var(--warn)}
 .n-tab tr.n-akt td{background:var(--accent-soft)}
@@ -372,6 +372,9 @@ button.kq{cursor:pointer} button.kq[aria-pressed="false"]{color:var(--muted);tex
 .einr.fertig{border-left-color:var(--ok)}
 .einr-kopf{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .einr-kopf b{font-size:14.5px}.einr-kopf .sp{flex:1}
+.einr-klapp{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;min-height:24px;overflow-wrap:anywhere}
+.einr-klapp:hover b{text-decoration:underline}.einr-klapp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.einr-klapp .pf{color:var(--muted);font-size:13px;width:12px}
 .einr-bar{flex:0 0 120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.einr-bar i{display:block;height:100%;background:var(--ok)}
 .einr ol{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px}
 .einr li{display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;align-items:start;font-size:13.5px}

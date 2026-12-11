@@ -12,7 +12,7 @@
   const DATEI = ["werkzeuge", "startseite", "browser-einstellungen.json"];
   const PERSONEN = ["kuerzellisten", "helfer-personen.json"];
   // Nur in diesem Browser: persönlicher Stundenplan-Link, Zwischenspeicher, Zustand dieser Funktion
-  const NIE = new Set(["ical", "ical-ok", "plan-cache", "kal-cache", "kal-fehler", "einr-zu", "tab", "umzug", "umzug-stand", "geraet-id"]);
+  const NIE = new Set(["ical", "ical-ok", "plan-cache", "kal-cache", "kal-fehler", "einr-zu", "einr-klapp", "tab", "umzug", "umzug-stand", "geraet-id"]);
   const HELFER = ["ziel", "knopf", "saWuStart", "saWuSeite", "saKbSeite", "saLebZiele", "saLebOrigin", "saKalHost"];
   const geheim = s => /https?:\/\/[^"\s]*(\.ics\b|ical|[?&](otp|token|key|secret|school)=)/i.test(String(s || ""));
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + ":" + s.length; };
