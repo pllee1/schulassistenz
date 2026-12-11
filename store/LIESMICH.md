@@ -16,8 +16,8 @@ Deine eigene Einrichtung (Helfer aus dem Datenordner, Updater) bleibt, wie sie i
 
 ## Einmalig: Konto und erster Eintrag (ca. 30 Minuten, dann Prüfung durch Google)
 
-1. **Datenschutzerklärung fertig machen.** In `docs/datenschutz.html` unter „1. Wer ist verantwortlich?“ deinen Namen und eine Kontaktadresse eintragen (oder Claude sagen, welche). Ohne Kontakt lehnt Google ab.
-2. **GitHub Pages einschalten.** Im Repo auf GitHub: *Settings › Pages › Source: Deploy from a branch › Branch: main, Ordner /docs › Save*. Nach ein bis zwei Minuten ist die Seite unter https://pllee1.github.io/schulassistenz/ erreichbar. (Kann Claude auch für dich erledigen.)
+1. **Datenschutzerklärung:** Name und Anschrift stehen in `docs/datenschutz.html` (11.12. eingetragen). Ändert sich die Anschrift, dort anpassen.
+2. **GitHub Pages** ist eingeschaltet (main, Ordner /docs, seit 11.12.). Die Seite https://pllee1.github.io/schulassistenz/ erscheint, sobald dieser PR auf main ist.
 3. **Google-Konto wählen.** Am besten ein eigenes nur für den Store, die Adresse lässt sich später nicht ändern. Die **Bestätigung in zwei Schritten** muss eingeschaltet sein, sonst lässt Google nicht veröffentlichen.
 4. **Entwicklerkonto anlegen:** https://chrome.google.com/webstore/devconsole aufrufen, Bedingungen annehmen, einmalige Gebühr zahlen (bisher 5 US-Dollar, Karte nötig). Danach die E-Mail-Adresse bestätigen.
 5. **Händler-Angabe:** Das Dashboard fragt, ob du „Händler“ (Trader) bist. Für ein kostenloses Werkzeug für Kolleginnen ohne Geschäftszweck: **Kein Händler** (Non-trader).
