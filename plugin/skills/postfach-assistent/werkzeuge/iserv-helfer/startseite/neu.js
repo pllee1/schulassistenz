@@ -5,6 +5,9 @@ window.SA_WAS_IST_NEU = [
   { v: "0.59.0", punkte: [
     "Notenübersicht: Unter „Skala“ stellst du je Lerngruppe ein, ob Noten 1–6 oder Punkte 0–15 erscheinen. Die Wahl gilt auch für die Live-Beobachtung, gespeicherte Noten bleiben unverändert und werden nur umgerechnet angezeigt.",
   ] },
+  { v: "0.58.1", punkte: [
+    "Die Liste „Einrichtung auf diesem PC“ unter ⚙ lässt sich jetzt einklappen: Klick auf die Überschrift. Ist alles erledigt, bleibt sie zu und öffnet sich von selbst, sobald wieder etwas zu tun ist.",
+  ] },
   { v: "0.58.0", punkte: [
     "Neu unter ⚙: die „Geführte Einrichtung“. Sie führt in fünf Schritten mit Tipps durch alles, was ein neuer Rechner oder eine Kollegin braucht. Bei dir bleibt alles, wie es ist.",
     "Mit „Schulpaket erstellen“ gibst du die Adressen und Einstellungen eurer Schule als kleine Datei weiter, ohne Namen. Kolleginnen und Kollegen müssen dann nichts mehr eintippen.",
