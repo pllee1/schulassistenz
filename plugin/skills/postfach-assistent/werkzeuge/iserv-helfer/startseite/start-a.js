@@ -1831,6 +1831,10 @@ function skalaStandard(gid,gruppeText){const j=+(((gruppeText||"").match(/^jahrg
   const e=(E.live_skala||{})[gid];if(e&&SKALEN[e])return e;
   const b=beschlussFuer(gruppeText,gid);if(b&&SKALEN[b.skala])return b.skala;
   return j>=11?"np":j>=9?"note":"sym"}
+// Skala, die die Lerngruppe tatsächlich nutzt: eigene Wahl (Notenübersicht oder Live-Beobachtung, je Lerngruppe gemerkt) vor dem Standard
+function skalaGruppe(gid,gruppeText){const s=store.get(`skala-${gid}`,null);return s&&SKALEN[s]?s:skalaStandard(gid,gruppeText)}
+// Woher der Standard kommt (für „Automatisch“ in der Auswahl)
+function skalaHerkunft(gid,gruppeText){if(((E.live_skala||{})[gid]))return "aus meine-einstellungen.js";const b=beschlussFuer(gruppeText,gid);if(b&&SKALEN[b.skala])return "laut "+(b.gremium||"Konferenzbeschluss");return "nach Jahrgang"}
 const mmText=(st,sk)=>sk==="symw"?`≈${SYMW[Math.round(parseFloat(String(st).replace(",",".")))]||"o"} (${st})`:sk==="note"?"N"+st:sk==="np"?st+"P":st;
 const notenWertText=(st,sk)=>sk==="np"?st+" NP":"Note "+st;
 const symText=(kat,st,sk,art)=>kat==="NO"?`${art||"Note"} ${sk==="np"?st+" P":st}`:kat==="A"?(st==="spät"?`zu spät ${sk} min`:st):kat==="N"?"Notiz":kat==="MM"?mmText(st,sk):kat==="!"?"! auffällig":kat==="*"?"* Stärke":kat+st;
@@ -1850,7 +1854,7 @@ async function rasterStarten(gid,stunde,opt){
   const zaehl=a=>(a.text.match(/\|\s*Beobachtung\s*\|/g)||[]).length;
   const fokus=[...g.akten].sort((a,b)=>zaehl(a)-zaehl(b)||a.kuerzel.localeCompare(b.kuerzel,"de",{numeric:true})).slice(0,Math.min(5,Math.floor(g.akten.length/4))).map(a=>a.kuerzel);
   const zeit=stunde&&stunde.start?hhmm(stunde.start):hhmm(new Date());
-  const skala=store.get(`skala-${gid}`,null)||skalaStandard(gid,g.gruppeText);
+  const skala=skalaGruppe(gid,g.gruppeText);
   // Unterbrochene Stunde: alles wiederherstellen (Einträge, angefangene Notizen, Regler, Anwesenheit, Beginn, Freigabe-Schritt)
   const e=entwurf&&Array.isArray(entwurf.eintraege)?entwurf:null,reglerGilt=e&&(!e.skala||e.skala===skala);
   R={gid,fach,heute,schluessel,namen,fokus,zeit:(e&&e.zeit)||zeit,eintraege:e?e.eintraege:[],wahl:null,anordnen:false,
@@ -2325,7 +2329,7 @@ async function zeigeNoten(gidStart,opt){
   const slot=$("#panel-slot");const gruppen=ordner.gruppen.map(g=>g.id);if(!gruppen.length)return;
   let gid=gidStart&&gruppen.includes(gidStart)?gidStart:store.get("noten-gruppe",gruppen[0]);if(!gruppen.includes(gid))gid=gruppen[0];
   let sofortFertig=false,autoLauf=false;
-  let namen={},ed=opt&&("leb" in opt)?{typ:"leb",q:opt.leb||null}:null,meldung="",bearb=store.get("noten-bearbeiten",false),reg=[];
+  let namen={},ed=opt&&("leb" in opt)?{typ:"leb",q:opt.leb||null}:null,meldung="",skalaRueck=null,bearb=store.get("noten-bearbeiten",false),reg=[];
   const opsK=()=>"noten-aend-"+gid;const ops=()=>store.get(opsK(),[])||[];const opsSetzen=l=>store.set(opsK(),l.length?l:null);
   const zeichnen=async()=>{
     const g=ordner.gruppen.find(x=>x.id===gid);store.set("noten-gruppe",gid);
@@ -2337,7 +2341,10 @@ async function zeigeNoten(gidStart,opt){
         if(n)meldung=`${n} bessere ${n===1?"Note":"Noten"} aus LEB-online als Quartalsnote vorgemerkt. Bitte prüfen und „In Akten speichern“ klicken.`}}}catch{}
     const modus=store.get("noten-modus","einzeln"),sort=store.get("noten-sort","kuerzel"),zr=store.get("noten-zeitraum","sj"),zeigN=store.get("akten-namen",false);
     if((zeigN||bearb||sort==="nachname"||sort==="vorname")&&!Object.keys(namen).length)namen=await namenLesen(gid);
-    const np=skalaStandard(gid,g.gruppeText)==="np";
+    const skAuto=skalaStandard(gid,g.gruppeText),skWahl=store.get(`skala-${gid}`,null),np=skalaGruppe(gid,g.gruppeText)==="np";
+    // LEB-online braucht ganze Noten 1–6: die Knöpfe richten sich nach dem Standard der Lerngruppe (Beschluss/Jahrgang), nicht nach der Anzeige
+    const lebAus=skAuto==="np";
+    const skSel=skWahl==="np"?"np":skWahl&&SKALEN[skWahl]?"note":"auto";
     const sj=(g.gruppeText.match(/^schuljahr:\s*(\d{4})/m)||[])[1]||String(new Date().getMonth()>=7?new Date().getFullYear():new Date().getFullYear()-1);
     const hj2=`${+sj+1}-02-01`;const imZr=d=>zr==="sj"?true:zr==="hj1"?d<hj2:d>=hj2;
     const BS=beschlussFuer(g.gruppeText,gid);const W=gewichtung(BS);
@@ -2453,14 +2460,15 @@ async function zeigeNoten(gidStart,opt){
     slot.innerHTML=`<div class="panel" role="region" aria-label="Notenübersicht"><div class="p-kopf"><h4>Notenübersicht</h4><span class="sp"></span><button class="btn ghost small" id="n-close">Schließen</button></div>
       <div class="n-steuer">
         <label class="r-skala">Lerngruppe <select id="n-gruppe">${gruppen.map(x=>`<option${x===gid?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
+        <label class="r-skala" title="In welcher Skala Noten und Schnitte dieser Lerngruppe erscheinen und eingetippt werden. Gilt auch für die Live-Beobachtung. Gespeicherte Noten bleiben unverändert, sie werden nur umgerechnet angezeigt.">Skala <select id="n-skala"><option value="auto"${skSel==="auto"?" selected":""}>Automatisch: ${skAuto==="np"?"Punkte 0–15":"Noten 1–6"} (${esc(skalaHerkunft(gid,g.gruppeText))})</option><option value="note"${skSel==="note"?" selected":""}>Noten 1–6</option><option value="np"${skSel==="np"?" selected":""}>Punkte 0–15</option></select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
         <label class="r-skala">Mitarbeit <select id="n-modus"><option value="einzeln"${modus==="einzeln"?" selected":""}>Einzelnoten</option><option value="summe"${modus==="summe"?" selected":""}>nur zusammengerechnet</option></select></label>
         <label class="r-skala">Zeitraum <select id="n-zr"><option value="sj"${zr==="sj"?" selected":""}>Schuljahr ${sj}/${String(+sj+1).slice(2)}</option><option value="hj1"${zr==="hj1"?" selected":""}>1. Halbjahr</option><option value="hj2"${zr==="hj2"?" selected":""}>2. Halbjahr</option></select></label>
         <label class="r-skala">Sortieren <select id="n-sort">${[...SORT_OPT,["zeugnis","Zeugnisnote"]].map(([k,v])=>`<option value="${k}"${sort===k?" selected":""}>${v}</option>`).join("")}</select></label>
         <button class="btn ghost small" id="n-namen" aria-pressed="${zeigN}">${zeigN?"Namen ausblenden":"Namen einblenden"}</button>
         <button class="btn ${bearb?"primary":"ghost"} small" id="n-bearb" aria-pressed="${bearb}" title="Noten eintragen, korrigieren oder streichen">${bearb?"Bearbeiten beenden":"Noten bearbeiten"}</button>
         ${bearb?`<button class="btn ghost small" id="n-alle">Für alle eintragen</button>`:""}
-        ${np?"":`<button class="btn ${ed&&ed.typ==="zg"?"primary":"ghost"} small" id="n-zg" title="Zeugnisnote, AV und SV aus den Akten für die LEB-Noteneingabe bereitlegen">Zeugnis nach LEB</button>`}
-        ${np?"":`<button class="btn ${ed&&ed.typ==="leb"?"primary":"ghost"} small" id="n-leb" title="Noten für LEB-online bereitlegen; der Helfer trägt sie dort ein">Nach LEB-online</button>`}
+        ${lebAus?"":`<button class="btn ${ed&&ed.typ==="zg"?"primary":"ghost"} small" id="n-zg" title="Zeugnisnote, AV und SV aus den Akten für die LEB-Noteneingabe bereitlegen">Zeugnis nach LEB</button>`}
+        ${lebAus?"":`<button class="btn ${ed&&ed.typ==="leb"?"primary":"ghost"} small" id="n-leb" title="Noten für LEB-online bereitlegen; der Helfer trägt sie dort ein">Nach LEB-online</button>`}
         <button class="btn ghost small" id="n-druck">Drucken</button>
       </div>
       ${lebStandHTML}
@@ -2469,12 +2477,19 @@ async function zeigeNoten(gidStart,opt){
       <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Mitarbeit</th>${hatTests?"<th>Tests/sonst.</th>":""}<th>Ø mündl./sonst.</th>${kaSp.map(x=>`<th>Klausur ${esc(x)}</th>`).join("")}<th>Ø schriftl.</th><th>Zeugnis (Vorschlag)</th>${bearb?"<th></th>":""}</tr></thead>
       <tbody>${zeilenHTML||`<tr><td colspan="9">Keine Akten in dieser Lerngruppe.</td></tr>`}</tbody>
       <tfoot><tr><td>Ø Gruppe</td>${zeigN?"<td></td>":""}<td></td>${hatTests?"<td></td>":""}<td class="m">${ds(daten.map(d=>d.mu))}</td>${kaSp.map(key=>`<td class="m">${ds(daten.flatMap(d=>gilt(kaVon(d,key)).map(e=>e.v)))}</td>`).join("")}<td class="m">${ds(daten.map(d=>d.sc))}</td><td class="m">${ds(daten.map(d=>d.z))}</td>${bearb?"<td></td>":""}</tr></tfoot></table></div>
-      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
+      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"}${skSel==="auto"?"":" (eigene Wahl, oben bei „Skala“ änderbar)"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
     meldung="";
     const fehler=t=>{const g=$("#n-guard");g.hidden=false;g.textContent=t};
     const opDazu=o=>{const l=ops();l.push(o);opsSetzen(l);ed=null;zeichnen()};
     $("#n-close").addEventListener("click",()=>slot.innerHTML="");
     $("#n-gruppe").addEventListener("change",e=>{gid=e.target.value;namen={};ed=null;zeichnen()});
+    $("#n-skala").addEventListener("change",e=>{const v=e.target.value,vorher=store.get(`skala-${gid}`,null);
+      if(v==="auto")localStorage.removeItem("sa-skala-"+gid);else store.set(`skala-${gid}`,v);
+      meldung=`Skala für ${gid}: ${v==="np"?"Punkte 0–15":v==="note"?"Noten 1–6":"wieder automatisch"}. Gilt auch für die Live-Beobachtung; gespeicherte Noten bleiben, wie sie sind.`;
+      skalaRueck={gid,vorher};zeichnen()});
+    if(skalaRueck&&skalaRueck.gid===gid&&$("#n-guard")&&!$("#n-guard").hidden){const b=document.createElement("button");b.type="button";b.className="btn ghost small";b.textContent="Rückgängig";b.style.marginLeft="8px";
+      b.addEventListener("click",()=>{const r=skalaRueck;skalaRueck=null;if(r.vorher)store.set(`skala-${r.gid}`,r.vorher);else localStorage.removeItem("sa-skala-"+r.gid);zeichnen()});$("#n-guard").append(b)}
+    skalaRueck=null;
     $("#n-modus").addEventListener("change",e=>{store.set("noten-modus",e.target.value);zeichnen()});
     $("#n-zr").addEventListener("change",e=>{store.set("noten-zeitraum",e.target.value);zeichnen()});
     $("#n-sort").addEventListener("change",e=>{store.set("noten-sort",e.target.value);zeichnen()});
