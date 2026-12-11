@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.58.1", punkte: [
+    "Die Liste „Einrichtung auf diesem PC“ unter ⚙ lässt sich jetzt einklappen: Klick auf die Überschrift. Ist alles erledigt, bleibt sie zu und öffnet sich von selbst, sobald wieder etwas zu tun ist.",
+  ] },
   { v: "0.58.0", punkte: [
     "Neu unter ⚙: die „Geführte Einrichtung“. Sie führt in fünf Schritten mit Tipps durch alles, was ein neuer Rechner oder eine Kollegin braucht. Bei dir bleibt alles, wie es ist.",
     "Mit „Schulpaket erstellen“ gibst du die Adressen und Einstellungen eurer Schule als kleine Datei weiter, ohne Namen. Kolleginnen und Kollegen müssen dann nichts mehr eintippen.",
