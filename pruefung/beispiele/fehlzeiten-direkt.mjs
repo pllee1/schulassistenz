@@ -1,4 +1,4 @@
-// Rechnet die Fehlzeiten direkt aus einem nachgebauten WebUntis nach (nur Kunstnamen).
+// Liest die Fehlzeiten direkt aus einem nachgebauten WebUntis und prüft die Summen (nur Kunstnamen).
 // Aufruf: node pruefung/beispiele/fehlzeiten-direkt.mjs
 import { createRequire } from "node:module"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import assert from "node:assert";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -14,18 +14,20 @@ async function lauf(fall) {
   await p.evaluate(f => { window.FZD_FALL = f; }, fall); await p.evaluate(skript);
   await p.waitForFunction(() => window.saFehlzeiten && (saFehlzeiten._test.getF().neu || document.querySelector("#fz-nochmal") || /CSV-Bericht/.test((document.querySelector("#fz-guard") || {}).textContent || "")), null, { timeout: 30000 });
   await p.waitForTimeout(500);
-  const e = await p.evaluate(() => { const F = saFehlzeiten._test.getF(); return { z: F.zeilen || [], hinweise: F.hinweise || [], fehlend: F.fehlend ? F.fehlend.size : 0, filter: JSON.stringify(FZD_LOG.filter()), start: FZD_LOG.start, adr: [...new Set(FZD_LOG.adressen)], text: document.querySelector("#fz-lernen").textContent + document.querySelector("#fz-guard").textContent,
+  const e = await p.evaluate(() => { const F = saFehlzeiten._test.getF(); return { z: F.zeilen || [], summe: FZD_LOG.zeilen.filter(x => x.zaehlt).reduce((a, x) => a + x.std, 0), hinweise: F.hinweise || [], fehlend: F.fehlend ? F.fehlend.size : 0, filter: JSON.stringify(FZD_LOG.filter()), start: FZD_LOG.start, adr: [...new Set(FZD_LOG.adressen)], text: document.querySelector("#fz-lernen").textContent + document.querySelector("#fz-guard").textContent,
     v: saFehlzeiten._test.fzdVergleich({ stand: "2999-01-01", quelle: "WebUntis über den Helfer", zeilen: F.zeilen || [] }, F.zeilen || []), gid: ["10d-inf", "10-ma-e", "11a-bio", "13-ch"].map(saFehlzeiten._test.klasseAus) }; });
   await p.close(); return { ...e, err };
 }
 const n = await lauf(""), von = k => n.z.filter(x => x.k === k), std = (k, s) => von(k).filter(x => !x.verspaetung && (!s || x.status === s)).reduce((a, x) => a + x.std, 0);
 assert.deepEqual(n.err, []); assert.equal(n.fehlend, 0, "alle Namen zugeordnet");
 assert.equal(std("I01", "entschuldigt"), 6); assert.deepEqual(von("I01").filter(x => x.verspaetung).map(x => x.min), [12]);
-assert.deepEqual(von("I02").map(x => x.std), [3, 6, 2], "mehrtägig"); assert.equal(std("I02", "offen"), 11);
-assert.equal(std("I03", "entschuldigt"), 2, "Attest zählt als entschuldigt"); assert.equal(std("I04", "unentschuldigt"), 1, "halbe Stunde und mehr = Fehlstunde");
+assert.equal(von("I02").length, 11, "je Schulstunde eine Zeile"); assert.equal(std("I02", "offen"), 11);
+assert.equal(std("I03", "entschuldigt"), 2, "Attest zählt als entschuldigt"); assert.equal(std("I04", "unentschuldigt"), 1, "was laut WebUntis nicht zählt, fehlt");
+assert.equal(std("I04", "entschuldigt"), 8, "ganzer Tag ohne Unterricht"); assert.ok(n.hinweise.some(h => /1 Eintrag zählt laut WebUntis nicht/.test(h)));
+assert.equal(n.summe, n.z.filter(x => !x.verspaetung).reduce((a, x) => a + x.std, 0), "Summe wie in WebUntis");
 assert.equal(von("I05").length, 60, "mehr als 50 Einträge vollständig");
 assert.equal(n.filter, n.start, "Filter in WebUntis zurückgestellt"); assert.ok(!JSON.stringify(n.z).match(/Test|geheim/), "keine Namen, keine Texte");
-assert.ok(n.adr.every(a => /^(GET|POST) \/WebUntis\/(api\/token\/new|api\/rest\/view\/v2\/classreg-overview(\/meta)?|absencelist\.do)$/.test(a)) && !n.adr.includes("POST /WebUntis/absencelist.do"), "nur lesende Adressen");
+assert.ok(n.adr.every(a => /^(GET|POST) \/WebUntis\/(api\/token\/new|api\/rest\/view\/v2\/classreg-overview\/meta|absencetimes\.do)$/.test(a)), "nur lesende Adressen");
 assert.match(n.v, /bei allen 21 Kindern gleich viele/); assert.deepEqual(n.gid, ["10d", "", "11a", ""]);
 const a = await lauf("abgemeldet"); assert.match(a.text, /anmelden.*nicht betroffen.*WebUntis öffnen.*Erneut versuchen/s); assert.equal(a.z.length, 0);
 const k = await lauf("kurs"); assert.match(k.text, /10d nicht direkt.*CSV-Bericht/s); assert.equal(k.filter, k.start);
