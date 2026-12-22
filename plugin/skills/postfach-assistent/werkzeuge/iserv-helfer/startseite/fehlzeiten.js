@@ -303,8 +303,9 @@ async function verarbeiten(eingabe){
     else if(status==="offen"&&/^(nein|0|false|falsch)$/.test(st))status=spUnent?"entschuldigt":"unentschuldigt";
     if(status!=="entschuldigt"&&grund&&r.entschuldigt.includes(grund))status="entschuldigt";
     const zr=s.zeitraum>=0?norm(z[s.zeitraum]):"";
+    // Grund „Verspätung“ gilt nur für angebrochene Stunden: Ganz verpasste Stunden (z. B. mehrtägig krank, Grund erst bei der Rückkehr eingetragen) sind Fehlstunden.
     // WebUntis-PDF: Verspätung = 0 Schulstunden (so zählt auch WebUntis); sonst nach Minuten bzw. Grund
-    const verspaetung=zeilen.pdf?(std===0&&min>0):(std===0&&min>0&&min<45)||/versp(ä|ae)t/.test(grund)||(std===0&&/zu sp(ä|ae)t/.test(zr));
+    const verspaetung=zeilen.pdf?(std===0&&min>0):(std===0&&min>0&&min<45)||(/versp(ä|ae)t/.test(grund)&&!(std>0&&min>=45))||(std===0&&/zu sp(ä|ae)t/.test(zr));
     // gleiche Zeilen innerhalb einer Datei sind verschiedene Stunden (z. B. Doppelstunde in der WebUntis-PDF); doppelt eingelesene Dateien zählen nur einmal
     const roh=[tokenKey(name),iso,std,min,status,zr].join("|");const nr=(proDatei.get(roh)||0)+1;proDatei.set(roh,nr);const schluessel=roh+"#"+nr;if(gesehen.has(schluessel))continue;gesehen.add(schluessel);
     const treffer=namen.get(norm(name))||namen.get("§"+tokenKey(name))||namen.get("~"+ohneAkzent(tokenKey(name)))||[];

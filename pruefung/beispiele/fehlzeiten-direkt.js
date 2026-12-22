@@ -11,12 +11,14 @@ const tage=[];for(let d=new Date(`${J}-09-01T12:00:00`);d<=heute&&tage.length<70
 const ZEIT=["08:00 - 08:45","08:45 - 09:30","09:50 - 10:35","10:35 - 11:20","11:40 - 12:25","12:25 - 13:10"];
 const de=i=>i.split("-").reverse().join(".");const zeilen=[];
 // Eine Zeile je Schulstunde wie in WebUntis: Kind, Tag, Stunden (Nummern), Grund, Status
-const q=(i,tag,std,grund,st,x)=>{for(const n of std)zeilen.push({kind:kinder[i].id,name:kinder[i].text,tag,zeit:ZEIT[n],fach:"Fach"+n,std:1,min:0,grund,st,zaehlt:true,...x})};
+const q=(i,tag,std,grund,st,x)=>{for(const n of std)zeilen.push({kind:kinder[i].id,name:kinder[i].text,tag,zeit:ZEIT[n],fach:"Fach"+n,std:1,min:45,grund,st,zaehlt:true,...x})};
 const GANZ=[0,1,2,3,4,5];
 q(0,tage[0],GANZ,"krank","entsch. / 101");
 q(0,tage[1],[0],"Verspätung","nicht entsch. / 102",{std:0,min:12});
 q(1,tage[2],[3,4,5],"","offen");q(1,tage[3],GANZ,"","offen");q(1,tage[4],[0,1],"","offen");   // mehrtägig
 q(2,tage[5],[0,1],"Attest liegt vor","Attest / 103");
+q(2,tage[10],GANZ,"Verspätung","Attest / 106");q(2,tage[11],GANZ,"Verspätung","Attest / 106");q(2,tage[12],[0],"Verspätung","Attest / 106",{std:0,min:4});   // mehrtägig krank, Grund erst bei der Rückkehr eingetragen
+q(3,tage[9],[0],"Verspätung","nicht entsch. / 107",{min:17});   // zu spät, WebUntis zählt trotzdem eine Stunde
 q(3,tage[6],[0],"","nicht entsch. / 104");q(3,tage[7],[0],"","nicht entsch. / 104",{zaehlt:false});   // zweite zählt laut WebUntis nicht
 q(3,tage[8],[0],"Praktikum","entsch. / 105",{std:8,zeit:"00:00 - 23:59",fach:""});   // Tag ohne Unterricht, eine Zeile mit 8 Stunden
 for(let i=0;i<60&&i<tage.length;i++)q(4,tage[i],[0],"",i%3?"nicht entsch. / 9":i%2?"entsch. / 9":"offen");
