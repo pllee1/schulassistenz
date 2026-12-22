@@ -145,7 +145,7 @@ So kommen die Einstellungen mit: Die Startseite legt eine Kopie in `werkzeuge/st
 Oben auf der Startseite erscheint „Einrichtung auf diesem PC“, solange etwas fehlt. „Anzeigen“ klappt die Liste auf, mit Knöpfen zum Erledigen:
 
 - Pflicht: Edge oder Chrome, Werkzeug-Dateien gefunden, Datenordner verbunden, Schulprofil, Kürzellisten mit Namen.
-- Optional: Schulassistenz-Helfer (mit „Zugriff auf Datei-URLs zulassen“), Stundenplan aus WebUntis, IServ-Kalender.
+- Optional: Schulassistenz-Helfer, Stundenplan aus WebUntis, IServ-Kalender.
 
 Was in Dateien steht, kommt über deinen Cloud-Speicher (z. B. OneDrive) auf andere PCs mit. Nur im Browser gespeichert und daher auf jedem PC neu nötig: Datenordner-Freigabe, iCal-Link, IServ-Verbindung, Filter-Änderungen, Sitzpläne, Favoriten, „Vor-/Nachname tauschen“. Ist alles erledigt, verschwindet der Hinweis. Unten auf der Seite holt „Einrichtung prüfen“ ihn jederzeit zurück.
 

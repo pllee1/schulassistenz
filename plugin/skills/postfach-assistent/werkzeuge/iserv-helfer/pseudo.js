@@ -26,10 +26,37 @@
     rows.slice(kopf ? 1 : 0).forEach(r => { if (r[iO] && r[iK2]) out.push({ orig: r[iO], kurz: r[iK2] }); });
     return out;
   }
+  // Vor- oder Nachnamen, die zu mehreren Personen der Liste gehören (zweimal „Leon“, Geschwister): Name -> alle Kürzel.
+  // Dasselbe Kind in mehreren Lerngruppen (gleicher voller Name) zählt als eine Person.
+  function mehrdeutige(liste) {
+    const person = new Map(), je = new Map();
+    for (const r of liste) { const o = (r.orig || "").trim(), k = (r.kurz || "").trim(); if (o && k && /\s/.test(o) && !/,/.test(o) && !person.has(k)) person.set(k, translit(o)); }
+    for (const r of liste) { const o = (r.orig || "").trim(), k = (r.kurz || "").trim(); if (!o || !k || /[\s,]/.test(o)) continue;
+      if (!je.has(o)) je.set(o, new Map());
+      const p = person.get(k) || k; if (!je.get(o).has(p)) je.get(o).set(p, k); }
+    return new Map([...je].filter(([, p]) => p.size > 1).map(([o, p]) => [o, [...new Set(p.values())]]).filter(([, k]) => k.length > 1));
+  }
   function paare(liste) {
-    const m = new Map();
-    for (const r of liste) { const o = (r.orig || "").trim(), k = (r.kurz || "").trim(); if (o && k && !m.has(o)) { m.set(o, k); const up = o.toUpperCase(); if (!m.has(up)) m.set(up, k); } }
+    const m = new Map(), md = mehrdeutige(liste);
+    for (const r of liste) { const o = (r.orig || "").trim(); let k = (r.kurz || "").trim(); if (o && k && !m.has(o)) {
+      if (md.has(o)) k = "[" + md.get(o).join(" oder ") + "]";   // wie im Pseudonymisierer: nicht raten
+      m.set(o, k); const up = o.toUpperCase(); if (!m.has(up)) m.set(up, k); } }
     return m;
+  }
+  // Alle Kürzel einer Person mit vollem Namen, auch wenn sie in mehreren Lerngruppen steht oder nur eine Seite den zweiten Vornamen nennt.
+  // Passen verschiedene Personen, kommt nichts zurück (mehrdeutig).
+  function kuerzelVon(vor, nach, liste) {
+    const norm = t => translit(String(t || "")).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+    const v = norm(vor), n = norm(nach); if (!v || !n) return [];
+    const genau = new Set(), nah = new Map();
+    for (const r of liste) {
+      const o = norm(r.orig), k = (r.kurz || "").trim(); if (!k || /,/.test(o) || !o.endsWith(" " + n)) continue;
+      const rv = o.slice(0, -n.length - 1);
+      if (rv === v) genau.add(k);
+      else if (rv.split(" ")[0] === v.split(" ")[0] && (rv.startsWith(v + " ") || v.startsWith(rv + " "))) { if (!nah.has(rv)) nah.set(rv, new Set()); nah.get(rv).add(k); }
+    }
+    if (nah.size > 1) return [...genau];
+    return [...new Set([...genau, ...(genau.size ? [] : [...nah.values()].flatMap(s => [...s]))])];
   }
   function rueckPaare(liste) {
     const m = new Map();
@@ -49,10 +76,10 @@
 
   // Mailadressen: vorname.nachname@schule.de -> [Mail K07], sonst [E-Mail]
   function mailsErsetzen(text, liste) {
-    const tok = new Map(), voll = new Map();
+    const tok = new Map(), voll = new Map(), md = mehrdeutige(liste);
     for (const r of liste) { const o = (r.orig || "").trim(), k = (r.kurz || "").trim(); if (!o || !k) continue;
       if (/\s/.test(o) && !/,/.test(o)) { const t = translit(o).split(/\s+/).join("."); if (!voll.has(t)) voll.set(t, k); }
-      else if (!/,/.test(o) && o.length > 2) { const t = translit(o); if (!tok.has(t)) tok.set(t, k); } }
+      else if (!/,/.test(o) && o.length > 2 && !md.has(o)) { const t = translit(o); if (!tok.has(t)) tok.set(t, k); } }
     let n = 0;
     const out = text.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/gu, adr => {
       n++;
@@ -154,5 +181,5 @@
   }
   function zurueck(text, liste, auto = new Map()) { return replaceText(text, matcher(rueckPaare(liste.concat(autoListe(auto))))); }
 
-  g.SAPseudo = { tabelleEinlesen, addPerson, pseudonymisieren, verdachtAnwenden, zurueck, kopfNamen, autoNeu, namensForm };
+  g.SAPseudo = { tabelleEinlesen, addPerson, pseudonymisieren, verdachtAnwenden, zurueck, kopfNamen, autoNeu, namensForm, kuerzelVon };
 })(typeof window !== "undefined" ? window : self);

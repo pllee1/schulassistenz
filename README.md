@@ -21,7 +21,7 @@ Ausführliche Einrichtung: [plugin/README.md](plugin/README.md)
 
 ## Gestaltung der Werkzeuge
 
-Alle lokalen Werkzeuge (Startseite und ihre Module, Pseudonymisierer, Helfer-Fenster, neue Tools) haben ein **dunkles Design**, unabhängig von der Einstellung des Systems. Farben wie auf der Startseite: Hintergrund `#11161e`, Flächen `#19212c`, Text `#e6ebf2`, gedämpft `#9aa5b5`, Linien `#2a3544`, Akzent `#7fb0f0`, ok `#6fcf97`, Warnung `#f2b45a`, Fehler `#ff8a80`, dazu `color-scheme: dark`. Neue Module der Startseite nutzen die CSS-Variablen der Startseite (`--bg`, `--surface`, `--ink`, `--muted`, `--line`, `--accent`, `--ok`, `--warn`, `--err` …) statt eigener Farben. Ausdrucke (PDF, Briefe, Arbeitsblätter) bleiben hell.
+Alle lokalen Werkzeuge (Startseite und ihre Module, Pseudonymisierer, Helfer-Fenster, neue Tools) haben ein **dunkles Design**, unabhängig von der Einstellung des Systems. Design „Graphit & Heft“, Farben wie auf der Startseite: Hintergrund `#191816`, Flächen `#22201d` und `#2a2724`, Text `#efe8da`, gedämpft `#aaa196`, Linien `#38342f`, Akzent `#8fb3e8`, Heftrand `#e9786a`, ok `#8fcf9f`, Warnung `#e9b65f`, Fehler `#f28b7d`, dazu `color-scheme: dark`. Neue Module der Startseite nutzen die CSS-Variablen der Startseite (`--bg`, `--surface`, `--ink`, `--muted`, `--line`, `--accent`, `--ok`, `--warn`, `--err` …) statt eigener Farben. Ausdrucke (PDF, Briefe, Arbeitsblätter) bleiben hell.
 
 ## Bedienkomfort
 
@@ -31,6 +31,6 @@ Jede Änderung an einer Oberfläche folgt der Bedienkomfort-Checkliste in [`CLAU
 
 1. Änderungen in `plugin/` vornehmen.
 2. Version in `plugin/.claude-plugin/plugin.json` und `.claude-plugin/marketplace.json` erhöhen (beim Schulassistenz-Helfer zusätzlich in dessen `manifest.json`).
-3. Auf `main` hochladen. Claude-App und Updater (Windows und Mac) holen die neue Fassung von selbst.
+3. Auf `main` bringen: größere Änderungen als Pull Request mit Pauls Freigabe, kleine Text- und Fehlerkorrekturen direkt. Claude-App und Updater (Windows und Mac) holen die neue Fassung von selbst.
 4. Neue Hinweise mit Tasten oder Pfaden für beide Systeme schreiben: auf der Startseite `window.SA_MAC` (aus `laden.js`) nutzen, also ⌘ statt Strg, Finder statt Explorer, „/“ statt „\\“. Für Windows ändert sich dabei nichts.
 5. Für den Chrome Web Store baut GitHub bei jeder neuen Helfer-Fassung das ZIP (Actions › „Helfer-Paket für den Chrome Web Store“); hochladen im Dashboard. Ablauf und Texte in [`store/LIESMICH.md`](store/LIESMICH.md). Neue Hinweise, die nur die Ordner-Fassung betreffen (Updater, Helfer-Ordner), mit `window.SA_STORE` ausblenden.

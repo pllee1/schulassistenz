@@ -149,7 +149,7 @@
     if (!st.stunden.length) { st.lage = "fehler"; st.meldung = "Für heute steht in WebUntis keine Stunde von dir, in die Lehrstoff eingetragen werden kann."; stoffZeichnen(); return; }
     // Vorauswahl: die Stunde, in der die Live-Beobachtung begonnen wurde, sonst die laufende oder zuletzt begonnene
     const g = stGruppe(), jetzt = (g && g.zeit) || hhmm(new Date());
-    let w = st.stunden.findIndex(x => x.von <= jetzt && jetzt <= x.bis);
+    let w = st.stunden.findIndex(x => x.von <= jetzt && jetzt < x.bis);
     if (w < 0) { w = 0; st.stunden.forEach((x, i) => { if (x.von <= jetzt) w = i; }); }
     st.wahl = w; if (!st.text) st.text = stAlt(stStd())[0] || "";
     st.lage = "bearbeiten"; stoffZeichnen();
@@ -214,7 +214,7 @@
     ab.stunden = r.stunden || [];
     if (!ab.stunden.length) { ab.lage = "fehler"; ab.meldung = "Für heute steht in WebUntis keine Stunde von dir."; abwZeichnen(); return; }
     const g = stGruppe(), jetzt = (g && g.zeit) || hhmm(new Date());
-    let w = ab.stunden.findIndex(x => x.von <= jetzt && jetzt <= x.bis);
+    let w = ab.stunden.findIndex(x => x.von <= jetzt && jetzt < x.bis);
     if (w < 0) { w = 0; ab.stunden.forEach((x, i) => { if (x.von <= jetzt) w = i; }); }
     ab.wahl = w; ab.lage = "bearbeiten"; abwZeichnen();
   }

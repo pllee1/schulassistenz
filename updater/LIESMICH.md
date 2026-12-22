@@ -25,7 +25,7 @@ werkzeuge/abschluss-check/Abschluss-Check.html
 
 **Protokoll:** `%LOCALAPPDATA%\schulassistenz-update\update.log`
 
-**Schulassistenz-Helfer:** prüft alle 30 Minuten und beim Browserstart, ob neue Dateien da sind, und lädt sich dann selbst neu. Offene IServ-Tabs danach einmal mit F5 neu laden.
+**Schulassistenz-Helfer:** prüft alle 30 Minuten und beim Browserstart, ob neue Dateien da sind. Ist gerade eine Seite des Helfers offen, zeigt die Startseite „Neue Fassung ist da · Jetzt neu starten“; sonst lädt er sich selbst neu. Offene IServ-Tabs danach einmal mit F5 neu laden.
 
 **Andere Quelle:** Wer eine eigene Kopie des Repositorys nutzt, schreibt `besitzer/repo` in `quelle.txt` in diesem Ordner.
 

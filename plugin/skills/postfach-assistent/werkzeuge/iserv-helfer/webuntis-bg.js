@@ -258,7 +258,7 @@ async function wudAbwSchreiben(o, ids, kinder, spaet) {
   if (spaet) {
     // Verspätung: WebUntis rechnet vom Stundenbeginn bis zur Uhrzeit des Eintrags. Deshalb nur in der gerade laufenden Stunde (bei Doppelstunden die laufende Einzelstunde reicht WebUntis selbst).
     const d = new Date(), jetzt = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    const s = stunden.find(x => x.von <= jetzt && jetzt <= x.bis);
+    const s = stunden.find(x => x.von <= jetzt && jetzt < x.bis);
     if (!s) throw new WudFehler("eingabe", "Gerade läuft laut WebUntis keine Stunde von dir. Die Verspätung bitte selbst eintragen.");
     ids = s.ids; ttid = s.ids[0]; kinder = kinder.slice(0, 1);
   } else {
