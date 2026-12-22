@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.61.1", punkte: [
+    "Kürzel für Kolleginnen, Kollegen und andere Personen (P1, P2 …) werden nicht mehr doppelt vergeben, wenn Startseite und IServ gleichzeitig offen sind.",
+    "Haben zwei Kinder denselben Vor- oder Nachnamen, rät der Helfer nicht mehr. Im Text steht dann zum Beispiel „[K01 oder K02]“, wie im Pseudonymisierer.",
+    "Krankmeldungen aus IServ erscheinen auch bei Kindern mit zweitem Vornamen und nennen alle Kürzel, wenn ein Kind in mehreren Lerngruppen ist. Genau zum Stundenwechsel wählt der Helfer jetzt die neue Stunde.",
+  ] },
   { v: "0.61.0", punkte: [
     "Der Helfer ist bereit für den Chrome Web Store: Kolleginnen und Kollegen holen ihn dann über einen Link, starten direkt in der geführten Einrichtung und bekommen Updates von Chrome.",
     "Bei dir ändert sich nichts, dein Helfer aktualisiert sich weiter wie bisher.",

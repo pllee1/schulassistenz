@@ -62,6 +62,18 @@ function isdPerson(name, N, neuErlaubt) {
   return SAPseudo.autoNeu(N.auto, form, new Set(N.liste.map(x => (x.kurz || "").trim())));
 }
 
+// Frisch lesen, bevor P-Kürzel vergeben werden: Während IServ antwortet, kann das Helfer-Fenster in einem Tab schon welche vergeben haben.
+async function isdAutoFrisch(N) {
+  const v = await chrome.storage.local.get({ personenAuto: {} });
+  N.auto = new Map(Object.entries(v.personenAuto || {})); N.autoVorher = JSON.stringify(v.personenAuto || {});
+}
+// Neu vergebene P-Kürzel sofort merken, damit dieselbe Person überall dasselbe Kürzel behält
+async function isdAutoMerken(N) {
+  const jetzt = Object.fromEntries(N.auto);
+  if (JSON.stringify(jetzt) === N.autoVorher) return;
+  await chrome.storage.local.set({ personenAuto: jetzt }); N.autoVorher = JSON.stringify(jetzt);
+}
+
 const isdIso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 async function isdLesen(o, teile, namen) {
   const N = await isdNamen();
@@ -80,11 +92,13 @@ async function isdLesen(o, teile, namen) {
     let liste = [];
     if (inbox.unreadCount > 0) {
       const l = await isdHolen(o, basis + "/message?flag%5Bseen%5D=false&limit=25&offset=0&order=desc&sort=date&mailbox%5B%5D=" + encodeURIComponent(inbox.mailboxId));
+      await isdAutoFrisch(N);
       liste = ((l && l.items) || []).filter(x => x.read === false).map(x => {
         const a = (x.from || [])[0] || {};
         return { id: String((x.id && x.id.uid) != null ? x.id.uid : "") + "@" + String(x.date || "").slice(0, 19), mb: String((x.id && x.id.mailboxId) || ""), uid: x.id && x.id.uid, zeit: String(x.date || ""), von: isdPerson(a.personal || a.mailbox || "", N, true) || "?", betreff: isdErsetzen(x.subject, N).slice(0, 140), anhang: (x.attachmentCount || 0) > 0,
           klar: namen ? { von: String(a.personal || a.mailbox || "").slice(0, 80), betreff: String(x.subject || "").slice(0, 140) } : undefined };
       });
+      await isdAutoMerken(N);
     }
     return { ungelesen: typeof inbox.unreadCount === "number" ? inbox.unreadCount : liste.length, liste, elternbriefe: briefe };
   });
@@ -95,8 +109,11 @@ async function isdLesen(o, teile, namen) {
     const kuerzel = new Set(N.liste.map(r => (r.kurz || "").trim()).filter(k => k && k !== "L-ICH"));
     for (const x of alle) {
       const u = x.sickUser || {};
-      const k = isdPerson(((u.forename || "") + " " + (u.surname || "")).trim() || u.displayname, N, false);
-      if (!k || !kuerzel.has(k)) continue;   // nur Kinder aus den eigenen Kürzellisten
+      // alle Kürzel des Kindes (es kann in mehreren Lerngruppen sein), nur aus den eigenen Kürzellisten
+      let ks = SAPseudo.kuerzelVon(u.forename, u.surname, N.liste).filter(x => kuerzel.has(x));
+      if (!ks.length) { const e = isdPerson(((u.forename || "") + " " + (u.surname || "")).trim() || u.displayname, N, false); if (e && kuerzel.has(e)) ks = [e]; }
+      if (!ks.length) continue;
+      const k = ks.join(" · ");
       const key = k + "|" + x.sickFromDateAsString + "|" + x.sickTillDateAsString; if (da.has(key)) continue; da.add(key);
       meine.push({ kuerzel: k, klasse: String((u.mainCourse && u.mainCourse.name) || "").slice(0, 30), von: String(x.sickFromDateAsString || ""), bis: String(x.sickTillDateAsString || ""),
         stVon: typeof x.sickFromLessonNumber === "number" ? x.sickFromLessonNumber : null, stBis: typeof x.sickTillLessonNumber === "number" ? x.sickTillLessonNumber : null,
@@ -109,9 +126,6 @@ async function isdLesen(o, teile, namen) {
     const j = await isdHolen(o, "/iserv/dieschulapp/api/1.0/user-requests-to-school/student-absences/meta/?filterBy=accepted:is(null)");
     return { offen: typeof (j && j.numberOfResults) === "number" ? j.numberOfResults : null };
   });
-  // neu vergebene P-Kürzel merken, damit dieselbe Person überall dasselbe Kürzel behält
-  const autoJetzt = Object.fromEntries(N.auto);
-  if (JSON.stringify(autoJetzt) !== N.autoVorher) try { await chrome.storage.local.set({ personenAuto: autoJetzt }); } catch (e) {}
   return { ok: true, stand: Date.now(), daten: aus, fehler };
 }
 

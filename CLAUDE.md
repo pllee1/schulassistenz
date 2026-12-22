@@ -16,7 +16,7 @@ Weitere feste Regeln stehen im README („Gestaltung der Werkzeuge“, „Neue F
 6. **Fehler in Alltagssprache.** Was ist passiert, sind Daten betroffen, was ist zu tun, mit Knopf („Erneut versuchen“, „Aus der Sicherung weiterarbeiten“). Keine technischen Meldungen, kein `alert()`/`confirm()`/`prompt()`; auf der Startseite `toast(text, fehler)` oder ein Hinweis in der Ansicht.
 7. **Leere Ansichten erklären sich.** Ein Satz, warum nichts da ist, und ein Knopf zum nächsten Schritt.
 8. **Namen nur, wo sie hingehören.** Namen standardmäßig aus und sichtbar markiert, wenn an. Kopiertes, Heruntergeladenes und alles für Claude trägt nur Kürzel, auch im Dateinamen. Vollbild/Beamer zeigt nur das gewählte Kind.
-9. **Schreiben in fremde Systeme nur mit Vorschau.** Vor jedem Eintrag in WebUntis, LEB-online oder IServ zeigt der Helfer, was wohin geht; danach, was geklappt hat. Ausgefüllte Felder sind erkennbar. Noten speichert Paul selbst.
+9. **Schreiben in fremde Systeme nur mit Vorschau.** Vor jedem Eintrag in WebUntis, LEB-online oder IServ zeigt der Helfer, was wohin geht; danach, was geklappt hat. Ausgefüllte Felder sind erkennbar. Noten speichert Paul selbst. Bewusste Ausnahmen ohne Vorschau: eine Leistungsüberprüfung in LEB-online anlegen (Paul 20.11.2026), „Verspätung sofort“ in WebUntis (Paul 25.11.2026, eigener Schalter) und der Gelesen-Haken an einer IServ-Mail (rücknehmbar).
 10. **Design und Lesbarkeit.** Dunkles Design (Farben im README), Ausdrucke hell. Textkontrast mindestens 4,5:1 (große Schrift 3:1). Farbe nie allein: Rot/Gelb/Grün zusätzlich mit Zeichen oder Wort.
 
 ### B · Wichtig für alle neuen Ansichten
