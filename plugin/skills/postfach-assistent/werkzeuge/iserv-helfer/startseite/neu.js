@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.62.0", punkte: [
+    "Die Fehlzeiten-Ampel liest die Abwesenheiten deiner Klasse jetzt direkt aus WebUntis, ohne CSV-Datei. Ein Klick auf „Aus WebUntis holen“ genügt, wenn du angemeldet bist.",
+    "Für Kurse und als Ersatz bleibt der bisherige Weg: „Über CSV-Bericht“. Der Status „Attest“ zählt jetzt überall als entschuldigt.",
+  ] },
   { v: "0.61.1", punkte: [
     "Kürzel für Kolleginnen, Kollegen und andere Personen (P1, P2 …) werden nicht mehr doppelt vergeben, wenn Startseite und IServ gleichzeitig offen sind.",
     "Haben zwei Kinder denselben Vor- oder Nachnamen, rät der Helfer nicht mehr. Im Text steht dann zum Beispiel „[K01 oder K02]“, wie im Pseudonymisierer.",

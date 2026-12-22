@@ -7,8 +7,10 @@
    - Ab 0.39, eigener Schalter (anfangs aus): Abwesende der Stunde im Klassenbuch eintragen (wudAbwSchreiben), ebenfalls nur nach Vorschau und Klick.
      Dazu auf Wunsch (dritter Schalter, anfangs aus) die Verspätung eines Kindes sofort beim Markieren in der laufenden Stunde.
      Sonst wird in WebUntis nichts geändert.
+   - Ab 0.62: Fehlzeiten-Liste der eigenen Klasse für die Fehlzeiten-Ampel (wudFehlzeiten), nur auf Klick, nur lesend (GET). Diese Seite
+     enthält Namen. Sie geht wie bisher die CSV-Datei nur an die Startseite, die sie dort sofort durch Kürzel ersetzt.
    - Nur von Seiten des Helfers aus aufrufbar, nur für Adressen der Form https://<schule>.webuntis.com.
-   - Namen von Schüler:innen und Lehrkräften werden hier verworfen und nie weitergegeben. Freitexte (z. B. Vertretungstext) bleiben
+   - Namen von Schüler:innen und Lehrkräften werden hier verworfen und nie weitergegeben (Ausnahme: Fehlzeiten-Liste, siehe oben). Freitexte (z. B. Vertretungstext) bleiben
      auf der Startseite in diesem Browser und gehen nicht an Claude. */
 const WUD_HOST = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.webuntis\.com$/i;
 const WUD_WEGE = [
@@ -16,7 +18,8 @@ const WUD_WEGE = [
   /^rest\/view\/v1\/exams\?[\w=&%.:-]*$/,
   /^rest\/view\/v1\/classreg\/homework\/(list|meta)$/,
   /^rest\/view\/v1\/classreg\/open-periods(\/meta)?$/,
-  /^rest\/view\/v1\/classreg\/lesson-topics\/period\/\d+$/
+  /^rest\/view\/v1\/classreg\/lesson-topics\/period\/\d+$/,
+  /^rest\/view\/v2\/classreg-overview(\/meta)?$/
 ];
 class WudFehler extends Error { constructor(art, text) { super(text); this.art = art; } }
 
@@ -145,6 +148,58 @@ async function wudLesen(o, teile) {
     return wudOffen(await wudJson(o, t, "rest/view/v1/classreg/open-periods", { teacherId: pid, filter: m.defaultFilter || (m.allowedFilters || [])[0] || "TOPIC_OR_ABSENCE_OPEN", dateRange: { start: wudIso(wudPlus(heute, -42)), end: wudIso(heute) } }));
   });
   return { ok: true, stand: Date.now(), daten: aus, fehler };
+}
+/* ---- Fehlzeiten der eigenen Klasse (ab 0.62), nur lesend ----
+   „vorgaben“: Klassen und Schuljahr aus der Klassenbuch-Übersicht. „stunden“: Unterrichtsstunden der Klasse (nur Datum und Uhrzeit),
+   daraus rechnet die Startseite Fehlstunden. „liste“: Seite Klassenbuch › Abwesenheiten (absencelist.do) mit Filter je Kind.
+   WebUntis merkt sich den Filter dieser Seite; die Startseite stellt ihn am Ende zurück. */
+const wudZahlTag = n => { const s = String(n || ""); return /^\d{8}$/.test(s) ? s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6) : ""; };
+const wudUhrMin = n => Math.floor(n / 100) * 60 + n % 100;
+function wudFzStunden(j) {
+  const out = {};
+  for (const p of (j && j.periods) || []) {
+    const tag = wudZahlTag(p.date), a = wudUhrMin(+p.startTime), b = wudUhrMin(+p.endTime);
+    if (!tag || !p.subject || !(b - a >= 30)) continue;               // Einträge ohne Fach sind Ausflüge, Projekttage usw.
+    const l = (out[tag] = out[tag] || []); if (!l.some(x => x[0] === a && x[1] === b)) l.push([a, b]);
+  }
+  for (const l of Object.values(out)) l.sort((x, y) => x[0] - y[0]);
+  return out;
+}
+const WUD_FZ_FILTER = { klasseOrStudentgroupId: /^[A-Z]{0,4}-?\d+$/, studentId: /^-?\d+$/, excuseStatusId: /^-?\d+$/, absenceReasonId: /^-?\d+$/, guardianNotified: /^-?\d+$/ };
+function wudFzAdresse(f) {
+  const q = new URLSearchParams();
+  for (const [k, re] of Object.entries(WUD_FZ_FILTER)) { const v = f && f[k]; if (v == null || v === "") continue; if (!re.test(String(v))) throw new WudFehler("intern", "Filter nicht erlaubt: " + k); q.set(k, String(v)); }
+  const z = f && f.zeitraum;
+  if (z) {
+    if (!/^[A-Z_]{3,40}$/.test(z.type) || !/^\d{1,8}$/.test(String(z.startDate)) || !/^\d{8}$/.test(String(z.endDate))) throw new WudFehler("intern", "Zeitraum nicht erlaubt.");
+    q.set("selectedDateRange", JSON.stringify({ name: "", id: -1, type: z.type, restrictToSchoolyear: true, endDate: +z.endDate, startDate: +z.startDate }));
+  }
+  return "/WebUntis/absencelist.do" + (q.size ? "?" + q : "");
+}
+async function wudFehlzeiten(o, m) {
+  if (m.op === "vorgaben") {
+    const { t } = await wudToken(o); const j = await wudJson(o, t, "rest/view/v2/classreg-overview/meta");
+    return { ok: true, klassen: ((j && j.classes) || []).map(wudKurz).filter(Boolean), von: String((j && j.schoolYearStartDate) || ""), bis: String((j && j.schoolYearEndDate) || "") };
+  }
+  if (m.op === "stunden") {
+    const tag = /^\d{4}-\d{2}-\d{2}$/; if (!tag.test(m.von) || !tag.test(m.bis)) throw new WudFehler("intern", "Zeitraum fehlt.");
+    const { t } = await wudToken(o); const j = await wudJson(o, t, "rest/view/v2/classreg-overview/meta");
+    const kl = ((j && j.classes) || []).find(k => wudKurz(k).toLowerCase() === String(m.klasse || "").toLowerCase());
+    if (!kl) throw new WudFehler("klasse", "WebUntis zeigt dir den Stundenplan der Klasse " + String(m.klasse || "") + " nicht.");
+    return { ok: true, stunden: wudFzStunden(await wudJson(o, t, "rest/view/v2/classreg-overview", { classId: kl.id, dateRange: { start: m.von, end: m.bis } })) };
+  }
+  if (m.op === "liste") {
+    const adr = o + wudFzAdresse(m.filter); let r;
+    for (let i = 0; ; i++) {
+      try { r = await fetch(adr, { credentials: "include", cache: "no-store" }); break; }
+      catch (e) { if (i >= 2) throw new WudFehler("netz", "WebUntis ist gerade nicht erreichbar."); await new Promise(w => setTimeout(w, 600 * (i + 1))); }
+    }
+    if (r.status === 401) throw new WudFehler("abgemeldet", "Bitte in diesem Browser bei WebUntis anmelden.");
+    if (r.status === 403) throw new WudFehler("recht", "WebUntis gibt die Liste der Abwesenheiten für dein Konto nicht frei.");
+    if (!r.ok) throw new WudFehler("antwort", "WebUntis antwortet mit " + r.status + ".");
+    return { ok: true, html: await r.text() };
+  }
+  throw new WudFehler("intern", "Unbekannter Befehl.");
 }
 /* ---- Lehrstoff (ab 0.38): eigene Stunden von heute lesen und, nach Vorschau und Klick der Lehrkraft, den Lehrstoff eintragen ---- */
 const WUD_STOFF_MAX = 1000;
@@ -297,6 +352,13 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
     const o = String(m.host || "").replace(/\/+$/, "");
     if (!WUD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die WebUntis-Adresse fehlt oder passt nicht (https://<schule>.webuntis.com)." }); return; }
     (m.op === "schreiben" ? wudStoffSchreiben(o, m.ids, m.text) : wudStoffLesen(o)).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) }));
+    return true;
+  }
+  if (m && m.cmd === "wu-fehlzeiten") {
+    if (!sender || !String(sender.url || "").startsWith(chrome.runtime.getURL(""))) { antwort({ ok: false, art: "intern", fehler: "Nur von der Startseite aus." }); return; }
+    const o = String(m.host || "").replace(/\/+$/, "");
+    if (!WUD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die WebUntis-Adresse fehlt oder passt nicht (https://<schule>.webuntis.com)." }); return; }
+    wudFehlzeiten(o, m).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) }));
     return true;
   }
   if (!m || m.cmd !== "wu-direkt") return;
