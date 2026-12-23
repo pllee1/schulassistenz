@@ -19,7 +19,7 @@ const wahl = (name, liste, wert) => `<select name="${name}"><option value="0" se
 const NOTEN = [1, 2, 3, 4, 5, 6].map(n => [String(n + 10), `${n} (Note)`]), STUFEN = ["a", "b", "c", "d", "e"].map((s, i) => [String(i + 1), `${s} - Text`]);
 const FAECHER = { 41: ["Mathematik", ["13", "12", "14"]], 42: ["Deutsch", ["13", "", "14"]], 43: ["Musik", ["", "", ""]] };   // fertig, angefangen (2 von 3), offen; LEB zeigt überall die Glühbirne
 const abrufe = []; let pdfGeholt = 0;
-const PDFSEITE = `${kopf}<script>/* window.open('print_pdf.php?klassen_id=304&leistungsarten_id=a:2:{i:0;s:1:"1";i:1;s:1:"2";}&schueler_id=alle','druck'); */</script></body></html>`;
+const PDFSEITE = `${kopf}<script>/* window.open('print_pdf.php?klassen_id=77&leistungsarten_id=a:2:{i:0;s:1:"1";i:1;s:1:"2";}&schueler_id=alle','druck'); */</script></body></html>`;
 await ctx.route("https://agg.leb-test.de/**", r => {
   const u = new URL(r.request().url()), html = b => r.fulfill({ contentType: "text/html; charset=utf-8", body: b }), p = u.pathname; abrufe.push(r.request().method() + " " + p);
   if (/zeugnisse\/klassen\/bewerten\/index/.test(p)) return html(`${kopf}<h3>Zeugnisse 10x</h3><table>${Object.entries(FAECHER).map(([id, f]) => `<tr id="t${id}"><td>${f[0]}</td><td><img src="idea.png"></td></tr>`).join("")}</table></body></html>`);
@@ -47,7 +47,7 @@ const stand = await warte(async () => { const s = await lager("saLebStand"); ret
 gleich("Eingetragene Noten der Klassenarbeit", stand && [stand.liste[0].bez, stand.liste[0].noten, stand.liste[0].von], ["Klassenarbeit 1", 2, 3]);
 
 // 2 Zeugnis-Fächerliste: Glühbirne überall, gezählt wird in der Noteneingabe
-await pg.goto(`${LEB}zeugnisse/klassen/bewerten/index.php?${SID}&halbjahr=1&klassen_id=304`);
+await pg.goto(`${LEB}zeugnisse/klassen/bewerten/index.php?${SID}&halbjahr=1&klassen_id=77`);
 const faecher = await warte(async () => { const s = await lager("saLebStatus"); return s && s.faecher && s.faecher.every(f => f.von) && s.faecher; });
 gleich("Bearbeitungsstand je Fach", (faecher || []).map(f => [f.fach, f.status, f.noten, f.von]), [["Mathematik", "fertig", 3, 3], ["Deutsch", "angefangen", 2, 3], ["Musik", "angefangen", 0, 3]]);
 const vorher = abrufe.filter(a => /klassen\/bewerten\/bewertungsform/.test(a)).length;
@@ -55,7 +55,7 @@ await pg.reload(); await pg.waitForTimeout(2500);
 gleich("Fertige Fächer werden nicht noch einmal abgerufen", abrufe.filter(a => /klassen\/bewerten\/bewertungsform/.test(a)).length - vorher, 2);
 
 // 3 Sammler der Konferenz-Mappe: AV/SV, Zeugnisnoten und beide Berichte
-await pg.goto(`${LEB}klassenbewertungen/schueler/index.php?${SID}&halbjahr=1&klassen_id=304`); await pg.waitForTimeout(800);
+await pg.goto(`${LEB}klassenbewertungen/schueler/index.php?${SID}&halbjahr=1&klassen_id=77`); await pg.waitForTimeout(800);
 await pg.evaluate(() => { const tief = r => { for (const e of r.querySelectorAll("*")) { if (e.id === "los") return e; if (e.shadowRoot) { const x = tief(e.shadowRoot); if (x) return x; } } }; const k = tief(document); k.getRootNode().querySelector("#hj").value = "1"; k.click(); });
 const konf = await warte(async () => { const s = await lager("saLebKonf"); return s && s["801"] && s; }, 30000); await pg.waitForTimeout(400);
 gleich("Klassenbewertung AV/SV", konf && [konf["801"].av, konf["801"].sv], ["d", "b"]);
