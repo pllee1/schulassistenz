@@ -83,6 +83,13 @@ function wudPlan(j) {
   }
   return out;
 }
+// Grundplan: jede Unterrichtsstunde so, wie sie regulär im Plan steht (bei Raum- oder Fachwechsel der ursprüngliche Wert, Entfall bleibt eine Stunde des Plans).
+// „unklar“: Zusatzstunden und Stunden mit geänderter Lehrkraft (Vertretungen), daraus lässt sich der Grundplan nicht ablesen.
+function wudGrundplan(j) {
+  return wudPlan(j).filter(e => /^(NORMAL_TEACHING_PERIOD|ADDITIONAL_PERIOD)$/i.test(e.art) && e.tag && e.von).map(e => ({ tag: e.tag, von: e.von, bis: e.bis,
+    fach: e.fachAlt || e.fach, klasse: (e.klasseAlt || e.klasse).split(", ").sort((a, b) => a.localeCompare(b, "de", { numeric: true })).join(", "), raum: e.raumAlt || e.raum,
+    unklar: /^ADDITIONAL/i.test(e.art) || /^ADDITIONAL$/i.test(e.status) || /^MOVED$/i.test(e.detail) || e.lehrkraftGeaendert }));
+}
 function wudPruefungen(j) {
   return ((j && j.exams) || []).map(x => ({
     tag: wudTag(x.examStart || x.date), von: wudZeit(x.examStart), bis: wudZeit(x.examEnd),
@@ -147,7 +154,15 @@ async function wudLesen(o, teile) {
   });
   await teil("offen", async () => {
     const m = await wudJson(o, t, "rest/view/v1/classreg/open-periods/meta");
-    return wudOffen(await wudJson(o, t, "rest/view/v1/classreg/open-periods", { teacherId: pid, filter: m.defaultFilter || (m.allowedFilters || [])[0] || "TOPIC_OR_ABSENCE_OPEN", dateRange: { start: wudIso(wudPlus(heute, -42)), end: wudIso(heute) } }));
+    // Ab 0.65 das ganze Schuljahr. Nennt WebUntis den Schulbeginn nicht, bleibt es bei sechs Wochen; „ab“ sagt der Startseite, was gelesen wurde.
+    let ab = wudIso(wudPlus(heute, -42)); try { ab = (await wudSchuljahr(o, t)).von; } catch (e) { if (e.art === "abgemeldet" || e.art === "netz") throw e; }
+    return { ab, ...wudOffen(await wudJson(o, t, "rest/view/v1/classreg/open-periods", { teacherId: pid, filter: m.defaultFilter || (m.allowedFilters || [])[0] || "TOPIC_OR_ABSENCE_OPEN", dateRange: { start: ab, end: wudIso(heute) } })) };
+  });
+  // Ab 0.65: eigener Grundplan von fünf Wochen zurück bis acht Wochen voraus. Die Startseite vergleicht darin Woche für Woche und meldet einen neuen Stundenplan.
+  await teil("grundplan", async () => {
+    const mo = wudPlus(heute, -((heute.getDay() + 6) % 7)), wochen = Array.from({ length: 14 }, (_, i) => wudPlus(mo, (i - 5) * 7)), alle = [];
+    for (let i = 0; i < wochen.length; i += 4) for (const l of await Promise.all(wochen.slice(i, i + 4).map(w => wudJson(o, t, "rest/view/v1/timetable/entries?start=" + wudIso(w) + "&end=" + wudIso(wudPlus(w, 6)) + "&format=1&resourceType=TEACHER&resources=" + encodeURIComponent(pid) + "&periodTypes=&timetableType=MY_TIMETABLE&layout=START_TIME")))) alle.push(...wudGrundplan(l));
+    return alle;
   });
   return { ok: true, stand: Date.now(), daten: aus, fehler };
 }
@@ -418,7 +433,7 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
   if (!m || m.cmd !== "wu-direkt") return;
   if (!sender || !String(sender.url || "").startsWith(chrome.runtime.getURL(""))) { antwort({ ok: false, art: "intern", fehler: "Nur von der Startseite aus." }); return; }
   const o = String(m.host || "").replace(/\/+$/, "");
-  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["plan", "stundenplan", "pruefungen", "hausaufgaben", "offen"].includes(x));
+  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["plan", "stundenplan", "grundplan", "pruefungen", "hausaufgaben", "offen"].includes(x));
   if (!WUD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die WebUntis-Adresse fehlt oder passt nicht (https://<schule>.webuntis.com)." }); return; }
   // Geführte Einrichtung (ab 0.58): nur prüfen, ob man angemeldet ist (holt ein Anmelde-Zeichen, liest nichts)
   if (m.pruefen === true) { wudToken(o).then(() => antwort({ ok: true, angemeldet: true })).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }

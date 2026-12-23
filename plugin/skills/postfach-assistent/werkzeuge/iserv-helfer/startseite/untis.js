@@ -5,10 +5,10 @@
    den Lehrstoff der Stunde in WebUntis ein. Die Daten bleiben in dieser Seite (kein Speichern, nichts geht an Claude). Namen von Personen liefert der Helfer nicht mit. */
 (() => {
   const TEILE = [
-    { id: "plan", name: "Änderungen im Stundenplan", text: "Vertretung, Entfall, Raumwechsel, Aufsichten (diese und nächste Woche)" },
+    { id: "plan", name: "Änderungen im Stundenplan", text: "Vertretung, Entfall, Raumwechsel, Aufsichten (diese und nächste Woche). Kommt ein neuer Stundenplan, steht hier, was sich ab wann für dich ändert." },
     { id: "pruefungen", name: "Prüfungen", text: "Klassenarbeiten und Klausuren deiner Lerngruppen (6 Wochen). Gibt WebUntis sie für dein Konto nicht frei, kommen sie aus dem Klausurplan in IServ." },
     { id: "hausaufgaben", name: "Hausaufgaben", text: "deine Einträge und, als Klassenleitung, alle Fächer deiner Klasse" },
-    { id: "offen", name: "Offene Klassenbuch-Stunden", text: "Stunden ohne Anwesenheitskontrolle oder ohne Lehrstoff (6 Wochen)" }
+    { id: "offen", name: "Offene Klassenbuch-Stunden", text: "Stunden ohne Anwesenheitskontrolle oder ohne Lehrstoff, ganzes Schuljahr, nach Kurs geordnet" }
   ];
   const sec = $("#untis"), einst = $("#wu-einst");
   if (!sec) return;
@@ -54,6 +54,69 @@
       : `<p class="note">${esc(leer)}</p>`}</div>`;
   };
 
+  /* ---- Offene Klassenbuch-Stunden des Schuljahres, nach Kurs (ab 0.65) ---- */
+  const DE = iso => String(iso || "").replace(/^(\d{4})-(\d\d)-(\d\d)$/, "$3.$2.$1");
+  function offenBlock(d) {
+    const gr = new Map(); for (const x of d.liste) { const k = [x.fach, x.klassen].filter(Boolean).join(" · ") || "ohne Fach"; (gr.get(k) || gr.set(k, []).get(k)).push(x); }
+    const auf = store.get("wu-offen-auf", []) || [], n = f => d.liste.filter(x => x[f]).length, was = x => [x.anwesenheit ? "Anwesenheit" : "", x.thema ? "Lehrstoff" : ""].filter(Boolean).join(" + ") || "offen";
+    const g = [...gr].map(([k, l]) => [k, l.sort((a, b) => (b.tag + b.von).localeCompare(a.tag + a.von))]).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "de", { numeric: true }));
+    const seit = d.ab ? ` <span class="note">seit ${DE(d.ab)}</span>` : "";
+    return `<div class="wu-block"><h4>Offene Klassenbuch-Stunden${d.liste.length ? ` <span class="nx-zahl">${d.liste.length}</span>` : ""}${seit}</h4>${!g.length ? `<p class="note">Alles eingetragen.</p>`
+      : `<p class="note">Lehrstoff fehlt ${n("thema")}-mal, Anwesenheit ${n("anwesenheit")}-mal.</p>` + g.map(([k, l]) => `<details class="wu-gr" data-g="${esc(k)}"${auf.includes(k) ? " open" : ""}><summary><b>${esc(k)}</b>: ${l.length} ${l.length === 1 ? "Stunde" : "Stunden"}${l.length > 1 ? `, älteste ${DE(l[l.length - 1].tag).slice(0, 6)}` : ""}</summary><ul class="wu-liste">${l.map(x => zeile(`${tagKurz(x.tag)} ${esc(x.von)}`, esc(was(x)), "", "", "")).join("")}</ul></details>`).join("")}</div>`;
+  }
+
+  /* ---- Neuer Stundenplan (ab 0.65) ----
+     Verglichen wird jeder Platz (Wochentag + Uhrzeit) über die Wochen. Ein Wechsel liegt vor, wenn ab einer Woche nur noch andere Werte stehen als in den
+     Wochen davor. Vertretungen, Zusatzstunden und Ferien zählen nicht; Pläne mit A- und B-Woche wechseln regelmäßig und lösen nichts aus. */
+  function planWechsel(liste) {
+    const wt = iso => (new Date(iso + "T12:00").getDay() + 6) % 7, plus = (iso, n) => { const d = new Date(iso + "T12:00"); d.setDate(d.getDate() + n); return isoTag(d); }, mo = iso => plus(iso, -wt(iso));
+    const wochen = [...new Set(liste.map(x => mo(x.tag)))].sort(), funde = [];   // Wochen ganz ohne Unterricht (Ferien) fehlen hier von selbst
+    for (let t = 0; t < 5; t++) {
+      const tage = wochen.map(w => liste.filter(x => x.tag === plus(w, t))), leer = tage.map(l => !l.length);
+      // Ein leerer Tag ist nur dann „kein Unterricht“, wenn auch eine Nachbarwoche leer ist, sonst ein Feiertag
+      const frei = i => leer[i] && (leer[i - 1] === true || leer[i + 1] === true);
+      for (const von of [...new Set(tage.flat().map(x => x.von))].sort()) {
+        const werte = tage.map((l, i) => { if (leer[i]) return frei(i) ? "" : null; const m = l.filter(x => x.von === von); return !m.length ? "" : m.some(x => x.unklar) ? null : m.map(x => [x.fach, x.klasse, x.raum].join("|")).sort().join("\n"); });
+        for (let i = 1; i < werte.length; i++) {
+          if (werte[i] == null) continue;
+          const vor = werte.slice(0, i).filter(v => v != null).slice(-3), nach = werte.slice(i).filter(v => v != null).slice(0, 3);
+          if (vor.length < 2 || nach.length < 2 || nach.some(v => vor.includes(v))) continue;
+          const alt = vor[vor.length - 1], x = tage[i].find(x => x.von === von) || tage.flat().find(x => x.von === von);
+          let p = i - 1; while (werte[p] == null) p--;   // letzte Woche mit dem alten Wert
+          funde.push({ i, p, t, von, bis: x.bis, alt, neu: werte[i] });
+        }
+      }
+    }
+    // Beginnt der neue Plan kurz vor den Ferien, sieht man manche Wochentage erst danach zum ersten Mal: Das ist derselbe Wechsel
+    const gr = []; for (const f of funde.sort((a, b) => a.i - b.i)) { const g = gr.find(g => f.p < g.i); if (g) g.l.push(f); else gr.push({ i: f.i, l: [f] }); }
+    return gr.map(g => ({ ab: wochen[g.i], zeilen: wechselZeilen(g.l) }));
+  }
+  const WT = ["Mo", "Di", "Mi", "Do", "Fr"];
+  function wechselZeilen(l) {
+    // Einzelstunden mit derselben Änderung zur Doppelstunde zusammenfassen
+    const z = []; for (const x of l.sort((a, b) => a.t - b.t || a.von.localeCompare(b.von))) { const v = z[z.length - 1], luecke = v && v.t === x.t ? (new Date("2000-01-01T" + x.von) - new Date("2000-01-01T" + v.bis)) / 6e4 : 99; if (v && v.alt === x.alt && v.neu === x.neu && luecke >= 0 && luecke <= 10) v.bis = x.bis; else z.push({ ...x }); }
+    const teil = v => { const [fach, klasse, raum] = String(v || "").split("\n")[0].split("|"); return v ? { was: [fach, klKurz(klasse)].filter(Boolean).join(" · "), raum: raum || "" } : null; }, wann = x => `${WT[x.t]} ${x.von}`;
+    const e = z.map(x => ({ x, a: teil(x.alt), n: teil(x.neu) })), aus = [];
+    for (const y of e.filter(y => y.a && y.n && y.a.was === y.n.was)) { y.fertig = true; aus.push({ art: "Raum", text: `${wann(y.x)} ${y.n.was}: ${y.n.raum || "ohne Raum"} statt ${y.a.raum || "ohne Raum"}` }); }
+    const rest = e.filter(y => !y.fertig), weg = rest.filter(y => y.a).map(y => ({ y, was: y.a.was, raum: y.a.raum })), dazu = rest.filter(y => y.n).map(y => ({ y, was: y.n.was, raum: y.n.raum }));
+    for (const n of dazu) { const w = weg.find(w => !w.fertig && w.was === n.was); if (w) { w.fertig = true; aus.push({ art: "Verlegt", text: `${n.was}: ${wann(n.y.x)}${n.raum ? ` in ${n.raum}` : ""} statt ${wann(w.y.x)}` }); } else aus.push({ art: "Neu", text: `${wann(n.y.x)} ${n.was}${n.raum ? ` in ${n.raum}` : ""}` }); }
+    for (const w of weg.filter(w => !w.fertig)) aus.push({ art: "Fällt weg", text: `${wann(w.y.x)} ${w.was}` });
+    return aus;
+  }
+  const wechselGueltig = () => { const w = store.get("wu-wechsel", null), bis = isoTag(new Date(Date.now() - 14 * 864e5)); return ((w && w.liste) || []).filter(x => x.ab >= bis && x.zeilen.length); };   // zwei Wochen nach dem Wechsel verschwindet die Meldung
+  function wechselBlock() {
+    const weg = store.get("wu-wechsel-weg", []) || [];
+    return wechselGueltig().map(x => { const s = x.ab + ":" + x.zeilen.length, zu = weg.includes(s), vorbei = x.ab <= heuteIso();
+      return zu ? `<p class="note wu-wechsel-zu">Neuer Stundenplan ${vorbei ? "seit" : "ab"} ${tagKurz(x.ab)}: ${x.zeilen.length} Änderungen <button class="linkbtn" data-wechsel="${esc(s)}">wieder zeigen</button></p>`
+        : `<div class="wu-wechsel"><div class="wu-wk"><h4>Neuer Stundenplan ${vorbei ? "seit" : "ab"} ${tagKurz(x.ab)}</h4><button class="btn ghost small" data-wechsel="${esc(s)}" title="Klappt die Meldung zu, sie lässt sich wieder öffnen">Gesehen</button></div><ul class="wu-liste">${x.zeilen.map(z => zeile(esc(z.art), esc(z.text), "", "", "")).join("")}</ul></div>`; }).join("");
+  }
+  // Der Vergleich braucht 14 Wochen, deshalb höchstens alle sechs Stunden (oder über „Aktualisieren“)
+  async function wechselHolen(o, sofort) {
+    const w = store.get("wu-wechsel", null); if (!sofort && w && Date.now() - w.zeit < 216e5) return;
+    try { const r = await chrome.runtime.sendMessage({ cmd: "wu-direkt", host: o, teile: ["grundplan"] }), g = r && r.ok && r.daten && r.daten.grundplan; if (Array.isArray(g)) store.set("wu-wechsel", { zeit: Date.now(), liste: planWechsel(g) }); }
+    catch (e) { console.warn("Stundenplanvergleich:", e); }   // der letzte Vergleich bleibt stehen; ob WebUntis erreichbar ist, sagt der Kasten schon
+  }
+
   function zeichnen() {
     const teile = an();
     if (!teile.length) { sec.hidden = true; sec.innerHTML = ""; return; }
@@ -70,18 +133,21 @@
       const d = (stand && stand.daten) || {}, f = (stand && stand.fehler) || {};
       const fehlt = id => f[id] ? `<div class="wu-block"><h4>${esc(TEILE.find(t => t.id === id).name)}</h4><p class="note">${esc(f[id])}</p></div>` : "";
       if (stand) {
+        if (teile.includes("plan")) h += wechselBlock();
         h += `<div class="wu-raster">`;
         if (teile.includes("plan")) h += d.plan ? (() => { const z = planZeilen(d.plan); return block("Änderungen im Stundenplan", z.length, z.map(x => { const [m, k] = planArt(x); return zeile(`${wann(x)} ${esc(x.von)}`, esc(planWas(x)) + (x.raum ? ` <span class="wu-raum">${esc(x.raum)}${x.raumAlt && x.raumAlt !== x.raum ? ` <s>${esc(x.raumAlt)}</s>` : ""}</span>` : ""), m, k, esc(x.text)); }), "Keine Änderungen bis Ende nächster Woche.", 5); })() : fehlt("plan");
         if (teile.includes("pruefungen")) h += d.pruefungen ? (() => { const z = pruefBald(); return block(ausIserv() ? "Prüfungen (IServ-Klausurplan)" : "Prüfungen", z.length, z.map(x => zeile(`${wann(x)} ${esc(x.von)}`, (ausIserv() ? esc(x.name) + (x.klassen ? ` <span class="wu-raum">${esc(klKurz(x.klassen))}</span>` : "") : esc([x.fach, x.klassen].filter(Boolean).join(" · ") || x.name)) + (x.raeume ? ` <span class="wu-raum">${esc(x.raeume)}</span>` : ""), x.hinweise.length ? "Überschneidung" : x.art, x.hinweise.length ? "warn" : "", esc([x.hinweise.length ? "Achtung: " + x.hinweise.join("; ") : "", x.hinweise.length ? x.art : "", ausIserv() ? "" : x.name, x.anzahl != null ? x.anzahl + " Schüler:innen" : "", x.text].filter(Boolean).join(" · ")))), "Keine Prüfungen in den nächsten sechs Wochen.", 4); })() : fehlt("pruefungen");
         if (teile.includes("hausaufgaben")) h += d.hausaufgaben ? (() => { const hI = heuteIso(), z = d.hausaufgaben.filter(x => x.faellig >= hI); return block("Hausaufgaben fällig", z.length, z.map(x => zeile(x.faellig === hI ? "heute" : tagKurz(x.faellig), esc([x.fach, x.klasse].filter(Boolean).join(" · ")), x.eigen ? "meine" : "", "neu", esc(x.text + (x.bemerkung ? " · " + x.bemerkung : "")))), "Keine Hausaufgaben mit Termin ab heute.", 4); })() : fehlt("hausaufgaben");
-        if (teile.includes("offen")) h += d.offen ? (() => { const z = d.offen.liste.slice().sort((a, b) => (b.tag + b.von).localeCompare(a.tag + a.von)); return block("Offene Klassenbuch-Stunden", z.length, z.map(x => zeile(`${tagKurz(x.tag)} ${esc(x.von)}`, esc([x.fach, x.klassen].filter(Boolean).join(" · ")), [x.anwesenheit ? "Anwesenheit" : "", x.thema ? "Lehrstoff" : ""].filter(Boolean).join(" + ") || "offen", "warn", "")), "Alles eingetragen.", 4); })() : fehlt("offen");
+        if (teile.includes("offen")) h += d.offen ? offenBlock(d.offen) : fehlt("offen");
         h += `</div>`;
       } else if (pruefStand && teile.includes("pruefungen")) h += `<p class="note">Klassenarbeiten aus dem IServ-Klausurplan stehen weiter in der Wochenansicht.</p>`;
       else if (!lage) h += `<p class="note">${laeuft ? "WebUntis wird gelesen …" : ""}</p>`;
     }
     sec.innerHTML = h;
     const k = (id, f) => { const b = sec.querySelector(id); if (b) b.addEventListener("click", f); };
-    k("#wu-neu", () => holen());
+    sec.querySelectorAll(".wu-gr").forEach(x => x.querySelector("summary").addEventListener("click", () => setTimeout(() => { const l = new Set(store.get("wu-offen-auf", [])); if (x.open) l.add(x.dataset.g); else l.delete(x.dataset.g); store.set("wu-offen-auf", [...l]); })));
+    sec.querySelectorAll("[data-wechsel]").forEach(b => b.addEventListener("click", () => { const l = store.get("wu-wechsel-weg", []) || [], s = b.dataset.wechsel; store.set("wu-wechsel-weg", l.includes(s) ? l.filter(x => x !== s) : [...l, s].slice(-10)); zeichnen(); }));
+    k("#wu-neu", () => holen(true));
     k("#wu-h", () => { store.set("wu-zu", !store.get("wu-zu", false)); zeichnen(); });
     const auf = async () => { const o = await host(); if (o) chrome.runtime.sendMessage({ cmd: "tab", url: o + "/WebUntis/" }); };
     k("#wu-auf", auf); k("#wu-login", auf);
@@ -111,7 +177,7 @@
   async function nurIserv() { const r = { daten: {}, fehler: { pruefungen: "WebUntis" } }; await pruefErsatz(r); if (r.pruefQuelle === "iserv") pruefStand = { liste: r.daten.pruefungen, iserv: true }; }
 
   const wocheNeu = () => { try { if (typeof renderWoche === "function") renderWoche(); } catch (e) {} };
-  async function holen() {
+  async function holen(sofort) {
     const teile = an();
     if (!teile.length || laeuft) { zeichnen(); return; }
     laeuft = true; zeichnen();
@@ -119,7 +185,7 @@
       const o = await host();
       if (!o) { if (teile.includes("pruefungen")) await nurIserv(); lage = "adresse"; stand = null; return; }
       const r = await chrome.runtime.sendMessage({ cmd: "wu-direkt", host: o, teile });
-      if (r && r.ok) { if (teile.includes("pruefungen")) { await pruefErsatz(r); pruefStand = r.daten && Array.isArray(r.daten.pruefungen) ? { liste: r.daten.pruefungen, iserv: r.pruefQuelle === "iserv" } : null; } stand = r; lage = ""; meldung = ""; }
+      if (r && r.ok) { if (teile.includes("pruefungen")) { await pruefErsatz(r); pruefStand = r.daten && Array.isArray(r.daten.pruefungen) ? { liste: r.daten.pruefungen, iserv: r.pruefQuelle === "iserv" } : null; } stand = r; lage = ""; meldung = ""; if (teile.includes("plan")) wechselHolen(o, sofort === true).then(zeichnen); }
       else { if (teile.includes("pruefungen")) await nurIserv(); lage = (r && r.art) || "fehler"; meldung = (r && r.fehler) || ""; if (lage === "abgemeldet" || lage === "adresse") stand = null; }
     } catch (e) { lage = "fehler"; meldung = "Der Helfer antwortet nicht. Bitte die Seite neu laden."; }
     finally { laeuft = false; zeichnen(); wocheNeu(); }
@@ -387,5 +453,5 @@
   /* Für die Wochenansicht (start-a.js): Änderungen eines Tages, Doppelstunden zusammengefasst. Leer, solange der Bereich aus ist. */
   const aenderungen = iso => !an().includes("plan") || !stand || !stand.daten || !stand.daten.plan ? []
     : planZeilen(stand.daten.plan.filter(x => x.tag === iso), true).map(x => ({ von: x.von, bis: x.bis, fach: x.fach, was: planWas(x), marke: planArt(x)[0], aus: /^CANCELL?ED$/i.test(x.status), raum: x.raum, raumAlt: x.raumAlt, text: x.text }));
-  window.saUntis = { holen, teile: TEILE, host, neuZeichnen: () => { einstZeichnen(); zeichnen(); }, aenderungen, pruefungen, klausuren, klausurWoche, spaetSofort, _test: { planArt, planWas, planZeilen } };
+  window.saUntis = { holen, teile: TEILE, host, neuZeichnen: () => { einstZeichnen(); zeichnen(); }, aenderungen, pruefungen, klausuren, klausurWoche, spaetSofort, _test: { planArt, planWas, planZeilen, planWechsel } };
 })();
