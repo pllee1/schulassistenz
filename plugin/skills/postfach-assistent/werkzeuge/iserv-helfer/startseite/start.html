@@ -320,10 +320,12 @@ button.n-e{cursor:pointer;color:var(--ink);min-height:24px;min-width:24px}button
 .std{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:0 6px;font-size:12.5px;line-height:1.35;padding:4px 6px;border-radius:6px;background:var(--accent-soft);min-width:0}
 .std:hover{outline:1px solid var(--accent)}
 .std .z{font-family:var(--f-mono);font-size:12px;color:var(--muted);grid-row:span 2}
-.std b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.std small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.std b{font-weight:600;min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.std small{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
 .std.aus{background:transparent;border:1px dashed var(--line)} .std.aus b{text-decoration:line-through;color:var(--muted)}
 .std.anders{background:var(--warn-soft)}
+.std.kl{cursor:default;grid-template-columns:minmax(0,1fr);background:transparent;border:1px solid var(--line);border-left:3px solid var(--muted)}.std.kl:hover{outline:none}.std.kl .z{grid-row:auto}.std.kl.meine{border-left-color:var(--accent)}.std.kl.warn{border-left-color:var(--warn)}
+.woche-kl{margin:0 0 8px;font-size:13px}.woche-kl p{margin:4px 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.woche-kl p.warn{background:var(--warn-soft);border-color:var(--warn)}.woche-kl p.warn strong{color:var(--warn)}.woche-kl span{color:var(--muted)}
 .std .wu-m{font-weight:600;color:var(--warn)}.std.aus .wu-m{color:var(--live)}.std.wu{cursor:default}.std.wu:hover{outline:none}
 .ter{font-size:12.5px;line-height:1.35;padding:4px 6px;border-radius:6px;background:var(--ok-soft);color:var(--ink);min-width:0;overflow-wrap:anywhere}
 .ter.frist{background:var(--warn-soft)}

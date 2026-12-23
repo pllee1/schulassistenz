@@ -911,16 +911,22 @@ function renderWoche(){
   $("#woche-kw").textContent=`KW ${kw(mo)} · ${mo.getDate()}.${mo.getMonth()+1}. bis ${fr.getDate()}.${fr.getMonth()+1}.`;
   const heute=isoTag(new Date());
   const auf=(ordner.aufgaben||[]).filter(a=>!/^(erledigt|gestrichen)/i.test(a.status));
-  box.innerHTML="";
+  box.innerHTML="";const klAn=store.get("woche-klausuren",true)!==false;
   const tage5=[...Array(5)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);return isoTag(d)});
   {let bb=$("#woche-baender");if(!bb){bb=document.createElement("div");bb.id="woche-baender";bb.className="baender";box.parentNode.insertBefore(bb,box)}
    const bl=baender(tage5);bb.innerHTML="";bb.hidden=!bl.length;
    bl.forEach(x=>{const el=bandEl(x);el.style.gridColumn=`${x.a+1}/${x.b+2}`;el.style.gridRow=String(x.spur+1);bb.appendChild(el)})}
+  const klWoche=window.saUntis&&saUntis.klausurWoche?saUntis.klausurWoche(tage5):[];
+  {let kb=$("#woche-kl");if(!kb){kb=document.createElement("div");kb.id="woche-kl";kb.className="woche-kl";box.parentNode.insertBefore(kb,$("#woche-baender"))}
+   const wt=iso=>TAGE[(new Date(iso+"T12:00").getDay()+6)%7],zl=klAn?klWoche:[];kb.hidden=!zl.length;
+   kb.innerHTML=zl.map(z=>`<p class="${z.warn?"warn":""}">${z.warn?"⚠ ":""}<strong>${esc(z.klassen)}: ${z.n} ${z.wort==="Klausur"?(z.n===1?"Klausur":"Klausuren"):z.n===1?"Klassenarbeit":"Klassenarbeiten"} in dieser Woche</strong>${z.viele?" (mehr als drei)":""}${z.doppelt.length?`, am ${z.doppelt.map(wt).join(" und ")} mehr als eine`:""} <span>${z.liste.map(x=>`${wt(x.tag)} ${esc(x.titel)}`).join(" · ")}</span></p>`).join("")}
   for(let i=0;i<5;i++){
     const d=new Date(mo);d.setDate(mo.getDate()+i);const iso=isoTag(d);
     const tag=document.createElement("div");tag.className="tag"+(iso===heute?" heute":"");
     tag.innerHTML=`<h5><span>${TAGE[i]} ${d.getDate()}.${d.getMonth()+1}.</span>${iso===heute?"<span>heute</span>":""}</h5>`;
-    const std=plan.events.filter(e=>isoTag(e.start)===iso),ter=termineAm(iso,false,true);
+    const std=plan.events.filter(e=>isoTag(e.start)===iso);
+    // Klassenarbeiten (untis.js, nur wenn „Prüfungen“ eingeschaltet ist). Steht der Klausurplan zugleich als Kalender in der Startseite, zählt derselbe Eintrag nur einmal.
+    const kl=klAn&&window.saUntis&&saUntis.klausuren?saUntis.klausuren(iso):[],ter=termineAm(iso,false,true).filter(t=>!(t.art==="kal"&&kl.some(k=>k.roh&&String(t.titel).includes(k.roh))));
     // Änderungen aus „WebUntis direkt lesen“ (untis.js, nur wenn eingeschaltet): an die passende Stunde hängen, den Rest (z. B. Entfall) als eigene Zeile
     const wu=window.saUntis&&window.saUntis.aenderungen?window.saUntis.aenderungen(iso):[];const wuZu=new Map();
     const norm=x=>String(x||"").toLowerCase().replace(/[^a-z0-9äöüß]/g,"");
@@ -929,8 +935,11 @@ function renderWoche(){
       const e=pass===1?kand.find(e=>w.fach&&norm(e.titel).includes(norm(w.fach))):kand[0];
       if(e){wuZu.set(e,w);w._e=true}}
     const wuRest=wu.filter(w=>!w._e);
-    const reihe=[...ter.filter(t=>t.ganz).map(t=>({t})),...[...std.map(e=>({e,z:hhmm(e.start)})),...wuRest.map(w=>({w,z:w.von})),...ter.filter(t=>!t.ganz).map(t=>({t,z:t.zeit}))].sort((a,b)=>a.z.localeCompare(b.z))];
-    reihe.forEach(({e,t,w})=>{if(t){tag.appendChild(terEl(t));return}
+    const reihe=[...ter.filter(t=>t.ganz).map(t=>({t})),...[...std.map(e=>({e,z:hhmm(e.start)})),...wuRest.map(w=>({w,z:w.von})),...kl.map(k=>({k,z:k.von})),...ter.filter(t=>!t.ganz).map(t=>({t,z:t.zeit}))].sort((a,b)=>a.z.localeCompare(b.z))];
+    reihe.forEach(({e,t,w,k})=>{if(t){tag.appendChild(terEl(t));return}
+      if(k){const b=document.createElement("div");b.className="std kl"+(k.meine?" meine":"")+(k.hinweise.length?" warn":"");
+        b.innerHTML=`<span class="z">${esc(k.von||"ganztags")} ${esc(k.klassen)}</span><b>${esc(k.titel)}</b>${k.hinweise.length||!/arbeit|klausur|pr(ü|ue)fung/i.test(k.titel)?`<small>${/arbeit|klausur|pr(ü|ue)fung/i.test(k.titel)?"":esc(k.art)+(k.hinweise.length?" · ":"")}${k.hinweise.length?`<span class="wu-m">⚠ Häufung</span>`:""}</small>`:""}`;
+        b.title=[`${k.von}${k.bis?"–"+k.bis:""} ${k.klassen}: ${k.titel}`,k.raum,...k.hinweise].filter(Boolean).join(" · ");tag.appendChild(b);return}
       if(w){const b=document.createElement("div");b.className="std wu "+(w.aus?"aus":"anders");
         b.innerHTML=`<span class="z">${esc(w.von)}</span><b>${esc(w.was)}</b><small><span class="wu-m">${esc(w.marke)}</span>${esc(w.raum?" · "+w.raum:"")}</small>`;
         b.title=[w.was,w.marke,w.raum,w.text].filter(Boolean).join(" · ")+" (aus WebUntis)";tag.appendChild(b);return}
@@ -955,8 +964,10 @@ function renderWoche(){
   {const k=kalListe(),f=store.get("kal-fehler",{});if(k.length)fuss.push(`Weitere Kalender: ${k.map(x=>esc(x.name)+(f[x.id]?" (nicht abgerufen)":"")).join(", ")}`);
    let v=0;for(let i=0;i<5;i++){const d=new Date(mo);d.setDate(mo.getDate()+i);v+=termineAm(isoTag(d)).versteckt}
    if(v)fuss.push(`<button class="linkbtn" id="w-alle">${kalAlleZeigen()?`${v} ausgeblendete Termine verbergen`:`${v} Termine vom Filter ausgeblendet · zeigen`}</button>`)}
+  {const n=window.saUntis&&saUntis.klausuren?tage5.reduce((s,t)=>s+saUntis.klausuren(t).length,0):0;if(n)fuss.push(`<button class="linkbtn" id="w-kl" aria-pressed="${klAn}">${klAn?"Klassenarbeiten ausblenden":`${n} ${n===1?"Klassenarbeit":"Klassenarbeiten"} zeigen`}</button>`)}
   if(typeof renderEinrichtung==="function")setTimeout(renderEinrichtung,0);
   $("#woche-fuss").innerHTML=fuss.map(x=>`<span>${x}</span>`).join("");
+  if($("#w-kl"))$("#w-kl").addEventListener("click",()=>{store.set("woche-klausuren",!klAn);renderWoche();if($("#w-kl"))$("#w-kl").focus()});
   if($("#w-alle"))$("#w-alle").addEventListener("click",()=>{store.set("kal-alle",!kalAlleZeigen());renderWoche();if(!$("#kal-sec").hidden)renderKalender()});
 }
 function zeigeStunde(e){

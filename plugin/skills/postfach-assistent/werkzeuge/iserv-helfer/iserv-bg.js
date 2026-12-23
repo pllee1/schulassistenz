@@ -156,7 +156,8 @@ async function isdLesen(o, teile, namen, von) {
     return { offen: typeof (j && j.numberOfResults) === "number" ? j.numberOfResults : null };
   });
   await teil("klausuren", async () => {
-    const h = new Date(), b = new Date(); b.setDate(b.getDate() + 42);
+    // ab Montag dieser Woche (für die Zählung je Woche in der Wochenansicht), zehn Wochen voraus
+    const h = new Date(), b = new Date(); h.setDate(h.getDate() - ((h.getDay() + 6) % 7)); b.setDate(b.getDate() + 70);
     return isdKlausuren(await isdHolen(o, "/iserv/calendar/api/plugin?plugin=exam-plan&start=" + isdIso(h) + "&end=" + isdIso(b)));
   });
   return { ok: true, stand: Date.now(), daten: aus, fehler };
