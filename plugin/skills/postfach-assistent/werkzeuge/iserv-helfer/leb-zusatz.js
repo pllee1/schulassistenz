@@ -1274,8 +1274,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     if (!ja) return;
     // Hauptfenster meldet seine Sitzung (wie leb.js), damit die Startseite genau diesen Tab weiterschalten kann (nie mit gespeicherter Nummer)
     const istHaupt = window.top === window && !window.opener, sidJetzt = Q.get("sid");
-    if (istHaupt) { try { if (sidJetzt) chrome.runtime.sendMessage({ cmd: "leb-sitzung", origin: location.origin, sid: sidJetzt }).catch(() => {}); } catch (e) { /* Erweiterung neu geladen */ }
-      try { chrome.runtime.onMessage.addListener((m, _s, antwort) => { if (m && m.cmd === "leb-sid-jetzt") antwort({ origin: location.origin, sid: new URL(location.href).searchParams.get("sid") || null }); }); } catch (e) { /* ohne Nachrichtenweg */ } }
+    if (istHaupt) try { if (sidJetzt) chrome.runtime.sendMessage({ cmd: "leb-sitzung", origin: location.origin, sid: sidJetzt }).catch(() => {}); } catch (e) { /* Erweiterung neu geladen */ }
     try {
       if (/\/zeugnisse\/(kurse|klassen)\/bewerten\/bewertungsform\.php$/.test(P)) zeugnisSeite();
       else if (/\/zeugnisse\//.test(P)) zeugnisListeSeite();

@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.66.1", punkte: [
+    "„In LEB-online öffnen“ führt jetzt sofort zum LEB-Tab, auch wenn der Helfer sich gerade aktualisiert hat. Bist du abgemeldet, öffnet sich die Anmeldung, und danach geht es von allein an die richtige Stelle.",
+  ] },
   { v: "0.66.0", punkte: [
     "Funktionen finden: Das Suchfeld oben kennt jetzt jede Funktion, auch die Kästen in LEB-online, WebUntis und IServ, zum Beispiel „AV eintragen“. Ein Klick bringt dich hin und umrandet den Knopf kurz.",
     "„Werkzeuge“ fragt jetzt „Was hast du vor?“ und sortiert alles nach neun Bereichen. Unter jeder Funktion steht, wo sie sonst zu finden ist.",
