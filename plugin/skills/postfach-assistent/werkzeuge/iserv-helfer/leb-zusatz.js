@@ -449,14 +449,16 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       });
       kinder[klein(r[1])] = k;
     }
-    return { kinder, klasse, spalten };
+    return { kinder, klasse, spalten, wpkSpalte: kopf.some(h => /^WPK\s*\d/i.test(h)) };
   }
-  const wpkName = v => /^(wpk?\b|wahlpflicht)/i.test(v) ? v : "WPK " + v;   // „WP Bd“ und „WPK-NW“ bleiben, „Technik“ wird „WPK Technik“
+  const istWpk = f => /^(wpk?\b|wahlpflicht)/i.test(f), wpkName = v => istWpk(v) ? v : "WPK " + v;   // „WP Bd“ und „WPK-NW“ bleiben, „Technik“ wird „WPK Technik“
   const vermerk = v => { const t = klein(v); return /[1-6]|\p{L}{2,}|\bn\.\s*[a-z]/iu.test(t) ? t : ""; };   // „---“ oder ein einzelnes Zeichen heißt: nichts eingetragen
 
   /* „Wer hat schon eingetragen?“ (ab 0.65): zählt je Fach, bei wie vielen Kindern in der Leistungsübersicht eine Zeugnisnote (oder ein Vermerk wie „befreit“) steht.
      D, M, E und NW getrennt nach E- und G-Kurs, WPK nach Kurs, Religion und Werte und Normen zusammen (jedes Kind hat eins davon).
-     klassenfaecher: Fächerliste der Klasse aus LEB (oder null). Ein leeres Fach, das dort fehlt, steht gesondert: Es wird wohl nicht oder klassenübergreifend unterrichtet. */
+     Einen Wahlpflichtkurs nennt die Übersicht erst, wenn dort die erste Note steht; die übrigen Kurse ergänzt wpkErgaenzen aus dem Abschlussrechner.
+     klassenfaecher: Fächerliste der Klasse aus LEB (oder null). Ein leeres Fach, das dort fehlt, steht gesondert: Es wird wohl nicht unterrichtet.
+     Religion und Werte und Normen fehlen dort immer (klassenübergreifend) und zählen deshalb auch ohne jede Note als offen. */
   const RE_WN = "Religion / Werte und Normen";
   const fachGleich = (a, b) => { const kurz = x => { const t = ohneAkz(x); const k = Object.keys(XLS_FACH).find(c => ohneAkz(c) === t); return ohneAkz(k ? XLS_FACH[k] : t); }; const x = kurz(a), y = kurz(b); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x)))); };
   function eintragZaehlen(lu, klassenfaecher) {
@@ -470,19 +472,60 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
         for (const a of ["E", "G", ""]) if (gr[a]) zeile(f, a ? a + "-Kurs" : Object.keys(gr).length > 1 ? "E/G nicht eingetragen" : "", gr[a], k => da(k, f)); continue; }
       if (reWn && f === "Werte und Normen") continue;
       const paar = reWn && f === "Religion", hat = paar ? k => da(k, "Religion") || da(k, "Werte und Normen") : k => da(k, f);
-      if (!namen.some(n => hat(lu.kinder[n])) && klassenfaecher && !klassenfaecher.some(x => fachGleich(x, f) || (paar && fachGleich(x, "Werte und Normen")))) { leer.push(paar ? RE_WN : f); continue; }
+      if (!/^(Religion|Werte und Normen)$/.test(f) && !namen.some(n => hat(lu.kinder[n])) && klassenfaecher && !klassenfaecher.some(x => fachGleich(x, f))) { leer.push(f); continue; }
       zeile(paar ? RE_WN : f, "", namen, hat);
     }
-    const wpk = {}; for (const n of namen) for (const w of lu.kinder[n].wpk) (wpk[w.fach] = wpk[w.fach] || []).push({ n, da: w.da });
-    for (const [f, l] of Object.entries(wpk).sort((a, b) => a[0].localeCompare(b[0], "de"))) zeilen.push({ fach: f, teil: "", von: l.length, da: l.filter(x => x.da).length, fehlt: l.filter(x => !x.da).map(x => x.n), alle: l.map(x => x.n) });
-    return { klasse: lu.klasse, gesamt: namen.length, zeilen, leer };
+    const wpk = {}; for (const n of namen) for (const w of lu.kinder[n].wpk) { const s = w.fach.toLowerCase().replace(/[^\p{L}\d]+/gu, " "); (wpk[s] = wpk[s] || { f: w.fach, l: [] }).l.push({ n, da: w.da }); }   // „WPK-Gl“ und „WPK GL“ sind ein Kurs, „WPK-GL2“ ein anderer
+    for (const { f, l } of Object.values(wpk).sort((a, b) => a.f.localeCompare(b.f, "de"))) zeilen.push({ fach: f, teil: "", von: l.length, da: l.filter(x => x.da).length, fehlt: l.filter(x => !x.da).map(x => x.n), alle: l.map(x => x.n) });
+    const ohneWpk = lu.wpkSpalte && !lu.keinWpk ? namen.filter(n => !lu.kinder[n].wpk.length) : [];
+    return { klasse: lu.klasse, gesamt: namen.length, zeilen, leer, ohneWpk };
+  }
+  // Abschlussrechner eines Kindes (Tabelle Fach | Niveau | Note, alles Text): alle Fächer des Kindes, auch die noch leeren
+  function abschlussrechnerLesen(doc) {
+    const tab = [...doc.querySelectorAll("table")].find(t => t.rows[0] && /^fach niveau note$/i.test([...t.rows[0].cells].map(c => klein(c.textContent)).join(" ")));
+    return tab ? [...tab.rows].slice(1).map(r => [...r.cells].map(c => klein(c.textContent))).filter(c => c[0]).map(c => ({ fach: c[0], niveau: c[1] || "", note: c[2] || "" })) : null;
+  }
+  /* Für Kinder ohne Wahlpflichtkurs in der Übersicht im Abschlussrechner nachsehen (je Kind ein Abruf, nur lesend). Hat keins der ersten vier Kinder dort
+     einen, gibt es in diesem Jahrgang wohl keine Wahlpflichtkurse. Ergebnis: Zahl der Kinder, die sich nicht lesen ließen. */
+  async function wpkErgaenzen(lu, kinder, pfad, params, melde, stopp) {
+    if (!lu.wpkSpalte) return 0;
+    const offen = kinder.map(x => ({ x, k: lu.kinder[klein(x.text)] || lu.kinder[Object.keys(lu.kinder).find(n => ohneAkz(n) === ohneAkz(x.text))] })).filter(o => o.k && !o.k.wpk.length);
+    let fehler = 0, ohne = 0, n = 0;
+    for (const { x, k } of offen) {
+      if (stopp()) break; melde(`Wahlpflichtkurse: ${++n} von ${offen.length} …`); await pause(250);
+      let l = null; try { l = abschlussrechnerLesen(await holen(adresse(pfad, { ...params, klassen_schueler_id: x.id }))); } catch (e) { if (/abgemeldet/.test(e.message)) throw e; /* gezählt, steht im Ergebnis */ }
+      if (!l) { if (++fehler >= 4 && fehler === n) return offen.length; continue; }   // Seite gibt es hier wohl nicht: nicht für alle Kinder probieren
+      const w = l.filter(z => istWpk(z.fach)); for (const z of w) k.wpk.push({ fach: z.fach, da: !!vermerk(z.note) });
+      if (!w.length && ++ohne >= 4 && ohne === n && Object.values(lu.kinder).every(y => !y.wpk.length)) { lu.keinWpk = true; break; }
+    }
+    return fehler;
+  }
+  /* AV/SV der Fachlehrkräfte je Zeile zählen. pro: [[Name ohne Akzente, [{fach, werte}]]] aus den Bewertungsformularen. Den Wahlpflichtkurs nennt das Formular
+     mal „WPK Technik“, mal nur „Französisch“ oder „Naturwissenschaften“. Steht „Naturwissenschaften“ bei einem Kind im WPK-NW nur einmal, ist nicht zu
+     erkennen, zu welchem der beiden Kurse die Bewertung gehört: Das zählt als unklar. Kurse wie „WP Bd“ haben im Formular keine Zeile und bleiben ohne Angabe. */
+  function asvZaehlen(erg, lu, pro) {
+    const NW = "Naturwissenschaften", GL = "Gesellschaftslehre", wpkVon = n => (lu.kinder[n].wpk[0] || {}).fach || "";
+    const haupt = f => { const t = ohneAkz(f).replace(/^(wpk?|wahlpflicht\w*) /, ""); return /^(nw|nawi|naturw)/.test(t) ? NW : /^(gl|gesellsch)/.test(t) ? GL : /^fr/.test(t) ? "Französisch" : t; };
+    const gleichNamig = h => h === NW || h === GL;   // heißen im Formular mal mit, mal ohne „WPK“
+    for (const z of erg.zeilen) {
+      const wpk = istWpk(z.fach); if (/^wp\b(?!k)/i.test(z.fach)) continue;
+      let da = 0, unklar = 0;
+      for (const n of z.alle) {
+        const l = ((pro.find(([k]) => k === ohneAkz(n)) || [])[1] || []).filter(y => y.werte[0] && y.werte[1]), eigen = l.filter(y => istWpk(y.fach)), h = haupt(wpk ? z.fach : wpkVon(n));
+        const gleich = f => l.filter(y => !istWpk(y.fach) && fachGleich(y.fach, f)).length;
+        if (wpk) { const g = gleich(h); if (eigen.length || g > 1 || (g && !lu.spalten.some(s => fachGleich(s, h)))) da++; else if (g && gleichNamig(h)) unklar++; continue; }
+        const g = z.fach === RE_WN ? l.filter(y => /religion|werte/i.test(y.fach)).length : gleich(z.fach);
+        if (g === 1 && gleichNamig(h) && h === z.fach && !eigen.length) unklar++; else if (g) da++;
+      }
+      z.asv = da; if (unklar) z.unklar = unklar;
+    }
   }
   const eintragName = z => z.fach + (z.teil ? ` (${z.teil})` : "");
   // Stand ohne Namen für die Startseite (Konferenz-Mappe, Karte „LEB-online“): chrome.storage.local saLebEintrag, je Klasse und Halbjahr
   async function eintragMerken(e, hj, klassenId) {
     try { const { saLebEintrag: alt = {} } = await chrome.storage.local.get("saLebEintrag");
       for (const [k, v] of Object.entries(alt)) if (!v || Date.now() - v.zeit > 60 * 86400e3) delete alt[k];
-      alt[`${e.klasse || klassenId}|${hj}`] = { zeit: Date.now(), klasse: e.klasse, halbjahr: hj, gesamt: e.gesamt, leer: e.leer, zeilen: e.zeilen.map(z => ({ fach: z.fach, teil: z.teil, von: z.von, da: z.da, ...(z.asv != null ? { asv: z.asv } : {}) })) };
+      alt[`${e.klasse || klassenId}|${hj}`] = { zeit: Date.now(), klasse: e.klasse, halbjahr: hj, gesamt: e.gesamt, leer: e.leer, ...((e.ohneWpk || []).length ? { ohneWpk: e.ohneWpk.length } : {}), zeilen: e.zeilen.map(z => ({ fach: z.fach, teil: z.teil, von: z.von, da: z.da, ...(z.asv != null ? { asv: z.asv } : {}), ...(z.unklar ? { unklar: z.unklar } : {}) })) };
       await chrome.storage.local.set({ saLebEintrag: alt }); return true; } catch (err) { return false; }
   }
 
@@ -586,20 +629,23 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     const name = n => { const k = kuerzelVon(n); return (k ? `<b>${esc(k)}</b> ` : "") + esc(n); };
     const fertigZ = z => z.da === z.von && (z.asv == null || z.asv === z.von);
     function erinnerung() {
-      const offen = e.zeilen.filter(z => z.da < z.von), asv = e.zeilen.filter(z => z.asv != null && z.asv < z.von);
+      const offen = e.zeilen.filter(z => z.da < z.von), asv = e.zeilen.filter(z => z.asv != null && z.asv + (z.unklar || 0) < z.von), unklar = e.zeilen.filter(z => z.unklar && /^wp/i.test(z.fach));
       const t = z => `- ${eintragName(z)}: ${z.da ? `${z.von - z.da} von ${z.von} fehlen` : "noch keine Note eingetragen"}`;
-      return [`In LEB-online fehlen für die Zeugnisse der ${e.klasse || "Klasse"} (${hj}. Halbjahr) noch Noten:`, ...offen.map(t), ...(asv.length ? ["Arbeits- und Sozialverhalten fehlt noch:", ...asv.map(z => `- ${eintragName(z)}: ${z.asv ? `${z.von - z.asv} von ${z.von} fehlen` : "noch nichts eingetragen"}`)] : []), `Stand: ${stand}`].join("\n");
+      return [`In LEB-online fehlen für die Zeugnisse der ${e.klasse || "Klasse"} (${hj}. Halbjahr) noch Noten:`, ...offen.map(t), ...(asv.length || unklar.length ? ["Arbeits- und Sozialverhalten fehlt noch:", ...asv.map(z => `- ${eintragName(z)}: ${z.asv || z.unklar ? `${z.von - z.asv - (z.unklar || 0)} von ${z.von} fehlen` : "noch nichts eingetragen"}`), ...unklar.map(z => `- ${z.fach} oder das Pflichtfach dazu: bei ${z.unklar} ${z.unklar === 1 ? "Kind" : "Kindern"} fehlt eins von beiden`)] : []), ...(e.ohneWpk.length ? [`Beim Wahlpflichtkurs zeigt LEB-online bei ${e.ohneWpk.length} ${e.ohneWpk.length === 1 ? "Kind" : "Kindern"} noch nichts an. Bitte schaut auch dort nach.`] : []), `Stand: ${stand}`].join("\n");
     }
     function zeichnen(meldung, art) {
       const f = e ? e.zeilen.filter(fertigZ).length : 0, asvDa = e && e.zeilen.some(z => z.asv != null);
-      box.innerHTML = `<p>Der Helfer zählt, in welchen Fächern dieser Klasse noch Zeugnisnoten fehlen. Er liest nur und ändert nichts.</p>
+      box.innerHTML = `<p>Der Helfer zählt, in welchen Fächern dieser Klasse noch Zeugnisnoten fehlen. Wahlpflichtkurse ohne Noten sucht er einzeln je Kind, das dauert ein paar Sekunden. Er liest nur und ändert nichts.</p>
         <p>Halbjahr <select class="w" id="zn-hj" aria-label="Halbjahr"${laeuft ? " disabled" : ""}><option value="1">1.</option><option value="2">2.</option></select>
         <label class="c"><input type="checkbox" id="zn-asv"${mitAsv ? " checked" : ""}${laeuft ? " disabled" : ""}> Auch AV/SV der Fachlehrkräfte prüfen (${kinder.length} weitere Abrufe)</label></p>
         ${laeuft ? `<button class="g" id="zn-stopp">Abbrechen</button>` : `<button class="b" id="zn-los">${e ? "Noch einmal prüfen" : "Wer hat schon eingetragen?"}</button>`}
         <p id="zn-st" class="${art || "ok"}" role="status">${esc(meldung || "")}</p>
-        ${e && !laeuft ? `<table class="zt"><tr><th>Fach</th><th>Noten</th>${asvDa ? "<th>AV/SV</th>" : ""}<th>Fehlt bei</th></tr>${e.zeilen.slice().sort((a, b) => fertigZ(a) - fertigZ(b)).map(z => `<tr><td><div class="fz">${fertigZ(z) ? `<span class="ok" title="vollständig">✓</span>` : z.da ? `<span class="warn" title="teilweise eingetragen">◐</span>` : `<span class="err" title="noch keine Note">○</span>`} <div lang="de">${esc(eintragName(z))}</div></div></td><td class="z">${z.da}/${z.von}</td>${asvDa ? `<td class="z">${z.asv == null ? "–" : `${z.asv}/${z.von}`}</td>` : ""}<td>${!z.fehlt.length ? "" : z.da === 0 ? "allen" : z.fehlt.length <= 4 ? z.fehlt.map(name).join("; ") : `<details><summary>${z.fehlt.length} Kindern</summary>${z.fehlt.map(name).join("<br>")}</details>`}</td></tr>`).join("")}</table>
-          ${e.leer.length ? `<p>Ohne Noten und nicht in der Fächerliste der Klasse: ${esc(e.leer.join(", "))}. Diese Fächer werden wohl nicht oder klassenübergreifend unterrichtet.</p>` : ""}
-          ${f < e.zeilen.length ? `<button class="g" id="zn-kopie" title="Text ohne Kindernamen für eine Nachricht an die Kolleginnen und Kollegen">Erinnerung kopieren</button>` : ""}` : ""}
+        ${e && !laeuft ? `<table class="zt"><tr><th>Fach</th><th>Noten</th>${asvDa ? "<th>AV/SV</th>" : ""}<th>Fehlt bei</th></tr>${e.zeilen.slice().sort((a, b) => fertigZ(a) - fertigZ(b)).map(z => `<tr><td><div class="fz">${fertigZ(z) ? `<span class="ok" title="vollständig">✓</span>` : z.da ? `<span class="warn" title="teilweise eingetragen">◐</span>` : `<span class="err" title="noch keine Note">○</span>`} <div lang="de">${esc(eintragName(z))}</div></div></td><td class="z">${z.da}/${z.von}</td>${asvDa ? `<td class="z">${z.asv == null ? "–" : `${z.asv}/${z.von}${z.unklar ? `<br>${z.unklar} unklar` : ""}`}</td>` : ""}<td>${!z.fehlt.length ? "" : z.da === 0 ? "allen" : z.fehlt.length <= 4 ? z.fehlt.map(name).join("; ") : `<details><summary>${z.fehlt.length} Kindern</summary>${z.fehlt.map(name).join("<br>")}</details>`}</td></tr>`).join("")}</table>
+          ${e.leer.length ? `<p>Ohne Noten und nicht in der Fächerliste der Klasse: ${esc(e.leer.join(", "))}. Diese Fächer werden wohl nicht unterrichtet.</p>` : ""}
+          ${e.ohneWpk.length ? `<p class="warn">Bei ${e.ohneWpk.length} ${e.ohneWpk.length === 1 ? "Kind" : "Kindern"} hat der Helfer keinen Wahlpflichtkurs gefunden. ${e.wFehler ? "Die Seite dazu ließ sich nicht lesen, bitte später noch einmal prüfen. " : ""}Dort kann noch eine Note fehlen, die in dieser Liste nicht steht.</p><details><summary>${e.ohneWpk.length === 1 ? "Kind" : `${e.ohneWpk.length} Kinder`} ohne Wahlpflichtkurs</summary>${e.ohneWpk.map(name).join("<br>")}</details>` : ""}
+          ${e.zeilen.some(z => z.unklar) ? `<p>„Unklar“ heißt: LEB-online nennt den Wahlpflichtkurs bei AV/SV genauso wie das Pflichtfach und zeigt nur eine Bewertung. Eine von beiden fehlt also noch.</p>` : ""}
+          ${asvDa && e.zeilen.some(z => z.asv == null) ? `<p>„–“ heißt: Für diesen Kurs hat das Formular in LEB-online keine Zeile für AV/SV.</p>` : ""}
+          ${f < e.zeilen.length || e.ohneWpk.length ? `<button class="g" id="zn-kopie" title="Text ohne Kindernamen für eine Nachricht an die Kolleginnen und Kollegen">Erinnerung kopieren</button>` : ""}` : ""}
         <details id="zn-vl"><summary>Zeugnisverlauf: Noten dieser Klasse merken</summary><p>Für den Vergleich mit früheren Zeugnissen: Öffne unter Klassenbewertungen das letzte Schuljahr und dort die frühere Klasse deiner Kinder. Klicke dann hier. Der Helfer merkt sich die Zeugnisnoten beider Halbjahre, bis du die Konferenz-Mappe öffnest (höchstens 12 Stunden, nur in diesem Browser).</p><button class="g" id="zn-merken"${laeuft ? " disabled" : ""}>Zeugnisnoten beider Halbjahre merken (2 Abrufe)</button> <span id="zn-vst" role="status"></span></details>`;
       const $ = s => box.querySelector(s); $("#zn-hj").value = hj;
       $("#zn-hj").addEventListener("change", x => { hj = x.target.value; e = null; zeichnen(); }); $("#zn-asv").addEventListener("change", x => { mitAsv = x.target.checked; });
@@ -614,16 +660,16 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       let faecher = null; await pause(250);
       try { const l = listeLesen(await holen(adresse(wurzel + "zeugnisse/klassen/bewerten/index.php", { halbjahr: hj, klassen_id: klassenId }))).map(x => x.text).filter(Boolean); if (l.length) faecher = l; }
       catch (x) { if (/abgemeldet/.test(x.message)) throw x; /* ohne Fächerliste zählen leere Fächer als „noch keine Note“ */ }
+      const wFehler = await wpkErgaenzen(lu, kinder, basis + "schueler/abschlussrechner.php", { halbjahr: hj, klassen_id: klassenId }, melde, () => abbruch), wAbbruch = abbruch;
       const erg = eintragZaehlen(lu, faecher); let fehler = 0;
-      if (mitAsv) { const pro = {}; let n = 0;
+      if (mitAsv && !abbruch) { const pro = {}; let n = 0;
         for (const x of kinder) { if (abbruch) break; melde(`AV/SV: ${++n} von ${kinder.length} …`); await pause(300);
           try { const r = bewertungsformLesen(await holen(adresse(basis + "schueler/bewertungsform.php", { halbjahr: hj, klassen_id: klassenId, klassen_schueler_id: x.id }))); if (!r.gefunden) { fehler++; continue; } pro[klein(x.text)] = r.faecher; }
           catch (err) { if (/abgemeldet/.test(err.message)) throw err; fehler++; } }
-        const lsListe = Object.entries(pro).map(([k, v]) => [ohneAkz(k), v]);
-        if (!abbruch) for (const z of erg.zeilen) { const kurs = z.alle || Object.keys(lu.kinder); let da = 0; for (const n2 of kurs) { const t = lsListe.find(([k]) => k === ohneAkz(n2)); if (t && t[1].some(y => (fachGleich(y.fach, z.fach) || (z.fach === RE_WN && /religion|werte/i.test(y.fach))) && y.werte[0] && y.werte[1])) da++; } z.asv = da; } }
-      e = erg; stand = new Date().toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }); laeuft = false;
+        if (!abbruch) asvZaehlen(erg, lu, Object.entries(pro).map(([k, v]) => [ohneAkz(k), v])); }
+      e = { ...erg, wFehler }; stand = new Date().toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }); laeuft = false;
       const ok = await eintragMerken(e, hj, klassenId), f = e.zeilen.filter(fertigZ).length;
-      zeichnen(`${f} von ${e.zeilen.length} ${e.zeilen.length === 1 ? "Eintrag" : "Fächern und Kursen"} vollständig. Stand ${stand}.${abbruch ? " AV/SV abgebrochen." : ""}${fehler ? ` ${fehler} ${fehler === 1 ? "Formular ließ" : "Formulare ließen"} sich nicht lesen, AV/SV kann dort fehlen.` : ""}${faecher ? "" : " Die Fächerliste der Klasse ließ sich nicht lesen. Fächer ohne Noten werden vielleicht gar nicht unterrichtet."}${ok ? "" : " Für die Startseite konnte der Stand nicht gemerkt werden. Bitte die Seite neu laden."}`, f === e.zeilen.length && !fehler && faecher ? "ok" : "warn");
+      zeichnen(`${f} von ${e.zeilen.length} ${e.zeilen.length === 1 ? "Eintrag" : "Fächern und Kursen"} vollständig. Stand ${stand}.${wAbbruch ? " Abgebrochen, die Wahlpflichtkurse sind nicht vollständig." : abbruch ? " AV/SV abgebrochen." : ""}${fehler ? ` ${fehler} ${fehler === 1 ? "Formular ließ" : "Formulare ließen"} sich nicht lesen, AV/SV kann dort fehlen.` : ""}${faecher ? "" : " Die Fächerliste der Klasse ließ sich nicht lesen. Fächer ohne Noten werden vielleicht gar nicht unterrichtet."}${ok ? "" : " Für die Startseite konnte der Stand nicht gemerkt werden. Bitte die Seite neu laden."}`, f === e.zeilen.length && !fehler && faecher && !e.ohneWpk.length ? "ok" : "warn");
     }
     async function merken() {
       const s = box.querySelector("#zn-vst"); s.className = ""; s.textContent = "Lese …"; const neu = {}; let klasse = "";
@@ -650,7 +696,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     let an = false, laeuft = false, uebersicht = null;
     function zeichnen(meldung, art) {
       box.innerHTML = !an ? `<p>Die Konferenz-Mappe ist auf der Startseite ausgeschaltet. Schalte sie dort im Reiter „Konferenz“ der Lerngruppe ein, dann kann der Helfer hier alle Daten der Klasse auf einmal sammeln.</p>`
-        : `<p>Der Helfer liest im Hintergrund für ${kinder.length} Kinder: die Bewertungsformulare (Fehltage, AV/SV der Fachlehrkräfte, Abschluss), die Zeugnis-Noteneingabe der Klassenfächer und die Excel-Leistungsübersicht (Kurse und Zeugnisnoten, sobald eingetragen). Er ändert und speichert nichts. Namen bleiben in diesem Browser.</p>
+        : `<p>Der Helfer liest im Hintergrund für ${kinder.length} Kinder: die Bewertungsformulare (Fehltage, AV/SV der Fachlehrkräfte, Abschluss), die Zeugnis-Noteneingabe der Klassenfächer und die Excel-Leistungsübersicht (Kurse und Zeugnisnoten, sobald eingetragen, bei Kindern ohne Wahlpflichtkurs auch den Abschlussrechner). Er ändert und speichert nichts. Namen bleiben in diesem Browser.</p>
         <p>Halbjahr <select class="w" id="hj"><option value="1">1.</option><option value="2">2.</option></select>
         <label class="c"><input type="checkbox" id="t-kb" checked> Bewertungsformulare (${kinder.length} Abrufe)</label>
         <label class="c"><input type="checkbox" id="t-zg" checked> Zeugnis-Noteneingabe der Klassenfächer</label>
@@ -714,7 +760,8 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
         melde("Excel-Leistungsübersicht …"); await pause(300);
         try {
           const lu = leistungsuebersicht(xlsLesen(await holen(adresse(basis + "berichte/leistungsuebersicht/print_excel.php", { halbjahr: hj, klassen_id: klassenId }), true)));
-          klasse = lu.klasse; if (Object.keys(lu.kinder).length) await eintragMerken(eintragZaehlen(lu, faecherStatus.length ? faecherStatus.map(f => f.fach) : null), hj, klassenId);
+          klasse = lu.klasse; if (Object.keys(lu.kinder).length) await wpkErgaenzen(lu, kinder, basis + "schueler/abschlussrechner.php", { halbjahr: hj, klassen_id: klassenId }, melde, () => false);
+          if (Object.keys(lu.kinder).length) await eintragMerken(eintragZaehlen(lu, faecherStatus.length ? faecherStatus.map(f => f.fach) : null), hj, klassenId);
           for (const x of kinder) { const z = lu.kinder[klein(x.text)] || lu.kinder[Object.keys(lu.kinder).find(n => ohneAkz(n) === ohneAkz(x.text))]; if (!z) continue; const d = daten[x.id];
             for (const [s, v] of Object.entries(z.kurse)) d.kurse[s] = v;
             for (const n of z.zeugnis) if (!d.zeugnis.some(y => y.note != null && ohneAkz(y.fach) === ohneAkz(n.fach))) { d.zeugnis = d.zeugnis.filter(y => ohneAkz(y.fach) !== ohneAkz(n.fach)); d.zeugnis.push({ fach: n.fach, note: n.note, q: "xls" }); }
@@ -1239,5 +1286,5 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       else if (/\/berichtswesen\/kursliste\/(index\.php)?$/.test(P)) kurslisteSeite();
     } catch (e) { console.warn("Schulassistenz LEB:", e); }
   });
-  window.__saLebZusatzTest = { xlsLesen, leistungsuebersicht, noteneingabeLesen, bewertungsformLesen, statusVon, zeilenLesen, eintragZaehlen, fachGleich };
+  window.__saLebZusatzTest = { xlsLesen, leistungsuebersicht, noteneingabeLesen, bewertungsformLesen, statusVon, zeilenLesen, eintragZaehlen, asvZaehlen, abschlussrechnerLesen, fachGleich };
 })();
