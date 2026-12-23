@@ -12,9 +12,9 @@ async function lauf(fall) {
     window.chrome = { storage: { local: mk(), session: mk(), onChanged: { addListener() {} } }, runtime: { id: "test", getURL: x => x, getManifest: () => ({ version: "0.62.0" }), sendMessage: async () => ({}), onMessage: { addListener() {} } } }; });
   await p.goto(`http://127.0.0.1:${srv.address().port}/startseite/start.html`); await p.waitForTimeout(1500);
   await p.evaluate(f => { window.FZD_FALL = f; }, fall); await p.evaluate(skript);
-  await p.waitForFunction(() => window.saFehlzeiten && (saFehlzeiten._test.getF().neu || document.querySelector("#fz-nochmal") || /CSV-Bericht/.test((document.querySelector("#fz-guard") || {}).textContent || "")), null, { timeout: 30000 });
-  await p.waitForTimeout(500);
-  const e = await p.evaluate(() => { const F = saFehlzeiten._test.getF(); return { z: F.zeilen || [], summe: FZD_LOG.zeilen.filter(x => x.zaehlt).reduce((a, x) => a + x.std, 0), hinweise: F.hinweise || [], fehlend: F.fehlend ? F.fehlend.size : 0, filter: JSON.stringify(FZD_LOG.filter()), start: FZD_LOG.start, adr: [...new Set(FZD_LOG.adressen)], text: document.querySelector("#fz-lernen").textContent + document.querySelector("#fz-guard").textContent,
+  await p.waitForFunction(() => window.saFehlzeiten && (window.FZD_FALL === "aus" || saFehlzeiten._test.getF().neu || document.querySelector("#fz-nochmal") || /CSV-Bericht/.test((document.querySelector("#fz-guard") || {}).textContent || "")), null, { timeout: 30000 });
+  await p.waitForTimeout(fall === "aus" ? 1500 : 500);
+  const e = await p.evaluate(() => { const F = saFehlzeiten._test.getF(); return { csvKnopf: !!document.querySelector("#fz-csv"), z: F.zeilen || [], summe: FZD_LOG.zeilen.filter(x => x.zaehlt).reduce((a, x) => a + x.std, 0), hinweise: F.hinweise || [], fehlend: F.fehlend ? F.fehlend.size : 0, filter: JSON.stringify(FZD_LOG.filter()), start: FZD_LOG.start, adr: [...new Set(FZD_LOG.adressen)], text: document.querySelector("#fz-lernen").textContent + document.querySelector("#fz-guard").textContent,
     v: saFehlzeiten._test.fzdVergleich({ stand: "2999-01-01", quelle: "WebUntis über den Helfer", zeilen: F.zeilen || [] }, F.zeilen || []), gid: ["10d-inf", "10-ma-e", "11a-bio", "13-ch"].map(saFehlzeiten._test.klasseAus) }; });
   await p.close(); return { ...e, err };
 }
@@ -31,4 +31,5 @@ assert.ok(n.adr.every(a => /^(GET|POST) \/WebUntis\/(api\/token\/new|api\/rest\/
 assert.match(n.v, /bei allen 21 Kindern gleich viele/); assert.deepEqual(n.gid, ["10d", "", "11a", ""]);
 const a = await lauf("abgemeldet"); assert.match(a.text, /anmelden.*nicht betroffen.*WebUntis öffnen.*Erneut versuchen/s); assert.equal(a.z.length, 0);
 const k = await lauf("kurs"); assert.match(k.text, /10d nicht direkt.*CSV-Bericht/s); assert.equal(k.filter, k.start);
+const s = await lauf("aus"); assert.deepEqual(s.adr, [], "Schalter aus: kein direktes Lesen"); assert.equal(s.csvKnopf, false); assert.equal(s.z.length, 0);
 console.log("Alles bestanden."); await b.close(); srv.close();
