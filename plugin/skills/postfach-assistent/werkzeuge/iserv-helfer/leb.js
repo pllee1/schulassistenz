@@ -437,12 +437,25 @@
     if ($("#neu")) $("#neu").addEventListener("click", () => location.reload());
   }
 
-  // Stand in LEB-online für die Notenübersicht merken: welche Leistungsüberprüfungen es gibt und wie viele Noten eingetragen sind.
-  // Liest nur Bezeichnung, Datum, Art und zählt gewählte Noten; Namen werden nicht übertragen.
+  // Kürzel zu den Namenszeilen eines „Bewerten“-Fensters (ab 0.65). Ein Kind kann in mehreren Kürzellisten stehen, dann bekommt die Zeile
+  // alle seine Kürzel; die Startseite nimmt nur die der jeweiligen Lerngruppe. Passt ein Kürzel zu zwei Zeilen, bleibt es weg (lieber keine Note als eine falsche).
+  async function kuerzelListe() {
+    try { const { liste } = await chrome.storage.local.get({ liste: [] });
+      return (liste || []).filter(r => /,/.test(r.orig || "") && r.kurz).map(r => { const i = r.orig.indexOf(","); return { k: r.kurz, nach: r.orig.slice(0, i), vor: r.orig.slice(i + 1) }; });
+    } catch { return []; }   // ohne Kürzelliste wird nur gezählt, die Startseite sagt das im Abgleich
+  }
+  function kuerzelZeilen(namen, eintraege) {
+    const erg = namen.map(n => new Set(eintraege.filter(e => streng(e, n)).map(e => e.k))), vergeben = new Set(erg.flatMap(s => [...s]));
+    namen.forEach((n, i) => { if (!erg[i].size) eintraege.filter(e => !vergeben.has(e.k) && locker(e, n)).forEach(e => erg[i].add(e.k)); });
+    const wieOft = {}; erg.forEach(s => s.forEach(k => { wieOft[k] = (wieOft[k] || 0) + 1; }));
+    return erg.map(s => [...s].filter(k => wieOft[k] === 1));
+  }
+  // Stand in LEB-online für die Notenübersicht merken: welche Leistungsüberprüfungen es gibt, wie viele Noten eingetragen sind
+  // und (ab 0.65, für den Noten-Abgleich) welche Note bei welchem Kürzel steht. Namen werden nicht übertragen.
   async function standMelden() {
     if (!istListeL || !sid || !bereich) return;
     const gid = U.searchParams.get(gParam(bereich)); if (!gid) return;
-    const zeilen = tabelleZeilen(document); const liste = [];
+    const zeilen = tabelleZeilen(document), kuerzel = await kuerzelListe(); const liste = [];
     for (const z of zeilen.slice(0, 40)) {
       const e = { bez: z.bezeichnung, datum: z.datum, art: /schrift/i.test(z.art) ? 2 : /m(ü|ue)ndl|fachspez/i.test(z.art) ? 1 : 0, noten: null, von: null };
       try {
@@ -451,7 +464,14 @@
         const html = (() => { try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); } })();
         const d = new DOMParser().parseFromString(html, "text/html");
         const sels = [...d.querySelectorAll('select[name^="note["]')];
-        if (sels.length) { e.von = sels.length; e.noten = sels.filter(s => { const v = parseInt(s.value, 10); return v >= 1 && v <= 6; }).length; }   // s.value statt option[selected]: LEB markiert zwei Einträge, es gilt der letzte
+        if (sels.length) { e.von = sels.length; const wert = s => { const v = parseInt(s.value, 10); return v >= 1 && v <= 6 ? v : null; };   // s.value statt option[selected]: LEB markiert zwei Einträge, es gilt der letzte
+          e.noten = sels.filter(wert).length;
+          if (kuerzel.length) {
+            const trs = sels.map(s => s.closest("tr")), namen = trs.map((tr, i) => { const c = tr && [...tr.cells].find(c => !c.contains(sels[i]) && !c.querySelector("select,input,textarea") && c.textContent.trim()); return lebName(c ? c.textContent : ""); });
+            const ks = kuerzelZeilen(namen, kuerzel); e.werte = {}; e.fremd = ks.filter(k => !k.length).length;
+            ks.forEach((l, i) => { const nicht = trs[i] && trs[i].querySelector('input[name^="nicht_abgefragt["]'); l.forEach(k => { e.werte[k] = wert(sels[i]) || (nicht && nicht.checked ? 0 : null); }); });   // 0 = „nicht abgefragt“
+          }
+        }
       } catch { /* diese eine Leistung nicht lesbar: noten bleibt null, die Startseite zeigt dann keine Zahl */ }
       liste.push(e);
     }

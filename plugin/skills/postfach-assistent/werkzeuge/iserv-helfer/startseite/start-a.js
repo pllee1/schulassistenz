@@ -2324,10 +2324,10 @@ function lebWerte(q,daten,ed){const w={};const ganz=v=>Math.min(6,Math.max(1,Mat
     else if(q.typ==="te")es=gilt(d.te).filter(e=>e.d===q.d&&(e.was.split(":")[0]||"Test").trim()===q.lab);
     else es=gilt(d.mmAlle||[]).filter(e=>(!ed.von||e.d>=ed.von)&&(!ed.bis||e.d<=ed.bis));
     if(q.typ==="mm"){const fq=gilt(d.mq||[]).filter(e=>(!ed.von||e.d>=ed.von)&&(!ed.bis||e.d<=ed.bis));
-      if(fq.length){const e=fq[fq.length-1];w[d.k]={note:ganz(e.v),info:"Quartalsnote festgelegt"};return}}
+      if(fq.length){const e=fq[fq.length-1];w[d.k]={note:ganz(e.v),genau:e.v,info:"Quartalsnote festgelegt"};return}}
     if(!es.length){if(q.typ==="mm"){const n=gilt(d.mmAlle||[]).length;if(n)w[d.k]={note:null,aussen:n,info:`keine Note im Zeitraum (${n} außerhalb)`}}return}
-    if(q.typ==="mm"){const m=mittel(es.map(e=>e.v));w[d.k]={note:ganz(m),info:`Ø ${komma(m,2)} aus ${es.length} ${es.length===1?"Note":"Noten"}`}}
-    else{const e=es[es.length-1];w[d.k]={note:ganz(e.v),info:e.was}}});
+    if(q.typ==="mm"){const m=mittel(es.map(e=>e.v));w[d.k]={note:ganz(m),genau:m,info:`Ø ${komma(m,2)} aus ${es.length} ${es.length===1?"Note":"Noten"}`}}
+    else{const e=es[es.length-1];w[d.k]={note:ganz(e.v),genau:e.v,info:e.was}}});
   return w}
 /* Zeugnis nach LEB-online ohne Umweg über Claude (ab 0.49): Note aus dem Zeugnisvorschlag, AV/SV nach Pauls Regel aus der Akte.
    Note: x,5 zugunsten des Kindes. AV: Ausgangspunkt c; ab 3 Mitarbeitsnoten im Zeitraum: Ø bis 1,7 b, bis 3,4 c, 3,5–4,4 d, ab 4,5 e (a nur über Vermerke).
@@ -2414,7 +2414,9 @@ async function zeigeNoten(gidStart,opt){
       const h=(x,n)=>x.filter(e=>n===1?e.d<hj2:e.d>=hj2);const hjw=[1,2].map(n=>r2(rechne(h(mm,n),h(te,n),h(ka,n)).z));
       if(halbjahre){const v=hjw.filter(x=>x!=null);z=v.length?mittel(v):null}
       const nMu=gilt([...mm,...te]).filter(e=>imHjAkt(e.d)).length,nKa=gilt(ka).filter(e=>imHjAkt(e.d)).length;
-      return {k:a.kuerzel,mm,te,ka,mu,sc,z,hjw,nMu,nKa,mmAlle:r.mm,mq:r.mq}});
+      // fürs ganze Schuljahr, unabhängig vom gewählten Zeitraum (Noten-Abgleich)
+      const imSj=x=>x.filter(e=>e.d>=`${sj}-08-01`&&e.d<`${+sj+1}-08-01`).sort((p,q)=>p.d.localeCompare(q.d));let m=0;const kaSj=imSj(r.ka).map(e=>{if(!e.alt)m++;return {...e,key:"Nr. "+(e.nr||(e.alt?m+1:m))}});
+      return {k:a.kuerzel,mm,te,ka,mu,sc,z,hjw,nMu,nKa,mmAlle:r.mm,mq:r.mq,kaSj,teSj:imSj(r.test)}});
     // Kurswechsel nach Beschluss (E-/G-Kurs, Wert des aktuellen Halbjahres)
     const kw=BS&&BS.kurswechsel&&typeof BS.kurswechsel==="object"?BS.kurswechsel:null;const kursE=/\bE[- ]?Kurs|erweitert/i.test(BS&&BS.kurs||""),kursG=/\bG[- ]?Kurs|grund/i.test(BS&&BS.kurs||"");
     const wechsel=d=>{if(!kw)return null;const v=d.hjw[hjAkt-1];if(v==null)return null;
@@ -2476,10 +2478,15 @@ async function zeigeNoten(gidStart,opt){
         <div class="actions"><button class="btn primary small" id="na-ok">Übernehmen</button><button class="btn ghost small" id="ne-zu">Abbrechen</button></div></div>`}
     // Nach LEB-online: Quelle wählen, Vorschau, Paket für den Helfer bereitlegen
     const lebQ=lebQuellen(daten,kaSp,kaVon,gilt);
-    let lebStand=null;try{if(window.chrome&&chrome.storage&&chrome.storage.local)lebStand=((await chrome.storage.local.get("saLebStand")).saLebStand||{})[gid]||null}catch{}
+    let lebStand=null,lebDa=false;try{if(window.chrome&&chrome.storage&&chrome.storage.local){const c=await chrome.storage.local.get(["saLebStand","saLebOrigin"]);lebDa=!!c.saLebOrigin;lebStand=window.saNotenAbgleich?saNotenAbgleich.standFinden(c.saLebStand,gid,g.akten.map(a=>a.kuerzel)):(c.saLebStand||{})[gid]||null}}catch{}   // ohne Helfer-Speicher gibt es keinen Stand aus LEB-online
     const bzN=t=>String(t||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/(muendlich bis) \d{1,2}\.\d{1,2}\.\d{4}/,"$1").replace(/klausur|klassenarbeit|\bka\b/g,"ka").replace(/\b(nr|nummer)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
     const inLeb=q=>{if(!lebStand)return null;const b=q.id==="mm"?null:bzN(q.titel);return b?lebStand.liste.find(e=>bzN(e.bez)===b)||null:null};
-    const lebStandHTML=lebStand&&lebStand.liste.length?`<div class="note n-lebstand"><strong>In LEB-online eingetragen</strong> (Stand ${esc(new Date(lebStand.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}): ${lebStand.liste.map(e=>`${esc(e.bez||"ohne Bezeichnung")}${e.datum?" ("+esc(e.datum)+")":""}${e.von!=null?` · ${e.noten}/${e.von} Noten`:""}`).join(" · ")}<br><span class="sub">Aktualisiert sich, sobald du in LEB-online die Leistungsüberprüfungen dieser Lerngruppe öffnest.</span></div>`:"";
+    const lebStandHTML=lebStand&&lebStand.liste.length?`<div class="note n-lebstand"><strong>In LEB-online eingetragen</strong> (Stand ${esc(new Date(lebStand.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"}))}): ${lebStand.liste.map(e=>`${esc(e.bez||"ohne Bezeichnung")}${e.datum?" ("+esc(e.datum)+")":""}${e.von!=null?` · ${e.noten}/${e.von} Noten`:""}`).join(" · ")}</div>`:"";
+    // Noten-Abgleich (ab 0.65): nur die Abweichungen zwischen Akten und LEB-online, siehe noten-abgleich.js
+    const datenSj=daten.map(d=>({k:d.k,mmAlle:d.mmAlle,mq:d.mq,ka:d.kaSj,te:d.teSj})),kaVonSj=(d,key)=>d.ka.filter(e=>e.key===key);
+    const abgl=!lebAus&&window.saNotenAbgleich&&!ed?{gid,stand:lebStand,quellen:lebQuellen(datenSj,[...new Set(datenSj.flatMap(d=>d.ka.map(e=>e.key)))].sort((a,b)=>a.localeCompare(b,"de",{numeric:true})),kaVonSj,gilt),daten:datenSj,sj,reihe,hand:store.get("leb-zuord-"+gid,{})||{},offen:store.get("leb-abgleich-auf",null),name:zeigN?nameVon:null,
+      nach:x=>{if(!lebQ.some(q=>q.id===x.q)){store.set("noten-zeitraum","sj");meldung="Zeitraum steht jetzt auf „Schuljahr“, weil diese Leistung sonst nicht dabei ist."}ed={typ:"leb",...x};zeichnen()},neu:()=>zeichnen(),sagen:(t,f)=>{const m=$("#n-guard");m.hidden=false;m.classList.toggle("ok",!f);m.textContent=t}}:null;
+    const abglHTML=!abgl?"":lebStand&&lebStand.liste.length?saNotenAbgleich.html(abgl):lebDa&&datenSj.some(d=>d.mmAlle.length||d.te.length||d.ka.length)?`<p class="note n-abgl-leer">Abgleich mit LEB-online: Für diese Lerngruppe gibt es noch keinen Stand. Öffne dort einmal die Leistungsüberprüfungen, dann stehen hier nur noch die Abweichungen. <button type="button" class="btn ghost small" id="na-erst">In LEB-online öffnen</button></p>`:"";
     if(ed&&ed.typ==="zg"){
       const vs={};daten.forEach(d=>{const a=g.akten.find(x=>x.kuerzel===d.k);vs[d.k]=zgVorschlag(a?a.text:"",d,imZr)});ed.vs=vs;ed.hj=`${sj}-${hjAkt}`;
       try{ed.hand=await zgHandLesen(gid,ed.hj);const c=await chrome.storage.local.get(["saLebZeugnis","saZgWas"]);ed.bereit=(c.saLebZeugnis||{}).eintraege||{};ed.was=ZG_WAS[c.saZgWas]?c.saZgWas:"beides"}catch{ed.hand=ed.hand||{};ed.bereit={};ed.was=ed.was||"beides"}   // ohne Helfer-Speicher: Fehler erscheint beim Ändern und Bereitlegen
@@ -2527,7 +2534,7 @@ async function zeigeNoten(gidStart,opt){
         ${lebAus?"":`<button class="btn ${ed&&ed.typ==="leb"?"primary":"ghost"} small" id="n-leb" title="Noten für LEB-online bereitlegen; der Helfer trägt sie dort ein">Nach LEB-online</button>`}
         <button class="btn ghost small" id="n-druck">Drucken</button>
       </div>
-      ${lebStandHTML}
+      ${abgl&&lebStand?"":lebStandHTML}${abglHTML}
       ${meldung?`<div class="guard" id="n-guard">${esc(meldung)}</div>`:`<div class="guard" id="n-guard" hidden></div>`}
       ${aendHTML}${edHTML}${beschlussHinweis()}
       <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Mitarbeit</th>${hatTests?"<th>Tests/sonst.</th>":""}<th>Ø mündl./sonst.</th>${kaSp.map(x=>`<th>Klausur ${esc(x)}</th>`).join("")}<th>Ø schriftl.</th><th>Zeugnis (Vorschlag)</th>${bearb?"<th></th>":""}</tr></thead>
@@ -2538,6 +2545,8 @@ async function zeigeNoten(gidStart,opt){
     const fehler=t=>{const g=$("#n-guard");g.hidden=false;g.textContent=t};
     const opDazu=o=>{const l=ops();l.push(o);opsSetzen(l);ed=null;zeichnen()};
     $("#n-close").addEventListener("click",()=>slot.innerHTML="");
+    if(abgl){saNotenAbgleich.verdrahten(slot,abgl);if($("#na-erst"))$("#na-erst").addEventListener("click",()=>saNotenAbgleich.oeffnen(abgl))}
+    if(window.saNotenAbgleich)saNotenAbgleich.beiNeu(()=>{if(!ed&&slot.querySelector("#n-gruppe"))zeichnen()});
     $("#n-gruppe").addEventListener("change",e=>{gid=e.target.value;namen={};ed=null;zeichnen()});
     $("#n-skala").addEventListener("change",e=>{const v=e.target.value,vorher=store.get(`skala-${gid}`,null);
       if(v==="auto")localStorage.removeItem("sa-skala-"+gid);else store.set(`skala-${gid}`,v);

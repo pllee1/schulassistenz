@@ -458,9 +458,12 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
     (async () => {
       const { ziele } = await lebZiele();
       const gruppe = Object.keys(ziele).find(g => ziele[g].bereich === m.bereich && String(ziele[g].id) === String(m.id)) || `${m.bereich}:${m.id}`;
-      const liste = m.liste.slice(0, 40).map(e => ({ bez: String(e.bez || "").slice(0, 80), datum: String(e.datum || "").slice(0, 10), art: +e.art || 0, noten: Number.isInteger(e.noten) ? e.noten : null, von: Number.isInteger(e.von) ? e.von : null }));
+      const liste = m.liste.slice(0, 40).map(e => ({ bez: String(e.bez || "").slice(0, 80), datum: String(e.datum || "").slice(0, 10), art: +e.art || 0, noten: Number.isInteger(e.noten) ? e.noten : null, von: Number.isInteger(e.von) ? e.von : null,
+        ...(e.werte && typeof e.werte === "object" ? { fremd: +e.fremd || 0, werte: Object.fromEntries(Object.entries(e.werte).slice(0, 400).filter(([k, v]) => /^[\w-]{1,20}$/.test(k) && (v === null || Number.isInteger(v) && v >= 0 && v <= 6))) } : {}) }));   // nur Kürzel und ganze Noten
       const { saLebStand } = await chrome.storage.local.get("saLebStand");
-      await chrome.storage.local.set({ saLebStand: { ...(saLebStand || {}), [gruppe]: { zeit: Date.now(), liste } } });
+      // Stände der letzten 200 Tage reichen (ein Schulhalbjahr); ältere fallen weg
+      const alt = Object.fromEntries(Object.entries(saLebStand || {}).filter(([k, s]) => k !== gruppe && s && Date.now() - s.zeit < 200 * 864e5));
+      await chrome.storage.local.set({ saLebStand: { ...alt, [gruppe]: { zeit: Date.now(), liste } } });
     })().catch(() => { });
     return;
   }
@@ -508,7 +511,7 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
           if (r && r.origin === origin && r.sid && /^[\w-]{10,200}$/.test(r.sid)) { tab = saLebSitzung.tabId; sid = r.sid; }
         } catch { }
       }
-      if (!tab) return { ok: false, fehler: "Bitte LEB-online in einem Tab öffnen und anmelden (nur einmal, nicht in mehreren Fenstern). Dann hier noch einmal „Direkt in LEB-online“ klicken, der Helfer schaltet dann genau diesen Tab weiter. Alternativ in LEB Noten PLUS › Kurse bzw. Klassen anklicken, der Helfer macht von dort weiter." };
+      if (!tab) return { ok: false, fehler: "Bitte LEB-online in einem Tab öffnen und anmelden (nur einmal, nicht in mehreren Fenstern). Dann hier noch einmal klicken, der Helfer schaltet dann genau diesen Tab weiter. Alternativ in LEB Noten PLUS › Kurse bzw. Klassen anklicken, der Helfer macht von dort weiter." };
       let url, hinweis;
       if (ziel) { url = `${origin}/lernstandskontrolle/${ziel.bereich}/leistungen/index.php?sid=${encodeURIComponent(sid)}&${ziel.bereich === "kurse" ? "kurse_id" : "zeug_klassen_faecher_id"}=${encodeURIComponent(ziel.id)}`; hinweis = "Der LEB-Tab zeigt jetzt die Leistungsüberprüfungen."; }
       else { url = `${origin}/lernstandskontrolle/kurse/index.php?sid=${encodeURIComponent(sid)}`; hinweis = "Einmalig: In LEB-online die Zeile dieser Lerngruppe anklicken und „Merken und weiter“."; }
