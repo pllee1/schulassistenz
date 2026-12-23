@@ -222,7 +222,7 @@ footer{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 1
 .r-tab textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
 .r-tab tr.fehlt td{background:var(--warn-soft)}
 .r-tab-wrap{overflow-x:auto}
-.kl-tab td{vertical-align:middle}
+.kl-tab td{vertical-align:middle}.kl-tab td small{font-size:12px}
 .n-steuer{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .n-tab td,.n-tab th{white-space:nowrap}.n-tab td.b{font-weight:600}.n-tab td.z{font-weight:700;color:var(--accent)}.n-tab td.z small{font-weight:400;color:var(--muted);font-size:12px}
 .n-tab tfoot td{border-top:2px solid var(--line);color:var(--muted);font-size:12.5px}
@@ -614,7 +614,7 @@ button.is-auf:hover .wu-neben{color:var(--ink)}button.is-auf:focus-visible{outli
 @media (max-width:900px){.heute-grid,.lg{grid-template-columns:1fr}.lg-leiste{position:static}}
 
 /* Ein-/Ausklappen (0.23.1) */
-.klapp-t{cursor:pointer;user-select:none;border-radius:6px}
+.klapp-t{cursor:pointer;user-select:none;border-radius:6px;min-height:24px}
 .klapp-t::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.55;transition:transform .15s}
 .zu>.klapp-t::after,.zu>.klapp-kopf .klapp-t::after,.zu .nx-kopf .klapp-t::after{transform:rotate(-45deg);margin-bottom:1px}
 .klapp-t:hover::after{opacity:1}
@@ -634,6 +634,40 @@ html{scroll-padding-top:90px}
 /* Inhalte breiter als das Fenster: Raster-Spalte darf schrumpfen, breite Tabellen scrollen in ihrem Rahmen (Checkliste 2/3) */
 .panel{grid-template-columns:minmax(0,1fr)}
 .dialog-box:has(.kf-wrap){width:min(1500px,100%)}
+/* Funktionen finden (ab 0.66, funktionen.js) */
+.fk{display:grid!important;gap:14px;columns:auto!important}
+.fk-karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.fk-karte{display:grid;gap:3px;align-content:start;padding:14px 16px;min-height:112px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;text-decoration:none;color:var(--ink)}
+.fk-karte:hover{border-color:var(--c);background:var(--surface2)}
+.fk-karte b{font-family:var(--f-display);font-size:17px;color:var(--c)}.fk-karte span{font-size:13.5px;overflow-wrap:anywhere}.fk-karte small{font-size:12px;color:var(--muted);margin-top:auto}
+.fk-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fk-chip{all:unset;box-sizing:border-box;cursor:pointer;font-size:13px;line-height:1.3;min-height:28px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--surface)}
+.fk-chip:hover{color:var(--ink);border-color:var(--accent)}.fk-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fk-chip[aria-current="page"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
+.fk-gr{justify-self:start}
+.fk-teile{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.fk-teil{min-width:0;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c,var(--line));border-radius:12px;padding:12px 14px 8px}
+.fk-teil h3{font-style:normal;font-weight:700;font-size:15.5px;margin:0 0 6px}.fk-n{font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+.fk-liste .tile{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;min-height:0}.fk-liste .tile:first-child{border-top:0}
+.fk-liste .tile:hover{background:var(--surface2)}.fk-liste .meta{display:none}.fk-liste .tile .go{padding:8px 34px 8px 4px;gap:1px}
+.fk-liste .ort{font-size:12px;color:var(--accent);overflow-wrap:anywhere}
+.fk-mehr{margin:6px 0}.wz-gruppe .tile.fremd strong::after{content:attr(data-ort);font-size:12px;font-weight:700;color:var(--accent);margin-left:7px}
+.fk-alles{columns:3 280px;column-gap:16px}
+.schnell .ort{display:none}.fk-favh{flex:1 1 100%}.fk-favh a,.leb-menue a{color:var(--accent)}
+.weg .hinweis-warn .btn{margin-left:10px}.weg-liste{margin:0;padding-left:22px;display:grid;gap:6px;font-size:14px;overflow-wrap:anywhere}
+.lg-kopf{position:relative}
+.leb-menue{position:absolute;right:0;top:calc(100% + 6px);z-index:15;width:min(360px,100%);display:grid;gap:4px;padding:12px;background:var(--surface2);border:1px solid var(--accent);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.leb-menue button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;padding:7px 10px;border-radius:8px}.leb-menue button:hover{background:var(--accent-soft)}.leb-menue button:focus-visible{outline:2px solid var(--accent)}
+.leb-menue b{font-size:14px;font-weight:600}.leb-menue small{font-size:12.5px;color:var(--muted)}.leb-menue a{font-size:13px;padding:6px 10px}
+.sa-finde{outline:3px solid var(--warn)!important;outline-offset:4px;border-radius:8px;animation:sa-finde 1s ease-in-out 3}
+@keyframes sa-finde{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.sa-finde{animation:none}}
+.n-sicht{margin-top:-2px}.n-selten{flex:1 1 260px;font-size:13px}.n-selten summary{cursor:pointer;color:var(--accent);min-height:24px}.n-selten[open]{flex-basis:100%}.n-selten .n-steuer{margin-top:8px}
+.group{width:calc(100% + 12px)}
+/* Dauerhinweise nur auf „Heute“, sonst erinnert der Punkt am Zahnrad */
+body:not([data-ansicht="heute"]) #einr-hw,body:not([data-ansicht="heute"]) #sich-hinweis{display:none}
+.einst-grid{display:block;columns:3 290px;column-gap:14px}.einst-grid .karte{break-inside:avoid;margin:0 0 14px}
+@media print{.sa-finde{outline:0!important}}
 </style>
 </head>
 <body>
@@ -649,7 +683,7 @@ html{scroll-padding-top:90px}
       <a href="#werkzeuge" data-v="werkzeuge" title="Werkzeuge (Alt+3)">Werkzeuge</a>
     </nav>
     <div class="search">
-      <input id="q" type="search" placeholder="Suchen oder Auftrag an die KI …" aria-label="Werkzeug, Lerngruppe oder Kürzel suchen" autocomplete="off">
+      <input id="q" type="search" placeholder="Was suchst du? z. B. AV eintragen, Folie, 10d …" aria-label="Funktion, Lerngruppe oder Kürzel suchen" autocomplete="off">
       <kbd class="such-taste" aria-hidden="true">/</kbd>
     </div>
     <a class="rad" id="nav-einst" href="#einstellungen" data-v="einstellungen" aria-label="Einrichtung und Daten" title="Einrichtung und Daten (Alt+0)">⚙<span class="punkt" id="rad-punkt" hidden></span></a>
@@ -716,13 +750,14 @@ html{scroll-padding-top:90px}
 
   <!-- Werkzeuge -->
   <section class="ansicht" id="v-werkzeuge" data-v="werkzeuge" hidden aria-labelledby="all-h">
-    <div class="wz-kopf"><h2 id="all-h">Werkzeuge</h2><p class="note" id="wz-hinweis">Alles auf einer Seite, nach Tätigkeit sortiert. ★ setzt ein Werkzeug in den Schnellstart. „PC“ heißt: läuft auf diesem Rechner, ohne KI.</p></div>
+    <div class="wz-kopf"><h2 id="all-h">Werkzeuge</h2><p class="note" id="wz-hinweis"></p></div>
     <div class="tiles" id="area"></div>
   </section>
 
   <!-- Einrichtung & Daten -->
   <section class="ansicht" id="v-einstellungen" data-v="einstellungen" hidden aria-labelledby="einst-h">
     <div class="wz-kopf"><h2 id="einst-h">Einrichtung &amp; Daten</h2><div class="status" id="status"></div></div>
+    <nav class="fk-nav" id="einst-sprung" aria-label="Zu einem Abschnitt springen"></nav>
     <section id="einr" hidden aria-label="Einrichtung auf diesem PC"></section>
     <div class="einst-grid">
       <section class="karte" id="einst-assi" aria-label="Geführte Einrichtung"></section>

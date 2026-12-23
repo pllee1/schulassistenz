@@ -31,9 +31,9 @@ Seit Helfer 0.23 hat die Startseite drei Bereiche und ein Zahnrad. Jede Funktion
 
 - **Heute:** deine Stunden des Tages. An der laufenden bzw. nächsten Stunde steht der Knopf „● Live-Beobachtung“, daneben „Gruppe“. Darunter die Woche mit Kalender, unten der **Schnellstart** (Werkzeuge mit ★). Rechts **Als Nächstes** (die vier dringendsten Punkte, „Alle Termine ansehen“ für die ganze Liste). Ist einer Stunde noch keine Lerngruppe zugeordnet, steht dort „Lerngruppe zuordnen“.
 - **Lerngruppen:** links deine Gruppen, rechts die gewählte Gruppe mit sechs Reitern: **Akten**, **Noten**, **Fehlzeiten**, **Stoff & Themen**, **Konferenz**, **Namen & Kürzel** (Namensliste, Abgleich mit WebUntis, Kürzel verknüpfen, Code-Zuordnung, Kürzel nachschlagen). Oben „● Live-Beobachtung“ und „Nach LEB-online“, unten Aufträge an Claude, bei denen die Gruppe schon eingetragen ist.
-- **Werkzeuge:** alle Aufträge an Claude und die Werkzeuge auf diesem Rechner (Kennzeichen „PC“) auf einer Seite, in sieben Gruppen. ★ setzt ein Werkzeug in den Schnellstart.
+- **Werkzeuge (seit Helfer 0.66 „Was hast du vor?“):** neun Bereiche, zum Beispiel „Noten & Prüfungen“ oder „Zeugnis & Konferenz“. Jeder Bereich trennt, was im Helfer geht, was als Kasten in LEB-online, WebUntis oder IServ steht und was ein Auftrag an die KI ist. Die blaue Zeile nennt den Ort, ein Klick bringt dich hin und umrandet den Knopf kurz. „Für Lerngruppe“ legt fest, welche Gruppe sich öffnet. „Alles auf einer Seite“ zeigt die ganze Liste. ★ setzt eine Funktion in den Schnellstart.
 - **⚙ Einrichtung & Daten:** Einrichtung prüfen, Sicherung, Neu einlesen, Ordner wählen, Stundenplan-Link, Kalender, Outlook-Export, Dateien und Ordner (Schulprofil, Kürzelliste, Akten-Ordner, Ausgaben). Ein Punkt am Zahnrad heißt: hier ist etwas zu tun.
-- **Suchfeld oben:** findet Werkzeuge, Lerngruppen und Kürzel (z. B. „M07“ öffnet die Akte). Umlaute dürfen als ae/oe/ue getippt werden. Enter öffnet den ersten Treffer. Findet die Suche nichts, schickst du den Text direkt an Claude.
+- **Suchfeld oben:** findet jede Funktion, auch Knöpfe in den Reitern und die Kästen in LEB-online, WebUntis und IServ (z. B. „AV/SV in LEB eintragen“), dazu Lerngruppen und Kürzel (z. B. „M07“ öffnet die Akte). Ein Tippfehler und ae/oe/ue statt Umlaut sind kein Problem. Enter öffnet den ersten Treffer. Findet die Suche nichts, schickst du den Text direkt an die KI.
 - **Fenster** (Auftrag an Claude, Termine, Sicherung …) erscheinen mittig über der Seite. In der Lerngruppe erscheinen sie im Inhaltsbereich; nach „Schließen“ ist der Reiter wieder da.
 - **Namen ändern:** Doppelklick auf einen Namen (Akten mit „Namen einblenden“, Noten, Live-Beobachtung) öffnet ein kleines Feld. Enter speichert in der Kürzelliste, Esc bricht ab. Namen stehen nur dort, deshalb ist der neue Name danach überall zu sehen. Die Kürzel ändern sich nicht.
 - **Tastatur:** `/` Suche, `Esc` Fenster schließen, `Alt`+`1`/`2`/`3` Heute, Lerngruppen, Werkzeuge, `Alt`+`0` Einrichtung & Daten. Die Zurück-Taste des Browsers springt zur vorigen Ansicht; die Seite öffnet beim nächsten Mal dort, wo du warst.
@@ -214,7 +214,9 @@ Findet die Startseite lesbare Kürzellisten, bietet sie oben **Kürzellisten ver
 
 Für Schulen mit LEB-online (Noten PLUS). Der Helfer füllt dort Formulare aus, **„Speichern“ klickst du immer selbst**. Er klickt nie „Löschen“ und überschreibt keine vorhandene Note ohne dein Häkchen.
 
-1. Notenübersicht › Lerngruppe wählen › **Nach LEB-online**.
+Seit Helfer 0.66 öffnet **Nach LEB-online** oben in der Lerngruppe ein Menü mit allen Wegen: einzelne Leistung, Zeugnis (Note, AV und SV), Fehltage fürs Zeugnis, AV und SV der Klasse mit Bemerkung, ILE PLUS. Für eine einzelne Leistung:
+
+1. Lerngruppe wählen › **Nach LEB-online** › **Einzelne Leistung**.
 2. Unter „Was“ wählen: eine Klassenarbeit, einen Test oder ein Referat (je Datum) oder **Mündliche Note (Quartal)**. Bei der mündlichen Note wird der Durchschnitt der Mitarbeitsnoten im gewählten Quartal auf eine ganze Note gerundet. Leistungsart und Bezeichnung lassen sich ändern.
 3. Vorschau prüfen, dann **Für LEB-online bereitlegen**. Die Noten liegen zusammen mit den Namen aus deiner Kürzelliste nur in diesem Browser und höchstens 12 Stunden (bis Chrome geschlossen wird).
 4. In LEB-online: Noten PLUS › Klassen oder Kurse › Leistungsüberprüfungen › **Anlegen**. Oben rechts erscheint der Helfer-Kasten, „Formular vorausfüllen“ setzt Leistungsart, Datum und Bezeichnung. Gewichtung prüfen, selbst speichern.

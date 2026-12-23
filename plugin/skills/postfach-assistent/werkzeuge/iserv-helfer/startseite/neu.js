@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.66.0", punkte: [
+    "Funktionen finden: Das Suchfeld oben kennt jetzt jede Funktion, auch die Kästen in LEB-online, WebUntis und IServ, zum Beispiel „AV eintragen“. Ein Klick bringt dich hin und umrandet den Knopf kurz.",
+    "„Werkzeuge“ fragt jetzt „Was hast du vor?“ und sortiert alles nach neun Bereichen. Unter jeder Funktion steht, wo sie sonst zu finden ist.",
+    "Lerngruppen: „Nach LEB-online“ zeigt alle Wege auf einmal (einzelne Leistung, Zeugnis mit AV und SV, Fehltage, Bemerkungen, ILE PLUS). In den Noten stehen die Knöpfe vorn, Skala und Gewichtung sind aufklappbar.",
+  ] },
   { v: "0.65.0", punkte: [
     "Lerngruppen: Der neue Reiter „Stoff & Themen“ zeigt die Themenliste eines Kurses und je Kind den verpassten Stoff mit Hausaufgaben. „+ Neue Lerngruppe“ holt Kurs und Namen aus WebUntis, unter „Namen & Kürzel“ siehst du Zu- und Abgänge. Unter „Werkzeuge“ findest du „Raum und Termin finden“.",
     "Zeugnisse: Der Helfer zählt in LEB-online, wer schon Noten eingetragen hat. Die Notenübersicht vergleicht deine Noten mit LEB-online, die Konferenz-Mappe zeigt Notensprünge zum letzten Zeugnis.",

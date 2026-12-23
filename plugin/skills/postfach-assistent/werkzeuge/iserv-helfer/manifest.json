@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Schulassistenz-Helfer",
-  "version": "0.65.0",
+  "version": "0.66.0",
   "description": "Startseite für Lehrkräfte: Stundenplan, IServ, WebUntis und LEB-online. Namen bleiben auf dem Rechner, an die KI gehen nur Kürzel.",
   "homepage_url": "https://pllee1.github.io/schulassistenz/",
   "permissions": [
