@@ -471,75 +471,6 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
     lebZiele().then(({ ziele }) => antwort({ ziel: ziele[m.gruppe] || null })).catch(() => antwort({ ziel: null }));
     return true;
   }
-  // ILE PLUS: Seite eines Kindes (oder die Klassenliste) im offenen LEB-Tab öffnen. Gleiche Sitzungs-Regel wie leb-oeffnen.
-  if (m.cmd === "leb-ile-oeffnen") {
-    (async () => {
-      const { saLebOrigin, saLebIleKinder = {} } = await chrome.storage.local.get(["saLebOrigin", "saLebIleKinder"]);
-      const { saLebSitzung } = await chrome.storage.session.get("saLebSitzung");
-      const origin = (saLebSitzung && saLebSitzung.origin) || saLebOrigin;
-      if (!origin) return { ok: false, fehler: "Der Helfer kennt LEB-online noch nicht. Bitte LEB-online einmal öffnen und anmelden." };
-      let tab = null, sid = null;
-      if (saLebSitzung && saLebSitzung.tabId != null) {
-        try { const r = await chrome.tabs.sendMessage(saLebSitzung.tabId, { cmd: "leb-sid-jetzt" }, { frameId: 0 });
-          if (r && r.origin === origin && r.sid && /^[\w-]{10,200}$/.test(r.sid)) { tab = saLebSitzung.tabId; sid = r.sid; } } catch { }
-      }
-      if (!tab) return { ok: false, fehler: "Bitte LEB-online in einem Tab öffnen und anmelden (nur in einem Fenster). Dann hier noch einmal klicken, der Helfer schaltet diesen Tab weiter." };
-      const id = saLebIleKinder[m.k]; const e = encodeURIComponent; let url, hinweis;
-      if (id && /^\d+$/.test(id.schueler || "")) { const kurs = id.bereich === "kurse";
-        url = `${origin}/ile/details/index.php?sid=${e(sid)}&bereich=${kurs ? "kurse" : "klassen"}&${kurs ? "kurse_id=" + e(id.kurse_id) + "&kurse_schueler_id=" : "klassen_id=" + e(id.klassen_id) + "&klassen_schueler_id="}${e(id.schueler)}`; }
-      else { url = `${origin}/ile/index.php?sid=${e(sid)}&bereich=klassen`; hinweis = "Einmalig: In ILE PLUS die Klasse öffnen. Danach kennt der Helfer die Kinder und öffnet sie direkt."; }
-      await chrome.tabs.update(tab, { url, active: true });
-      try { if (saLebSitzung.windowId != null) await chrome.windows.update(saLebSitzung.windowId, { focused: true }); } catch { }
-      return { ok: true, hinweis };
-    })().then(antwort).catch(e => antwort({ ok: false, fehler: "Helfer-Fehler (" + String((e && e.message) || e) + ")." }));
-    return true;
-  }
-  // LEB-online nur nach vorn holen (Startseite › Werkzeuge). Schaltet den offenen Tab nicht weiter, damit nichts Ungespeichertes verloren geht.
-  if (m.cmd === "leb-zeigen") {
-    (async () => {
-      const { saLebOrigin } = await chrome.storage.local.get("saLebOrigin");
-      const { saLebSitzung } = await chrome.storage.session.get("saLebSitzung");
-      const origin = (saLebSitzung && saLebSitzung.origin) || saLebOrigin || (await lebZiele()).adresse;
-      if (!origin) return { ok: false, fehler: "Der Helfer kennt LEB-online noch nicht. Bitte LEB-online einmal selbst öffnen und anmelden." };
-      if (saLebSitzung && saLebSitzung.tabId != null) {
-        // Ein zweiter LEB-Tab meldet den ersten ab: Solange der bekannte Tab noch bei LEB-online ist, immer diesen nehmen
-        let tab = null; try { tab = await chrome.tabs.get(saLebSitzung.tabId); } catch (e) { /* Tab ist geschlossen: unten neu öffnen */ }
-        if (tab && String(tab.url || "").startsWith(origin + "/")) {
-          await chrome.tabs.update(tab.id, { active: true }); await chrome.windows.update(tab.windowId, { focused: true }); return { ok: true };
-        }
-      }
-      await chrome.tabs.create({ url: origin + "/" });
-      return { ok: true };
-    })().then(antwort).catch(e => antwort({ ok: false, fehler: "LEB-online ließ sich nicht öffnen. Bitte selbst in einem Tab öffnen." }));
-    return true;
-  }
-  if (m.cmd === "leb-oeffnen") {
-    (async () => {
-      const { saLebOrigin } = await chrome.storage.local.get("saLebOrigin");
-      const { ziele, adresse } = await lebZiele();
-      const { saLebSitzung } = await chrome.storage.session.get("saLebSitzung");
-      const origin = (saLebSitzung && saLebSitzung.origin) || saLebOrigin || adresse;
-      if (!origin) return { ok: false, fehler: "Der Helfer kennt LEB-online noch nicht. Bitte LEB-online einmal öffnen, anmelden und Noten PLUS anklicken. Danach klappt der direkte Weg." };
-      const ziel = ziele[m.gruppe];
-      // Nie einen neuen Tab mit gespeicherter Sitzungsnummer öffnen: LEB-online meldet dann ab.
-      // Stattdessen den offenen LEB-Tab nach seiner aktuellen Sitzung fragen und genau diesen Tab weiterschalten.
-      let tab = null, sid = null;
-      if (saLebSitzung && saLebSitzung.tabId != null) {
-        try {
-          const r = await chrome.tabs.sendMessage(saLebSitzung.tabId, { cmd: "leb-sid-jetzt" }, { frameId: 0 });
-          if (r && r.origin === origin && r.sid && /^[\w-]{10,200}$/.test(r.sid)) { tab = saLebSitzung.tabId; sid = r.sid; }
-        } catch { }
-      }
-      if (!tab) return { ok: false, fehler: "Bitte LEB-online in einem Tab öffnen und anmelden (nur einmal, nicht in mehreren Fenstern). Dann hier noch einmal klicken, der Helfer schaltet dann genau diesen Tab weiter. Alternativ in LEB Noten PLUS › Kurse bzw. Klassen anklicken, der Helfer macht von dort weiter." };
-      let url, hinweis;
-      if (ziel) { url = `${origin}/lernstandskontrolle/${ziel.bereich}/leistungen/index.php?sid=${encodeURIComponent(sid)}&${ziel.bereich === "kurse" ? "kurse_id" : "zeug_klassen_faecher_id"}=${encodeURIComponent(ziel.id)}`; hinweis = "Der LEB-Tab zeigt jetzt die Leistungsüberprüfungen."; }
-      else { url = `${origin}/lernstandskontrolle/kurse/index.php?sid=${encodeURIComponent(sid)}`; hinweis = "Einmalig: In LEB-online die Zeile dieser Lerngruppe anklicken und „Merken und weiter“."; }
-      await chrome.tabs.update(tab, { url, active: true });
-      try { if (saLebSitzung.windowId != null) await chrome.windows.update(saLebSitzung.windowId, { focused: true }); } catch { }
-      return { ok: true, hinweis };
-    })().then(antwort).catch(e => antwort({ ok: false, fehler: "Helfer-Fehler (" + String((e && e.message) || e) + ")." }));
-    return true;
-  }
 });
 
 /* IServ-Klassenbuch: Statistik-Export für die Akten (ab 0.25).
@@ -626,6 +557,7 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
 });
 
 /* Schnittstellen-Probe (ab 0.29): eigener Baustein, siehe probe-bg.js */
+importScripts("leb-bg.js");
 importScripts("probe-bg.js");
 /* WebUntis direkt lesen (ab 0.32): eigener Baustein, siehe webuntis-bg.js */
 importScripts("webuntis-bg.js", "webuntis-mehr.js");

@@ -15,11 +15,9 @@
   const istListeL = !istBewerten && !istAnlegen && /\/leistungen\/index\.php$/.test(location.pathname) && !!U.searchParams.get(gParam(bereich));
   const istListeG = !istBewerten && !istAnlegen && /\/lernstandskontrolle\/(kurse|klassen)\/index\.php$/.test(location.pathname);
   // Sitzung merken (nur in diesem Browser), damit die Startseite LEB-online direkt an der richtigen Stelle öffnen kann
-  // Nur das Hauptfenster (kein Popup, kein Rahmen) meldet sich; die Startseite steuert später genau diesen Tab an.
+  // Nur das Hauptfenster (kein Popup, kein Rahmen) meldet sich; die Startseite steuert später genau diesen Tab an und liest die Sitzung dann frisch aus ihm (leb-bg.js).
   const istHaupt = window.top === window && !window.opener;
   if (sid && istHaupt) try { chrome.runtime.sendMessage({ cmd: "leb-sitzung", origin: location.origin, sid }).catch(() => { }); } catch { }
-  // Die Startseite fragt vor dem Wechsel nach der aktuellen Sitzung dieses Tabs (nie eine gespeicherte, alte).
-  if (istHaupt) try { chrome.runtime.onMessage.addListener((m, _s, antwort) => { if (m && m.cmd === "leb-sid-jetzt") { antwort({ origin: location.origin, sid: new URL(location.href).searchParams.get("sid") || null }); } }); } catch { }
   if (!istBewerten && !istAnlegen && !istListeL && !istListeG) return;
 
   // ---------- Namen vergleichen ----------
