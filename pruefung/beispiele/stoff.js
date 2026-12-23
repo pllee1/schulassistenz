@@ -7,7 +7,7 @@ const FALL=window.ST_FALL||"",extrem=FALL==="extrem",verpasst=["verpasst","kind"
 const w=await wuNachbau({fall:FALL,n:extrem?40:21});
 ordner.zustand="an";ordner.gruppen=[{id:gid,gruppeText:"fach: "+(gid==="10-ma-e"?"Mathematik":gid==="10-theater"?"Theater":"Informatik"),akten:Object.keys(w.namen).map(k=>({kuerzel:k,text:""}))}];window.namenLesen=async()=>w.namen;
 store.set("st-sicht",verpasst?"verpasst":"themen");if(extrem){store.set("st-zeit-verpasst","jahr");store.set("st-namen",true)}else if(verpasst)store.set("st-zeit-verpasst","w4");
-location.hash=`#gruppe/${gid}/stoff`;await new Promise(r=>setTimeout(r,600));if(FALL==="neu")return;
+location.hash=`#gruppe/${gid}/stoff`;for(let i=0;i<100&&!document.querySelector("#st-holen");i++)await new Promise(r=>setTimeout(r,50));await new Promise(r=>setTimeout(r,300));if(FALL==="neu")return;
 document.querySelector("#st-holen").click();
 for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,60));if(document.querySelector("#st-erg .st-tab,#st-erg .st-kinder,[data-wm-neu],[data-q]")||(FALL==="laeuft"&&i>15)||(/leer|niemand/.test(FALL)&&/Stand heute/.test(document.querySelector(".st-leiste").textContent)))break}
 if(FALL==="kind"||extrem||FALL==="ohnehaus"){const b=[...document.querySelectorAll(".st-kinder [data-kind]")];b[extrem?3:1].click()}

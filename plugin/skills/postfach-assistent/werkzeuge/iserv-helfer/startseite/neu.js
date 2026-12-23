@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.65.0", punkte: [
+    "Lerngruppen: Der neue Reiter „Stoff & Themen“ zeigt die Themenliste eines Kurses und je Kind den verpassten Stoff mit Hausaufgaben. „+ Neue Lerngruppe“ holt Kurs und Namen aus WebUntis, unter „Namen & Kürzel“ siehst du Zu- und Abgänge. Unter „Werkzeuge“ findest du „Raum und Termin finden“.",
+    "Zeugnisse: Der Helfer zählt in LEB-online, wer schon Noten eingetragen hat. Die Notenübersicht vergleicht deine Noten mit LEB-online, die Konferenz-Mappe zeigt Notensprünge zum letzten Zeugnis.",
+    "WebUntis-Kasten: Klassenarbeiten stehen in der Wochenansicht, offene Klassenbuch-Stunden gelten fürs ganze Schuljahr, und ein neuer Stundenplan wird gemeldet. Behoben: Vermerke aus dem IServ-Klassenbuch ließen sich nicht einlesen, sobald ein Kind einen Doppelnamen hatte.",
+  ] },
   { v: "0.64.0", punkte: [
     "Fehlzeiten-Ampel: „Aus WebUntis holen“ holt die Fehlzeiten deiner Klasse und deiner Kurse jetzt ohne Datei und zeigt den Rechenweg. Unter „Regeln anpassen“ stellst du ein, welche Gründe als entschuldigt zählen und ob Krankmeldungen der Eltern aus IServ dazugehören.",
     "Neu in der Ampel: Abgleich der Krankmeldungen mit WebUntis, ein Fristwächter für offene Fehlzeiten und die Fehltage fürs Zeugnis, die der Helfer in LEB-online für dich ausfüllt. Speichern musst du dort selbst.",

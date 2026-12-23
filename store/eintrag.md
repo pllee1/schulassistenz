@@ -24,6 +24,7 @@ HEUTE AUF EINEN BLICK
 • Termine aus dem IServ-Kalender, Stichtage wie Bewertungsstopp mit passender Aufgabe
 • Ungelesene Mails, Krankmeldungen und offene Anträge aus IServ
 • Prüfungen, Hausaufgaben und offene Klassenbuch-Stunden
+• Freie Räume und gemeinsame Freistunden finden
 
 IM UNTERRICHT
 • Live-Beobachtung: Mitarbeit, Arbeits- und Sozialverhalten, Notizen je Kind mit einem Klick
