@@ -385,7 +385,7 @@ function lebKarte(){
   const frisch=x=>x&&x.zeit&&Date.now()-x.zeit<=14*864e5?x:null;const e=frisch(lebEintrag),s=frisch(lebStatus)||(e?{zeit:e.zeit,klasse:e.klasse,halbjahr:e.halbjahr}:null);if(!s)return null;
   const hj=s.halbjahr||String(((s.kb&&Object.keys(s.kb).filter(k=>/^[12]$/.test(k)))||[]).slice(-1)[0]||"");
   // Der Stand der ganzen Klasse zählt vor den Statusbildern, solange er höchstens einen Tag älter ist
-  const f=e&&e.zeit>s.zeit-864e5?e.zeilen.filter(z=>z.da<z.von).map(z=>({fach:z.fach+(z.teil?` ${z.teil}`:""),status:z.da?"angefangen":"offen",noten:z.da,von:z.von})):(s.faecher||[]).filter(x=>x.status!=="fertig");const kb=(s.kb&&s.kb[hj])||{};const kOffen=(kb.offen||0)+(kb.angefangen||0)+(kb["?"]||0);
+  const f=e&&e.zeit>s.zeit-864e5?e.zeilen.filter(z=>z.da<z.von).map(z=>({fach:z.fach+(z.teil?` ${z.teil}`:""),status:z.da?"angefangen":"offen",noten:z.da,von:z.von})).concat(e.ohneWpk?[{fach:"Wahlpflichtkurs (nicht zu sehen)",status:"offen",noten:0,von:e.ohneWpk}]:[]):(s.faecher||[]).filter(x=>x.status!=="fertig");const kb=(s.kb&&s.kb[hj])||{};const kOffen=(kb.offen||0)+(kb.angefangen||0)+(kb["?"]||0);
   const ku=(s.kurse||[]).filter(x=>(x.status||[])[(+hj||1)-1]&&x.status[(+hj||1)-1]!=="fertig");
   if(!f.length&&!kOffen&&!ku.length)return null;
   const iso=isoTag(new Date(s.zeit));

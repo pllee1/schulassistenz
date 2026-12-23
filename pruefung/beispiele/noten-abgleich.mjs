@@ -57,6 +57,10 @@ gleich("Bezeichnungen", await s.evaluate(() => { const q = [{ id: "ka:Nr. 1", ty
   return [z("Klausur Nr. 1", 2), z("2. Klassenarbeit Säuren", 2), z("KA 3", 2, "03.12.2026"), z("schriftliche Arbeit", 2, "03.12.2026"), z("Mitarbeit Q2", 1), z("mündlich bis 23.12.2026", 1), z("mündliche Mitarbeit", 1), z("Referat", 1), z("Referat", 1, "", { "referat|1": "nie" }), z("Referat", 1, "", { "referat|1": "mm:1" })]; }),
   ["ka:Nr. 1", "ka:Nr. 2", null, "ka:Nr. 2", "mm:2", "mm:bis", null, null, "nie", "mm:1"]);
 
+gleich("Quartal nach dem Datum vorgeschlagen", await s.evaluate(() => { const T = saNotenAbgleich._test, q = [{ id: "mm", typ: "mm", titel: "Mündliche Note", art: 1 }], f = (datum, art = 1, bez = "mündlich/ fachspezifisch") => T.vorschlag({ bez, art, datum }, q, "2026"); const [a, b] = [lebQuartal("2026", null, 1), lebQuartal("2026", null, 2)].map(v => v[0].split("-").reverse().join("."));
+  return [f(a), f(b), f(""), f(b, 2, "KA 2"), T.vorschlag({ bez: "mündlich", art: 1, datum: b }, [], "2026")]; }), ["mm:1", "mm:2", "", "", ""]);
+gleich("Gleiche Bezeichnung, zwei Tage: jede Wahl gilt für sich", await s.evaluate(() => { const T = saNotenAbgleich._test, q = [{ id: "mm", typ: "mm", titel: "Mündliche Note", art: 1 }], h = { "muendlich fachspezifisch|1|2026-10-09": "mm:1" }; return ["09.10.2026", "18.12.2026"].map(datum => { const x = T.zuordnen({ bez: "mündlich/ fachspezifisch", art: 1, datum }, q, "2026", h); return x && x.id; }); }), ["mm:1", null]);
+
 // Knopf „Nach LEB-online“ öffnet genau diese Leistung mit der Bezeichnung aus LEB
 await s.click('.na-nach[data-i="0"]'); await s.waitForSelector("#lb-q");
 gleich("Nach LEB-online mit passender Leistung", await s.evaluate(() => [document.querySelector("#lb-q").value, document.querySelector("#lb-bez").value]), ["ka:Nr. 1", "1. Klassenarbeit"]);
@@ -65,5 +69,11 @@ await s.click("#ne-zu"); await s.waitForSelector("#n-abgl", { timeout: 8000 });
 await s.click("#n-abgl summary"); await s.waitForTimeout(200);
 ausnahme[12] = {}; await leb.reload(); await s.waitForFunction(() => document.querySelectorAll("#n-abgl tbody tr").length === 4, null, { timeout: 12000 }).catch(() => {});   // kommt sie nicht, meldet es die Prüfung unten
 a = await lesen(); gleich("Nach Korrektur in LEB nur noch vier Zeilen, zugeklappt geblieben", [a.zeilen.length, await s.evaluate(() => document.querySelector("#n-abgl").open)], [4, false]);
+// Zwei gleich benannte mündliche Leistungen: Vorschlag nach dem Datum, „Übernehmen“ gilt nur für die eine
+await s.evaluate(() => { window.NA_FALL = "mm"; store.set("leb-zuord-10z-nawi", {}); store.set("leb-abgleich-auf", true); }); await s.evaluate(readFileSync(join(HIER, "noten-abgleich.js"), "utf8")); await s.waitForSelector(".na-passt", { timeout: 8000 });
+const fragen = () => s.evaluate(() => [...document.querySelectorAll(".na-frage")].map(f => [f.querySelector("span").textContent, f.querySelector("select").value, !!f.querySelector(".na-passt")]));
+gleich("Vorschläge", (await fragen()).slice(0, 2).map(f => f.join("|")), ["mündlich/ fachspezifisch (09.10.2026)|mm:1|true", "Projektmappe Donaudampfschifffahrtsgesellschaftskapitänsmütze (20.11.2026)||false"]);
+await s.screenshot({ path: `${OUT}/quartal-vorschlag.png` }); await s.click(".na-passt"); await s.waitForFunction(() => document.querySelectorAll(".na-frage").length === 2, null, { timeout: 8000 });
+gleich("Die andere bleibt offen", (await fragen()).map(f => f[0]), ["Projektmappe Donaudampfschifffahrtsgesellschaftskapitänsmütze (20.11.2026)", "mündlich/ fachspezifisch (18.12.2026)"]);
 gleich("Keine Skriptfehler", jsFehler, []);
 console.log(erg.join("\n")); await ctx.close(); if (erg.some(e => /FEHLER/.test(e))) process.exit(1);
