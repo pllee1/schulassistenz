@@ -6,7 +6,7 @@
 (() => {
   const TEILE = [
     { id: "plan", name: "Änderungen im Stundenplan", text: "Vertretung, Entfall, Raumwechsel, Aufsichten (diese und nächste Woche)" },
-    { id: "pruefungen", name: "Prüfungen", text: "eingetragene Klassenarbeiten und Klausuren deiner Lerngruppen (6 Wochen)" },
+    { id: "pruefungen", name: "Prüfungen", text: "Klassenarbeiten und Klausuren deiner Lerngruppen (6 Wochen). Gibt WebUntis sie für dein Konto nicht frei, kommen sie aus dem Klausurplan in IServ." },
     { id: "hausaufgaben", name: "Hausaufgaben", text: "deine Einträge und, als Klassenleitung, alle Fächer deiner Klasse" },
     { id: "offen", name: "Offene Klassenbuch-Stunden", text: "Stunden ohne Anwesenheitskontrolle oder ohne Lehrstoff (6 Wochen)" }
   ];
@@ -45,7 +45,7 @@
     }
     return aus;
   }
-  const zeile = (zeit, haupt, marke, klasse, neben) => `<li class="wu-z"><span class="wu-zeit">${zeit}</span><span class="wu-haupt">${haupt}${neben ? `<span class="wu-neben">${neben}</span>` : ""}</span>${marke ? `<span class="wu-marke ${klasse || ""}">${esc(marke)}</span>` : ""}</li>`;
+  const zeile = (zeit, haupt, marke, klasse, neben) => `<li class="wu-z${klasse === "warn" ? " wu-ganz" : ""}"><span class="wu-zeit">${zeit}</span><span class="wu-haupt">${haupt}${neben ? `<span class="wu-neben">${neben}</span>` : ""}</span>${marke ? `<span class="wu-marke ${klasse || ""}">${esc(marke)}</span>` : ""}</li>`;
   const block = (titel, zahl, zeilen, leer, max) => {
     const zu = zeilen.length > max;
     return `<div class="wu-block"><h4>${esc(titel)}${zahl ? ` <span class="nx-zahl">${zahl}</span>` : ""}</h4>${zeilen.length
@@ -71,7 +71,7 @@
       if (stand) {
         h += `<div class="wu-raster">`;
         if (teile.includes("plan")) h += d.plan ? (() => { const z = planZeilen(d.plan); return block("Änderungen im Stundenplan", z.length, z.map(x => { const [m, k] = planArt(x); return zeile(`${wann(x)} ${esc(x.von)}`, esc(planWas(x)) + (x.raum ? ` <span class="wu-raum">${esc(x.raum)}${x.raumAlt && x.raumAlt !== x.raum ? ` <s>${esc(x.raumAlt)}</s>` : ""}</span>` : ""), m, k, esc(x.text)); }), "Keine Änderungen bis Ende nächster Woche.", 5); })() : fehlt("plan");
-        if (teile.includes("pruefungen")) h += d.pruefungen ? (() => { const z = pruefMitHinweisen(); return block("Prüfungen", z.length, z.map(x => zeile(`${wann(x)} ${esc(x.von)}`, esc([x.fach, x.klassen].filter(Boolean).join(" · ") || x.name) + (x.raeume ? ` <span class="wu-raum">${esc(x.raeume)}</span>` : ""), x.hinweise.length ? "Überschneidung" : x.art, x.hinweise.length ? "warn" : "", esc([x.hinweise.length ? "Achtung: " + x.hinweise.join("; ") : "", x.hinweise.length ? x.art : "", x.name, x.anzahl != null ? x.anzahl + " Schüler:innen" : "", x.text].filter(Boolean).join(" · ")))), "Keine Prüfungen in den nächsten sechs Wochen.", 4); })() : fehlt("pruefungen");
+        if (teile.includes("pruefungen")) h += d.pruefungen ? (() => { const z = pruefMitHinweisen(); return block(ausIserv() ? "Prüfungen (IServ-Klausurplan)" : "Prüfungen", z.length, z.map(x => zeile(`${wann(x)} ${esc(x.von)}`, (ausIserv() ? esc(x.name) + (x.klassen ? ` <span class="wu-raum">${esc(klKurz(x.klassen))}</span>` : "") : esc([x.fach, x.klassen].filter(Boolean).join(" · ") || x.name)) + (x.raeume ? ` <span class="wu-raum">${esc(x.raeume)}</span>` : ""), x.hinweise.length ? "Überschneidung" : x.art, x.hinweise.length ? "warn" : "", esc([x.hinweise.length ? "Achtung: " + x.hinweise.join("; ") : "", x.hinweise.length ? x.art : "", ausIserv() ? "" : x.name, x.anzahl != null ? x.anzahl + " Schüler:innen" : "", x.text].filter(Boolean).join(" · ")))), "Keine Prüfungen in den nächsten sechs Wochen.", 4); })() : fehlt("pruefungen");
         if (teile.includes("hausaufgaben")) h += d.hausaufgaben ? (() => { const hI = heuteIso(), z = d.hausaufgaben.filter(x => x.faellig >= hI); return block("Hausaufgaben fällig", z.length, z.map(x => zeile(x.faellig === hI ? "heute" : tagKurz(x.faellig), esc([x.fach, x.klasse].filter(Boolean).join(" · ")), x.eigen ? "meine" : "", "neu", esc(x.text + (x.bemerkung ? " · " + x.bemerkung : "")))), "Keine Hausaufgaben mit Termin ab heute.", 4); })() : fehlt("hausaufgaben");
         if (teile.includes("offen")) h += d.offen ? (() => { const z = d.offen.liste.slice().sort((a, b) => (b.tag + b.von).localeCompare(a.tag + a.von)); return block("Offene Klassenbuch-Stunden", z.length, z.map(x => zeile(`${tagKurz(x.tag)} ${esc(x.von)}`, esc([x.fach, x.klassen].filter(Boolean).join(" · ")), [x.anwesenheit ? "Anwesenheit" : "", x.thema ? "Lehrstoff" : ""].filter(Boolean).join(" + ") || "offen", "warn", "")), "Alles eingetragen.", 4); })() : fehlt("offen");
         h += `</div>`;
@@ -87,6 +87,24 @@
     k("#wu-wahl", wahl); k("#wu-wahl2", wahl);
   }
 
+  // WebUntis gibt Prüfungen oft nur für die Verwaltung frei. Dann (oder wenn dort nichts steht) gilt der Klausurplan in IServ.
+  async function pruefErsatz(r) {
+    if (r.daten && Array.isArray(r.daten.pruefungen) && r.daten.pruefungen.length) return;
+    const gesperrt = !!(r.fehler && r.fehler.pruefungen); let grund = "";
+    try {
+      const o = window.saIservDirekt ? await saIservDirekt.host() : "";
+      if (!o || o === "-") grund = "Die Adresse von IServ fehlt noch.";
+      else {
+        const i = await chrome.runtime.sendMessage({ cmd: "is-direkt", host: o, teile: ["klausuren"] });
+        const l = i && i.ok && i.daten && i.daten.klausuren;
+        if (Array.isArray(l) && (l.length || gesperrt)) { r.daten.pruefungen = l; r.pruefQuelle = "iserv"; if (r.fehler) delete r.fehler.pruefungen; return; }
+        grund = (i && (i.fehler && i.fehler.klausuren || typeof i.fehler === "string" && i.fehler)) || "";
+      }
+    } catch (e) { grund = "Der Helfer antwortet nicht."; }
+    if (gesperrt) r.fehler.pruefungen = `WebUntis gibt die Prüfungen für dein Konto nicht frei, und der Klausurplan in IServ ließ sich nicht lesen. ${grund}`.trim();
+    // Nicht gesperrt: WebUntis hat geantwortet, dort steht nur nichts. Dann bleibt es bei „Keine Prüfungen“.
+  }
+
   const wocheNeu = () => { try { if (typeof renderWoche === "function") renderWoche(); } catch (e) {} };
   async function holen() {
     const teile = an();
@@ -96,7 +114,7 @@
       const o = await host();
       if (!o) { lage = "adresse"; stand = null; return; }
       const r = await chrome.runtime.sendMessage({ cmd: "wu-direkt", host: o, teile });
-      if (r && r.ok) { stand = r; lage = ""; meldung = ""; }
+      if (r && r.ok) { if (teile.includes("pruefungen")) await pruefErsatz(r); stand = r; lage = ""; meldung = ""; }
       else { lage = (r && r.art) || "fehler"; meldung = (r && r.fehler) || ""; if (lage === "abgemeldet" || lage === "adresse") stand = null; }
     } catch (e) { lage = "fehler"; meldung = "Der Helfer antwortet nicht. Bitte die Seite neu laden."; }
     finally { laeuft = false; zeichnen(); wocheNeu(); }
@@ -292,10 +310,25 @@
   /* ---- Prüfungen für den Wochenplaner, mit Hinweisen auf Überschneidungen (ab 0.44) ----
      Geprüft wird nur, was WebUntis für deine Prüfungen liefert, und was in deinen Kalendern steht:
      zwei Prüfungen einer Klasse am selben Tag, mehr als drei in einer Woche, zeitgleiche Prüfungen, Prüfung während eines Kalendertermins. */
-  const pruefListe = () => an().includes("pruefungen") && stand && stand.daten && Array.isArray(stand.daten.pruefungen) ? stand.daten.pruefungen : [];
+  const ausIserv = () => !!stand && stand.pruefQuelle === "iserv";
+  const klKurz = k => typeof wuKlKurz === "function" ? wuKlKurz(k) : k;
+  // Im Klausurplan stehen alle Klassen der Schule: nur die der eigenen Lerngruppen behalten („10d-inf“ → 10d, „10-mathe-e“ → ganzer Jahrgang)
+  function meineKlassen(klassen) {
+    const g = ((typeof ordner !== "undefined" && ordner.gruppen) || []).map(x => String(x.id).match(/^(\d{1,2})([a-z])?(?![a-z])/i)).filter(Boolean);
+    if (!g.length || !klassen) return klassen || "alle";
+    return klassen.split(", ").filter(k => { const m = k.match(/^(\d{1,2})\s*([a-z]?)/i); return !m || g.some(x => x[1] === m[1] && (!x[2] || !m[2] || x[2].toLowerCase() === m[2].toLowerCase())); }).join(", ");
+  }
+  const pruefListe = () => {
+    const l = an().includes("pruefungen") && stand && stand.daten && Array.isArray(stand.daten.pruefungen) ? stand.daten.pruefungen : [];
+    return ausIserv() ? l.map(x => Object.assign({}, x, { klassen: meineKlassen(x.klassen) })).filter(x => x.klassen).map(x => x.klassen === "alle" ? Object.assign(x, { klassen: "" }) : x) : l;
+  };
   const pruefKl = x => String(x.klassen || "").split(",").map(k => k.trim()).filter(Boolean);
   const pruefMo = iso => { const d = new Date(iso + "T12:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoTag(d); };
-  const pruefName = x => [x.art, x.fach, x.klassen].filter(Boolean).join(" ") || x.name || "Prüfung";
+  // Die Bezeichnung aus dem Klausurplan ist Freitext und kann in stundenplan.md stehen: wie Kalendertitel ohne Namen
+  const pruefFrei = x => typeof titelSicher === "function" ? titelSicher(x.name) : x.name;
+  const pruefKurz = x => [x.art, x.fach].filter(Boolean).join(" ");
+  const pruefName = x => !x.fach && x.name ? [pruefFrei(x), klKurz(x.klassen)].filter(Boolean).join(" ") : [pruefKurz(x), x.klassen].filter(Boolean).join(" ") || "Prüfung";
+  const pruefAuch = x => !x.fach && x.name ? pruefFrei(x) : pruefKurz(x) || "eine Prüfung";
   const schneidet = (a1, a2, b1, b2) => a1 && a2 && b1 && b2 && a1 < b2 && b1 < a2;
   function pruefMitHinweisen() {
     const l = pruefListe().slice().sort((a, b) => (a.tag + a.von).localeCompare(b.tag + b.von)).map(x => Object.assign({}, x, { hinweise: [] }));
@@ -306,12 +339,18 @@
         if (j <= i || y.tag !== x.tag) return;
         const gem = pruefKl(x).filter(k => pruefKl(y).includes(k));
         if (schneidet(x.von, x.bis, y.von, y.bis)) { x.hinweise.push(`zeitgleich mit ${pruefName(y)} (${y.von})`); y.hinweise.push(`zeitgleich mit ${pruefName(x)} (${x.von})`); }
-        else if (gem.length) { x.hinweise.push(`${gem.join(", ")} schreibt am selben Tag auch ${[y.art, y.fach].filter(Boolean).join(" ") || "eine Prüfung"}`); y.hinweise.push(`${gem.join(", ")} schreibt am selben Tag auch ${[x.art, x.fach].filter(Boolean).join(" ") || "eine Prüfung"}`); }
+        else if (gem.length) { x.hinweise.push(`${klKurz(gem.join(", "))} schreibt am selben Tag auch ${pruefAuch(y)}`); y.hinweise.push(`${klKurz(gem.join(", "))} schreibt am selben Tag auch ${pruefAuch(x)}`); }
       });
-      // Kalendertermine mit Uhrzeit am selben Tag (aus den eingebundenen Kalendern der Startseite)
-      try { if (typeof termineAm === "function") for (const t of termineAm(x.tag).filter(t => t.art === "kal" && !t.weg && t.zeit && t.bis)) if (schneidet(x.von, x.bis, t.zeit, t.bis)) x.hinweise.push(`überschneidet sich mit dem Termin „${typeof titelSicher === "function" ? titelSicher(t.titel) : "Termin"}“ (${t.zeit} bis ${t.bis})`); } catch (e) {}
+      // Kalendertermine mit Uhrzeit am selben Tag (aus den eingebundenen Kalendern der Startseite). Der Klausurplan ist in IServ zugleich
+      // ein Kalender: Derselbe Eintrag dort ist keine Überschneidung.
+      try { if (typeof termineAm === "function") for (const t of termineAm(x.tag).filter(t => t.art === "kal" && !t.weg && t.zeit && t.bis && !(x.name && String(t.titel).includes(x.name)))) if (schneidet(x.von, x.bis, t.zeit, t.bis)) x.hinweise.push(`überschneidet sich mit dem Termin „${typeof titelSicher === "function" ? titelSicher(t.titel) : "Termin"}“ (${t.zeit} bis ${t.bis})`); } catch (e) {}
     });
-    for (const s in jeWoche) if (jeWoche[s].length > 3) for (const i of jeWoche[s]) l[i].hinweise.push(`${s.split("|")[1]} hat in dieser Woche ${jeWoche[s].length} Prüfungen`);
+    // Mehr als drei Prüfungen in einer Woche: Klassen mit derselben Zahl in einem Satz
+    l.forEach(x => {
+      const nachZahl = {};
+      for (const k of pruefKl(x)) { const n = jeWoche[pruefMo(x.tag) + "|" + k].length; if (n > 3) (nachZahl[n] = nachZahl[n] || []).push(k); }
+      for (const [n, ks] of Object.entries(nachZahl)) x.hinweise.push(`${n} Prüfungen in dieser Woche für ${klKurz(ks.join(", "))}`);
+    });
     return l;
   }
   /* Für „Woche planen“ und planung/stundenplan.md (start-a.js): Prüfungen eines Tages als Textzeilen, Hinweise getrennt */

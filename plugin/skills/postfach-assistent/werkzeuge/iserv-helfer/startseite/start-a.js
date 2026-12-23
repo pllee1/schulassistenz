@@ -1365,7 +1365,7 @@ function iservJson(text,was){
 }
 function iservPlugins(j){
   const l=Array.isArray(j)?j:(j&&(j.eventSources||j.eventsources||j.sources||j.data))||[];
-  return (Array.isArray(l)?l:Object.values(l)).filter(x=>x&&x.type==="plugin"&&x.id&&!/geburtstag|birthday/i.test(String(x.id)+" "+(x.title||x.name||""))).map(x=>({id:String(x.id),name:String(x.title||x.name||x.id)}));
+  return (Array.isArray(l)?l:Object.values(l)).filter(x=>x&&x.type==="plugin"&&x.id&&!/geburtstag|birthday/i.test(String(x.id)+" "+(x.title||x.name||x.label||""))).map(x=>({id:String(x.id),name:String(x.title||x.name||x.label||x.id)}));
 }
 function iservQuellenLesen(j){
   const l=Array.isArray(j)?j:(j&&(j.eventSources||j.eventsources||j.sources||j.calendars||j.data))||[];const m={};
@@ -1415,14 +1415,18 @@ async function iservWebHolen(q){
     try{const qj=iservJson(await ueberHelfer(u),"Kalenderliste");quellen=iservQuellenLesen(qj);plugins=iservPlugins(qj);break}catch(e){if(/Anmeldeseite/.test(e.message))throw e}}
   const ev=[],fehler=[];
   const holen=async(url,standard)=>{try{const j=iservJson(await ueberHelfer(url),"Terminliste");iservTermineLesen(j,quellen,standard).forEach(e=>ev.push(e))}catch(e){if(/Anmeldeseite/.test(e.message))throw e;fehler.push(e)}};
+  // Adressen des IServ-Kalenders, wie ihn die Kalenderseite selbst lädt (geprüft am 23.12.2026; die früheren Adressen unter /feed/ gibt es nicht mehr)
+  const standard=async()=>{
+    await holen(`${b}/iserv/calendar/api/calendar-multi-appointments?start=${tag(von)}&end=${tag(bis)}`,"");
+    for(const p of plugins)await holen(`${b}/iserv/calendar/api/plugin?plugin=${encodeURIComponent(p.id)}&start=${tag(von)}&end=${tag(bis)}`,p.name);
+  };
   if(feeds.length){
     for(const f of feeds){const m=f.match(/[?&](?:calendar|cal|calendarId|calendar_id|plugin|source|id|uri)=([^&]+)/i);let k=m?decodeURIComponent(m[1]):"";
       if(!k){const p=f.match(/\/feed\/([^/?]+)\/?([^/?]*)/);k=p?(p[2]||p[1]):""}
       await holen(zeitraumSetzen(f,von,bis),quellen[k]||(k&&!/^(calendar-multi|calendar)$/.test(k)?k:""))}
-  }else{
-    await holen(`${b}/iserv/calendar/feed/calendar-multi?start=${tag(von)}&end=${tag(bis)}`,"");
-    for(const p of plugins)await holen(`${b}/iserv/calendar/feed/plugin?plugin=${encodeURIComponent(p.id)}&start=${tag(von)}T00:00:00&end=${tag(bis)}T00:00:00`,p.name);
-  }
+    // Gemerkte Adressen können nach einem IServ-Update ins Leere gehen: dann die bekannten nehmen
+    if(!ev.length)await standard();
+  }else await standard();
   if(!ev.length&&fehler.length){
     if(!gelernt&&fehler.some(e=>/404|405|unbekannten|lesbares/.test(e.message)))throw new Error("Euer IServ lädt den Kalender über eine andere Adresse. So lernt der Helfer sie: 1. In edge://extensions den Schulassistenz-Helfer neu laden (Version 0.3.1). 2. In IServ den Kalender öffnen und warten, bis Termine zu sehen sind. 3. Hier noch einmal auf „IServ verbinden“ klicken.");
     throw fehler[0];
@@ -2275,7 +2279,10 @@ function beschlussFuer(gruppeText,gid){const gt=gruppeText||"";const f=k=>((gt.m
   const l=beschluesse().filter(b=>b.jahrgaenge!=null&&jgIn(b.jahrgaenge,j)&&[].concat(b.faecher||[]).some(x=>x&&fach.includes(norm(x)))&&(!b.kursart||kurs.includes(norm(b.kursart))));
   if(!l.length)return null;l.sort((a,b)=>(a.kursart?1:0)-(b.kursart?1:0));
   const r=Object.assign({},...l);r.ids=l.map(b=>b.id).filter(Boolean);r.kurs=f("kurs");return r}
-function gewichtung(b){
+/* Gewichtung mündlich zu schriftlich, der Reihe nach: eigene Wahl in der Notenübersicht (gew-<Lerngruppe>), aus LEB-online abgelesen (Konferenz-Mappe), Beschluss, Profil */
+function gewichtung(b,gid,text){
+  const h=gid?+store.get("gew-"+gid,0):0;if(h>0&&h<100)return {mu:h,sc:100-h,hand:true};
+  const leb=gid&&window.saKonferenz&&saKonferenz.gewicht?saKonferenz.gewicht(gid,text):null;if(leb)return {mu:leb,sc:100-leb,leb:true};
   if(b&&b.gewichtung&&typeof b.gewichtung==="object"){const g=b.gewichtung;const a=Object.keys(g).find(k=>/m(ü|ue)ndlich/i.test(k));const mu=+g[a],sc=+g.schriftlich;
     if(a&&mu>=0&&sc>=0&&mu+sc>0)return {mu,sc,ausProfil:true,beschluss:b.gremium||"Konferenzbeschluss"}}
   let t=(ordner.profil&&ordner.profil.text)||"";const B=beschlussBlock(t);if(B)t=B.L.slice(0,B.von).concat(B.L.slice(B.bis)).join("\n");
@@ -2390,7 +2397,7 @@ async function zeigeNoten(gidStart,opt){
     const skSel=skWahl==="np"?"np":skWahl&&SKALEN[skWahl]?"note":"auto";
     const sj=(g.gruppeText.match(/^schuljahr:\s*(\d{4})/m)||[])[1]||String(new Date().getMonth()>=7?new Date().getFullYear():new Date().getFullYear()-1);
     const hj2=`${+sj+1}-02-01`;const imZr=d=>zr==="sj"?true:zr==="hj1"?d<hj2:d>=hj2;
-    const BS=beschlussFuer(g.gruppeText,gid);const W=gewichtung(BS);
+    const BS=beschlussFuer(g.gruppeText,gid);const W=gewichtung(BS,gid,g.gruppeText),Wauto=W.hand?gewichtung(BS,null):W;if(W.hand&&window.saKonferenz&&saKonferenz.gewicht){const l=saKonferenz.gewicht(gid,g.gruppeText);if(l)Object.assign(Wauto,{mu:l,sc:100-l,leb:true})}
     const halbjahre=!!(BS&&BS.ganzjahr==="halbjahre_50_50"&&zr==="sj");
     const hjAkt=zr==="hj2"?2:zr==="hj1"?1:(heuteISO()>=hj2?2:1);const imHjAkt=d=>hjAkt===1?d<hj2:d>=hj2;
     const zeig=v=>v==null?"":np?String(Math.round(Math.max(0,Math.min(15,17-3*v)))):komma(v,1);
@@ -2509,6 +2516,7 @@ async function zeigeNoten(gidStart,opt){
       <div class="n-steuer">
         <label class="r-skala">Lerngruppe <select id="n-gruppe">${gruppen.map(x=>`<option${x===gid?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
         <label class="r-skala" title="In welcher Skala Noten und Schnitte dieser Lerngruppe erscheinen und eingetippt werden. Gilt auch für die Live-Beobachtung. Gespeicherte Noten bleiben unverändert, sie werden nur umgerechnet angezeigt.">Skala <select id="n-skala"><option value="auto"${skSel==="auto"?" selected":""}>Automatisch: ${skAuto==="np"?"Punkte 0–15":"Noten 1–6"} (${esc(skalaHerkunft(gid,g.gruppeText))})</option><option value="note"${skSel==="note"?" selected":""}>Noten 1–6</option><option value="np"${skSel==="np"?" selected":""}>Punkte 0–15</option></select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
+        <label class="r-skala" title="Wie viel Prozent mündliche und schriftliche Leistungen im Zeugnisvorschlag dieser Lerngruppe zählen. Sollte zu LEB-online passen, dort steht die Gewichtung je Kurs.">Gewichtung <select id="n-gew"><option value="auto"${W.hand?"":" selected"}>Automatisch: ${Wauto.mu}:${Wauto.sc} (${Wauto.leb?"wie in LEB-online":Wauto.beschluss&&BS&&BS.gewichtung?"laut "+esc(Wauto.beschluss):Wauto.ausProfil?"aus dem Profil":"Standard"})</option>${[...new Set([70,60,50,40,...(W.hand?[W.mu]:[])])].sort((a,b)=>b-a).map(p=>`<option value="${p}"${W.hand&&W.mu===p?" selected":""}>${p} % mündlich, ${100-p} % schriftlich</option>`).join("")}</select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
         <label class="r-skala">Mitarbeit <select id="n-modus"><option value="einzeln"${modus==="einzeln"?" selected":""}>Einzelnoten</option><option value="summe"${modus==="summe"?" selected":""}>nur zusammengerechnet</option></select></label>
         <label class="r-skala">Zeitraum <select id="n-zr"><option value="sj"${zr==="sj"?" selected":""}>Schuljahr ${sj}/${String(+sj+1).slice(2)}</option><option value="hj1"${zr==="hj1"?" selected":""}>1. Halbjahr</option><option value="hj2"${zr==="hj2"?" selected":""}>2. Halbjahr</option></select></label>
         <label class="r-skala">Sortieren <select id="n-sort">${[...SORT_OPT,["zeugnis","Zeugnisnote"]].map(([k,v])=>`<option value="${k}"${sort===k?" selected":""}>${v}</option>`).join("")}</select></label>
@@ -2525,7 +2533,7 @@ async function zeigeNoten(gidStart,opt){
       <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Mitarbeit</th>${hatTests?"<th>Tests/sonst.</th>":""}<th>Ø mündl./sonst.</th>${kaSp.map(x=>`<th>Klausur ${esc(x)}</th>`).join("")}<th>Ø schriftl.</th><th>Zeugnis (Vorschlag)</th>${bearb?"<th></th>":""}</tr></thead>
       <tbody>${zeilenHTML||`<tr><td colspan="9">Keine Akten in dieser Lerngruppe.</td></tr>`}</tbody>
       <tfoot><tr><td>Ø Gruppe</td>${zeigN?"<td></td>":""}<td></td>${hatTests?"<td></td>":""}<td class="m">${ds(daten.map(d=>d.mu))}</td>${kaSp.map(key=>`<td class="m">${ds(daten.flatMap(d=>gilt(kaVon(d,key)).map(e=>e.v)))}</td>`).join("")}<td class="m">${ds(daten.map(d=>d.sc))}</td><td class="m">${ds(daten.map(d=>d.z))}</td>${bearb?"<td></td>":""}</tr></tfoot></table></div>
-      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"}${skSel==="auto"?"":" (eigene Wahl, oben bei „Skala“ änderbar)"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
+      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"}${skSel==="auto"?"":" (eigene Wahl, oben bei „Skala“ änderbar)"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.hand?" (eigene Wahl, oben bei „Gewichtung“ änderbar)":W.leb?" (wie in LEB-online, abgelesen in der Konferenz-Mappe)":W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
     meldung="";
     const fehler=t=>{const g=$("#n-guard");g.hidden=false;g.textContent=t};
     const opDazu=o=>{const l=ops();l.push(o);opsSetzen(l);ed=null;zeichnen()};
@@ -2538,6 +2546,8 @@ async function zeigeNoten(gidStart,opt){
     if(skalaRueck&&skalaRueck.gid===gid&&$("#n-guard")&&!$("#n-guard").hidden){const b=document.createElement("button");b.type="button";b.className="btn ghost small";b.textContent="Rückgängig";b.style.marginLeft="8px";
       b.addEventListener("click",()=>{const r=skalaRueck;skalaRueck=null;if(r.vorher)store.set(`skala-${r.gid}`,r.vorher);else localStorage.removeItem("sa-skala-"+r.gid);zeichnen()});$("#n-guard").append(b)}
     skalaRueck=null;
+    $("#n-gew").addEventListener("change",e=>{const v=e.target.value;if(v==="auto")localStorage.removeItem("sa-gew-"+gid);else store.set("gew-"+gid,+v);
+      meldung=`Gewichtung für ${gid}: ${v==="auto"?"wieder automatisch":`${v} % mündlich, ${100-v} % schriftlich`}. Die Noten selbst bleiben, nur der Zeugnisvorschlag rechnet neu.`;zeichnen()});
     $("#n-modus").addEventListener("change",e=>{store.set("noten-modus",e.target.value);zeichnen()});
     $("#n-zr").addEventListener("change",e=>{store.set("noten-zeitraum",e.target.value);zeichnen()});
     $("#n-sort").addEventListener("change",e=>{store.set("noten-sort",e.target.value);zeichnen()});

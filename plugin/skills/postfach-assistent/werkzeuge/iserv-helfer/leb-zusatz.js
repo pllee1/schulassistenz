@@ -46,6 +46,9 @@
     if (doc.querySelector('input[type="password"]')) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
     return doc;
   }
+  // Gewählte Option einer abgerufenen Auswahlliste. LEB-online markiert in jedem Feld zwei Einträge als „selected“ (erst den leeren,
+  // dann den echten). Wie im Browser gilt der letzte; ein querySelector("option[selected]") träfe den leeren.
+  const gewaehlt = s => { const o = s && s.options && s.options[s.selectedIndex]; return o && o.hasAttribute("selected") ? o : null; };
   const istLeb = async () => { if (/leb/i.test(location.hostname)) return true; try { const { saLebOrigin } = await chrome.storage.local.get("saLebOrigin"); return saLebOrigin === location.origin; } catch (e) { return false; } };
 
   /* ---------- Kürzelliste ---------- */
@@ -152,6 +155,13 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       const neu = Object.assign({}, saLebStatus, teil, { zeit: Date.now() });
       await chrome.storage.local.set({ saLebStatus: neu });
     } catch (e) {}
+  }
+  /* Die Bilder reichen nicht: LEB lässt die Glühbirne („angefangen“) stehen, auch wenn alle Noten eingetragen sind.
+     Darum zählt die abgerufene Noteneingabe: Haben alle Kinder eine Note (oder einen Vermerk wie „n. b.“), ist das Fach fertig. */
+  function standAusNoten(bild, noten) {
+    const l = Object.values(noten || {}); if (!l.length) return { status: bild || "?" };
+    const n = l.filter(x => x.note != null || x.sonder).length;
+    return { status: n === l.length ? "fertig" : n ? "angefangen" : bild === "fertig" ? "fertig" : bild || "offen", noten: n, von: l.length };
   }
   const zaehlen = arr => arr.reduce((o, s) => (o[s || "?"] = (o[s || "?"] || 0) + 1, o), {});
 
@@ -345,7 +355,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
   function bewertungsformLesen(doc) {
     const f = doc.forms && [...doc.forms].find(x => x.querySelector('[name="fehltage"],[name="arbeitsverhalten_id"]'));
     const q = n => f ? f.querySelector(`[name="${n}"]`) : null;
-    const auswahl = n => { const s = q(n); if (!s || s.tagName !== "SELECT") return ""; const o = s.querySelector("option[selected]"); return o && o.value !== "0" ? klein(o.textContent) : ""; };
+    const auswahl = n => { const s = q(n); if (!s || s.tagName !== "SELECT") return ""; const o = gewaehlt(s); return o && o.value !== "0" ? klein(o.textContent) : ""; };
     const stufe = n => (auswahl(n).match(/^([a-e])\b/i) || [])[1] || "";
     const abschl = n => (auswahl(n).match(/^([A-ZÄÖÜ0-9-]+)\s*-/) || [])[1] || auswahl(n).slice(0, 12);
     const faecher = [];
@@ -366,7 +376,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     for (const sel of doc.querySelectorAll('select[name^="schuljahre_noten_id["]')) {
       const n = (sel.name.match(/\[(\d+)\]/) || [])[1]; const g = x => doc.querySelector(`[name="${x}[${n}]"]`);
       const id = (g("klassen_schueler_id") || g("kurse_schueler_id") || {}).value; if (!id) continue;
-      const o = sel.querySelector("option[selected]"); const d = o ? (o.id && /^[1-6]$/.test(o.id) ? o.id : (klein(o.textContent).match(/^([1-6])\b/) || [])[1]) : "";
+      const o = gewaehlt(sel); const d = o ? (o.id && /^[1-6]$/.test(o.id) ? o.id : (klein(o.textContent).match(/^([1-6])\b/) || [])[1]) : "";
       const sonder = o && !d && !/^-+$/.test(klein(o.textContent).replace(/\s/g, "")) ? klein(o.textContent) : "";
       const lt = doc.getElementById(`lks_tr[${n}]`);
       let schnitt = durchschnittVon(lt); if (schnitt == null && g("lsk_hidden")) schnitt = zahl(g("lsk_hidden").value);
@@ -374,7 +384,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       let anzahl = null, letztes = "";
       if (lt) { anzahl = lksZahl(lt); for (const tr of lt.querySelectorAll("tr")) { const c = [...tr.cells].map(x => klein(x.textContent)); if (!c.length || /durchschnitt/i.test(c.join(" "))) continue;
         for (const m of c.join(" ").matchAll(/(\d{2})\.(\d{2})\.(\d{4})/g)) { const iso = `${m[3]}-${m[2]}-${m[1]}`; if (iso > letztes) letztes = iso; } } }
-      const st = x => { const s = g(x); const oo = s && s.querySelector("option[selected]"); return oo ? ((klein(oo.textContent).match(/^([a-e])\b/i) || [])[1] || "").toLowerCase() : ""; };
+      const st = x => { const oo = gewaehlt(g(x)); return oo ? ((klein(oo.textContent).match(/^([a-e])\b/i) || [])[1] || "").toLowerCase() : ""; };
       aus[id] = { note: d ? +d : null, sonder, schnitt, anzahl, letztes, av: st("schuljahre_arbeitsverhalten_id"), sv: st("schuljahre_sozialverhalten_id") };
     }
     return aus;
@@ -444,6 +454,12 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
   function abrufeText(liste) { const n = {}; for (const x of liste) n[x] = (n[x] || 0) + 1; return Object.entries(n).map(([x, k]) => k > 1 ? `${x} ×${k}` : x).join(", "); }
   const istPdf = b => { const u = new Uint8Array(b, 0, Math.min(5, b.byteLength)); return String.fromCharCode(...u) === "%PDF-"; };
   function zuB64(b) { const u = new Uint8Array(b); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  // Adresse des PDF aus der Antwortseite. Sie enthält selbst Anführungszeichen (leistungsarten_id=a:2:{i:0;s:1:"1";…}),
+  // darum das ganze Argument von window.open bis zu seinem eigenen Schlusszeichen lesen.
+  function druckAdresse(html) {
+    const m = String(html || "").match(/window\.open\(\s*'([^'<>]*print_?pdf[^'<>]*\.php[^'<>]*)'/i) || String(html || "").match(/["']([^"']*print_?pdf[^"']*\.php[^"']*)["']/i);
+    return m ? m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&") : "";
+  }
   /* Bericht „Lernstandskontrolle“ für alle Kinder, beide Leistungsarten. Das Druckformular wird nur zum Drucken
      abgeschickt (liest, ändert nichts); Ziel muss ein Bericht sein, nie speichern/löschen. */
   async function lernstandPdf(basis, hj, klassenId) {
@@ -483,16 +499,52 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       // manche Berichte antworten mit einer Seite, die das PDF per window.open/location öffnet
       const t2 = new TextDecoder("windows-1252").decode(b2);
       if (/type=["']password/i.test(t2)) return "anmeldung";
-      const m = t2.match(/["']([^"']*print_?pdf[^"']*\.php[^"']*)["']/i);
-      if (m) { let u3; try { u3 = adresse(new URL(m[1].replace(/&amp;/g, "&"), ziel.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
+      const druck = druckAdresse(t2);
+      if (druck) { let u3; try { u3 = adresse(new URL(druck, ziel.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
     }
     return null;
   }
 
+  /* Fehltage aus der Fehlzeiten-Ampel mit den Bewertungsformularen der Klasse vergleichen (ab 0.64): zeigt je Kind, ob sie in LEB-online schon stehen.
+     Liest die Formulare wie der Sammler (GET), ändert nichts. Eingetragen wird im einzelnen Formular (leb-konferenz.js), gespeichert von der Lehrkraft. */
+  async function fehltageSeite(kinder, klassenId) {
+    let bereit = null, auto = false; try { const v = await chrome.storage.local.get(["saKonfFehltage", "saFehltageAuto"]); bereit = v.saKonfFehltage; auto = v.saFehltageAuto === true; } catch (e) { return; }   // Helfer gerade neu geladen: Seite neu öffnen
+    if (!bereit || Date.now() - bereit.zeit > 14 * 86400e3) return;
+    const woerter = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const zu = new Map(); for (const x of kinder) { const t = woerter(x.text), l = (bereit.kinder || []).filter(k => { const v = woerter(k.vor)[0], n = woerter(k.nach); return v && n.length && n.every(w => t.includes(w)) && t.includes(v); }); if (l.length === 1) zu.set(x.id, l[0]); }
+    if (!zu.size) return;
+    const { el: box } = kasten("Schulassistenz: Fehltage fürs Zeugnis", "#8fcf9f"); let laeuft = false, ergebnis = null, abbruch = false;
+    const tag = String(bereit.stand || "").split("-").reverse().join(".");
+    function marke(x, text, titel, farbe) { const tr = document.getElementById("t" + x.id); if (!tr) return; let s = tr.querySelector(".sa-ft"); if (!s) { s = document.createElement("span"); s.className = "sa-ft"; s.style.cssText = "font-weight:700;font-size:12px;margin-left:6px"; const z = [...tr.cells].find(c => /,/.test(c.textContent)) || tr.cells[0]; z.append(s); } s.textContent = text; s.title = titel; s.style.color = farbe; }
+    function zeichnen(meldung, art) {
+      box.innerHTML = `<p>Für ${zu.size} von ${kinder.length} Kindern liegen Fehltage aus WebUntis bereit${tag ? ` (Stand ${esc(tag)})` : ""}. Öffne ein Kind: Der Helfer füllt „Fehltage“ und „davon unentschuldigt“ aus, du speicherst.</p>
+        <p><label class="c"><input type="checkbox" id="auto"${auto ? " checked" : ""}> Leere Felder beim Öffnen gleich ausfüllen (ohne Klick auf „Eintragen“)</label></p>
+        ${laeuft ? `<button class="g" id="stopp">Abbrechen</button>` : `<button class="b" id="vgl" title="Liest die Bewertungsformulare im Hintergrund, ändert nichts">${ergebnis ? "Noch einmal vergleichen" : `Mit LEB-online vergleichen (${zu.size} Abrufe)`}</button>`}
+        <p id="st" class="${art || "ok"}" role="status">${esc(meldung || "")}</p>${ergebnis && ergebnis.offen.length ? `<table><tr><th>Kind</th><th style="white-space:nowrap">WebUntis</th><th style="white-space:nowrap">LEB-online</th></tr>${ergebnis.offen.map(e => `<tr><td>${e.k.k ? `<b>${esc(e.k.k)}</b> ` : ""}${esc(e.x.text)}</td><td class="z">${e.k.tage} / ${e.k.unent}</td><td class="z">${e.leb}</td></tr>`).join("")}</table><p>Zahlen: Fehltage / davon unentschuldigt.</p>` : ""}`;
+      const $ = s => box.querySelector(s);
+      $("#auto").addEventListener("change", async e => { auto = e.target.checked; try { await chrome.storage.local.set({ saFehltageAuto: auto }); } catch (err) { $("#st").textContent = "Konnte nicht gemerkt werden. Bitte die Seite neu laden."; } });
+      if ($("#vgl")) $("#vgl").addEventListener("click", vergleichen); if ($("#stopp")) $("#stopp").addEventListener("click", () => { abbruch = true; });
+    }
+    async function vergleichen() {
+      laeuft = true; abbruch = false; ergebnis = null; zeichnen("Lese …"); const offen = []; let gleich = 0, fehler = 0, n = 0;
+      const pfad = P.replace(/schueler\/(index\.php)?$/, "") + "schueler/bewertungsform.php";
+      for (const x of kinder.filter(x => zu.has(x.id))) { if (abbruch) break; const k = zu.get(x.id); n++; const s = box.querySelector("#st"); if (s) s.textContent = `Vergleiche ${n} von ${zu.size} …`;
+        try { const r = bewertungsformLesen(await holen(adresse(pfad, { halbjahr: Q.get("halbjahr") || hjStandard(), klassen_id: klassenId, klassen_schueler_id: x.id }))); if (!r.gefunden) throw new Error("Formular nicht gefunden");
+          const a = String(r.fehltage || "").trim(), u = String(r.unent || "").trim(), leer = /^0?$/.test(a) && /^0?$/.test(u);
+          if ((+a || 0) === k.tage && (+u || 0) === k.unent) { gleich++; marke(x, "✓ Fehltage", `Fehltage stimmen mit WebUntis überein (${k.tage}/${k.unent})`, "#1f7a3d"); }
+          else { const leb = leer ? "noch leer" : `${a || "0"} / ${u || "0"}`; offen.push({ x, k, leb }); marke(x, `○ Fehltage ${k.tage}/${k.unent}`, `WebUntis: ${k.tage} Fehltage, davon ${k.unent} unentschuldigt. LEB-online: ${leb}`, "#a03c00"); } }
+        catch (e) { if (/abgemeldet/.test(e.message)) { laeuft = false; zeichnen(e.message, "err"); return; } fehler++; }
+        await pause(300); }
+      laeuft = false; ergebnis = { offen };
+      zeichnen(`${abbruch ? `Abgebrochen nach ${n} Kindern. ` : ""}${gleich} ${gleich === 1 ? "Kind stimmt" : "Kinder stimmen"} schon, bei ${offen.length} ${offen.length === 1 ? "fehlt etwas oder weicht ab" : "fehlen die Fehltage oder weichen ab"}.${fehler ? ` ${fehler} ${fehler === 1 ? "Formular ließ" : "Formulare ließen"} sich nicht lesen.` : ""}`, fehler ? "warn" : "ok");
+    }
+    zeichnen();
+  }
   function sammlerSeite() {
     const kinder = listeLesen(document, true).filter(x => /,/.test(x.text));
     if (!kinder.length) return;
     const klassenId = Q.get("klassen_id") || (document.querySelector('[name="klassen_id"]') || {}).value || "";
+    fehltageSeite(kinder, klassenId);
     // Status der Klassenbewertung (ohne Namen) sofort merken
     const halbSt = hj => zaehlen(kinder.map(x => x.status[+hj - 1] || ""));
     statusMerken({ klassen_id: klassenId, kb: { "1": halbSt("1"), "2": halbSt("2"), gesamt: kinder.length } });
@@ -548,9 +600,10 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
         try {
           const liste2 = listeLesen(await holen(adresse(wurzel + "zeugnisse/klassen/bewerten/index.php", { halbjahr: hj, klassen_id: klassenId })));
           for (const [i, f] of liste2.entries()) {
-            faecherStatus.push({ fach: f.text, status: f.status[0] || "?" });
+            const fs = { fach: f.text, status: f.status[0] || "?" }; faecherStatus.push(fs);
             melde(`Zeugnis-Noteneingabe: ${f.text} (${i + 1} von ${liste2.length}) …`); await pause(350);
             try { const noten = noteneingabeLesen(await holen(adresse(wurzel + "zeugnisse/klassen/bewerten/bewertungsform.php", { halbjahr: hj, klassen_id: klassenId, zeug_klassen_faecher_id: f.id })));
+              Object.assign(fs, standAusNoten(fs.status, noten));
               for (const [id, n] of Object.entries(noten)) { if (!daten[id]) continue;
                 daten[id].zeugnis.push({ fach: f.text, note: n.note, schnitt: n.schnitt, anzahl: n.anzahl, letztes: n.letztes, q: "zeugnis" });
                 if (!daten[id].faecher.some(y => ohneAkz(y.fach) === ohneAkz(f.text)) && (n.av || n.sv)) daten[id].faecherZg = (daten[id].faecherZg || []).concat({ fach: f.text, werte: [n.av, n.sv] }); } }
@@ -606,11 +659,31 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     (async () => { await listeLaden(); try { an = !!(await chrome.storage.local.get("saKonfAn")).saKonfAn; } catch (e) {} zeichnen(); })();
   }
 
-  // Zeugnisse › Klassen/Kurse: Bearbeitungsstand nur mitlesen (keine Abrufe)
-  function zeugnisListeSeite() {
+  // Zeugnisse › Klassen/Kurse: Bearbeitungsstand mitlesen. Zeigt LEB „angefangen“, zählt der Helfer die Noten in der Noteneingabe nach
+  // (nur lesend, nacheinander). Was schon als fertig gezählt ist, fragt er nicht noch einmal ab.
+  async function zeugnisListeSeite() {
     const z = listeLesen(document); if (!z.length) return;
-    if (/\/zeugnisse\/klassen\/bewerten\//.test(P)) statusMerken({ halbjahr: Q.get("halbjahr") || "", klassen_id: Q.get("klassen_id") || "", faecher: z.map(x => ({ fach: x.text, status: x.status[0] || "?" })) });
-    else if (/\/zeugnisse\/kurse\/(index\.php)?$/.test(P)) statusMerken({ kurse: z.map(x => ({ name: x.text.slice(0, 20), status: x.status.slice(0, 2) })) });
+    let alt = {}; try { alt = (await chrome.storage.local.get("saLebStatus")).saLebStatus || {}; } catch (e) { /* ohne Vorwissen: alles zählen */ }
+    const zaehle = async url => { await pause(350); return noteneingabeLesen(await holen(url)); };
+    if (/\/zeugnisse\/klassen\/bewerten\//.test(P)) {
+      const hj = Q.get("halbjahr") || "", kid = Q.get("klassen_id") || "", gleich = alt.halbjahr === hj && alt.klassen_id === kid;
+      const faecher = z.map(x => { const f = { fach: x.text, status: x.status[0] || "?" }, a = gleich && (alt.faecher || []).find(y => y.fach === f.fach && y.status === "fertig" && y.noten); return a && f.status === "angefangen" ? a : f; });
+      const merken = () => statusMerken({ halbjahr: hj, klassen_id: kid, faecher });
+      await merken();
+      for (const [i, x] of z.entries()) if (faecher[i].status === "angefangen") {
+        try { faecher[i] = { ...faecher[i], ...standAusNoten("angefangen", await zaehle(adresse(P.replace(/[^/]*$/, "") + "bewertungsform.php", { halbjahr: hj, klassen_id: kid, zeug_klassen_faecher_id: x.id }))) }; await merken(); }
+        catch (e) { if (/abgemeldet/.test(e.message)) return; /* sonst bleibt „angefangen“ aus dem Bild stehen */ }
+      }
+    } else if (/\/zeugnisse\/kurse\/(index\.php)?$/.test(P)) {
+      const kurse = z.map(x => { const k = { name: x.text.slice(0, 20), status: x.status.slice(0, 2) }, a = (alt.kurse || []).find(y => y.name === k.name); if (a && a.gezaehlt) k.status = k.status.map((s, i) => s === "angefangen" && a.gezaehlt[i] ? "fertig" : s); if (a && a.gezaehlt) k.gezaehlt = a.gezaehlt; return k; });
+      await statusMerken({ kurse });
+      const h = +hjStandard() - 1;
+      for (const [i, x] of z.entries()) if (kurse[i].status[h] === "angefangen") {
+        try { if (standAusNoten("angefangen", await zaehle(adresse(P.replace(/[^/]*$/, "") + "bewerten/bewertungsform.php", { halbjahr: String(h + 1), kurse_id: x.id }))).status === "fertig") {
+          kurse[i].status[h] = "fertig"; kurse[i].gezaehlt = Object.assign([false, false], kurse[i].gezaehlt, { [h]: true }); await statusMerken({ kurse }); } }
+        catch (e) { if (/abgemeldet/.test(e.message)) return; /* sonst bleibt „angefangen“ aus dem Bild stehen */ }
+      }
+    }
   }
 
   /* ======================================================================
@@ -999,8 +1072,8 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       if (!r.ok) continue; const b = await r.arrayBuffer(); if (istPdf(b)) return b;
       const t = new TextDecoder("windows-1252").decode(b);
       if (/type=["']password/i.test(t)) { abgemeldet = true; continue; }
-      const m = t.match(/["']([^"']*print_pdf\.php[^"']*)["']/i);
-      if (m) { let u3; try { u3 = adresse(new URL(m[1].replace(/&amp;/g, "&"), v.url.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
+      const druck = druckAdresse(t);
+      if (druck) { let u3; try { u3 = adresse(new URL(druck, v.url.href).href); } catch (e) { continue; } const b3 = await holen(u3, true); if (istPdf(b3)) return b3; }
     }
     if (abgemeldet) throw new Error("LEB-online hat abgemeldet. Bitte neu anmelden.");
     return null;
