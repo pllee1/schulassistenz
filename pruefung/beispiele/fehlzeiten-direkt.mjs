@@ -22,9 +22,9 @@ const n = await lauf(""), von = k => n.z.filter(x => x.k === k), std = (k, s) =>
 assert.deepEqual(n.err, []); assert.equal(n.fehlend, 0, "alle Namen zugeordnet");
 assert.equal(std("I01", "entschuldigt"), 6); assert.deepEqual(von("I01").filter(x => x.verspaetung).map(x => x.min), [12]);
 assert.equal(von("I02").length, 11, "je Schulstunde eine Zeile"); assert.equal(std("I02", "offen"), 11);
-assert.equal(std("I03", "entschuldigt"), 2, "Attest zählt als entschuldigt"); assert.equal(std("I04", "unentschuldigt"), 1, "was laut WebUntis nicht zählt, fehlt");
+assert.equal(std("I03", "entschuldigt"), 14, "Attest zählt als entschuldigt, ganze Stunden mit Grund Verspätung auch"); assert.deepEqual(von("I03").filter(x => x.verspaetung).map(x => x.min), [4]); assert.deepEqual(von("I04").filter(x => x.verspaetung).map(x => x.min), [17]); assert.equal(std("I04", "unentschuldigt"), 1, "was laut WebUntis nicht zählt, fehlt");
 assert.equal(std("I04", "entschuldigt"), 8, "ganzer Tag ohne Unterricht"); assert.ok(n.hinweise.some(h => /1 Eintrag zählt laut WebUntis nicht/.test(h)));
-assert.equal(n.summe, n.z.filter(x => !x.verspaetung).reduce((a, x) => a + x.std, 0), "Summe wie in WebUntis");
+assert.equal(n.summe, n.z.reduce((a, x) => a + x.std, 0), "Summe wie in WebUntis");
 assert.equal(von("I05").length, 60, "mehr als 50 Einträge vollständig");
 assert.equal(n.filter, n.start, "Filter in WebUntis zurückgestellt"); assert.ok(!JSON.stringify(n.z).match(/Test|geheim/), "keine Namen, keine Texte");
 assert.ok(n.adr.every(a => /^(GET|POST) \/WebUntis\/(api\/token\/new|api\/rest\/view\/v2\/classreg-overview\/meta|absencetimes\.do)$/.test(a)), "nur lesende Adressen");

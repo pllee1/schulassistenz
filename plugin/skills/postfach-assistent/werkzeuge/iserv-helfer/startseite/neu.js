@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.62.1", punkte: [
+    "Fehlzeiten-Ampel: Ganz verpasste Stunden zählen jetzt immer als Fehlstunden, auch wenn in WebUntis als Grund „Verspätung“ steht. Bisher fehlten sie, zum Beispiel bei mehrtägiger Krankheit mit Attest. Bitte die Fehlzeiten einmal neu holen und speichern.",
+  ] },
   { v: "0.62.0", punkte: [
     "Die Fehlzeiten-Ampel liest die Abwesenheiten deiner Klasse jetzt direkt aus WebUntis, ohne CSV-Datei. Ein Klick auf „Aus WebUntis holen“ genügt, wenn du angemeldet bist.",
     "Für Kurse und als Ersatz bleibt der bisherige Weg: „Über CSV-Bericht“. Der Status „Attest“ zählt jetzt überall als entschuldigt.",
