@@ -151,7 +151,7 @@ function aufbauText(zeilen){
 }
 
 /* ---------- Rechnen ---------- */
-const FACH=[[/\bwpk\b|wahlpflicht/i,"WPK"],[/^deutsch/i,"D"],[/^mathe/i,"M"],[/^englisch/i,"E"],[/^(naturwiss|nawi)/i,"NW"],[/^gesellschaft/i,"GL"],[/werte|religion/i,"WN"],[/^sport/i,"SP"],[/^kunst/i,"KU"],[/^musik/i,"MU"],[/^informatik/i,"IN"],[/arbeit|wirtschaft|^awt/i,"AWT"],[/^(wpk|wahlpflicht)|franz(ö|oe)sisch|spanisch/i,"WPK"]];
+const FACH=[[/\bwpk?\b|wahlpflicht/i,"WPK"],[/^deutsch/i,"D"],[/^mathe/i,"M"],[/^englisch/i,"E"],[/^(naturwiss|nawi)/i,"NW"],[/^gesellschaft/i,"GL"],[/werte|religion/i,"WN"],[/^sport/i,"SP"],[/^kunst/i,"KU"],[/^musik/i,"MU"],[/^informatik/i,"IN"],[/arbeit|wirtschaft|^awt/i,"AWT"],[/^(wpk|wahlpflicht)|franz(ö|oe)sisch|spanisch/i,"WPK"]];
 const fachKey=f=>{for(const [re,k] of FACH)if(re.test(String(f||"").trim()))return k;return ""};
 const KURZ={D:"De",M:"Ma",E:"En",NW:"NW",GL:"GL",WN:"WuN",SP:"Sp",KU:"Ku",MU:"Mu",IN:"Inf",AWT:"AWT",WPK:"WPK"};
 /* Gewichtung mündlich zu schriftlich. LEB-online rechnet je Fach (und E-/G-Kurs) verschieden und schreibt den Anteil nicht dazu. Er lässt sich aber
@@ -271,15 +271,19 @@ async function eintragStand(gid){
 }
 const zeitDE=t=>new Date(t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"});
 function eintragHTML(e,kl){
-  if(!e)return "";const fertig=z=>z.da>=z.von&&(z.asv==null||z.asv>=z.von),off=e.zeilen.filter(z=>!fertig(z)),n=e.zeilen.length;
-  const t=z=>`<li>${z.da?"◐":"○"} ${esc(z.fach)}${z.teil?` (${esc(z.teil)})`:""}: ${z.da>=z.von?"Noten vollständig":z.da?`${z.da} von ${z.von} Noten`:"noch keine Note"}${z.asv!=null&&z.asv<z.von?`, AV/SV ${z.asv} von ${z.von}`:""}</li>`;
-  return `<details class="kf-hinweis kf-eintrag"${off.length?"":' style="border-left-color:var(--ok,#7fc99a);background:none"'}><summary><b>Zeugnisnoten in LEB-online (${esc(e.halbjahr)}. Halbjahr): ${n-off.length} von ${n} Fächern und Kursen vollständig${off.length?"":" ✓"}</b> · Stand ${esc(zeitDE(e.zeit))}</summary>
-    ${off.length?`<ul class="kf-eintr">${off.map(t).join("")}</ul>`:""}<p class="note">Neuer Stand: in LEB-online <b>Klassenbewertungen › ${kl} › Schüler</b> öffnen und im Kasten „Zeugnisnoten der Klasse“ auf „Wer hat schon eingetragen?“ klicken. Dort gibt es auch einen Text ohne Kindernamen zum Erinnern.</p></details>`;
+  if(!e)return "";const fertig=z=>z.da>=z.von&&(z.asv==null||z.asv>=z.von),off=e.zeilen.filter(z=>!fertig(z)),n=e.zeilen.length,voll=!off.length&&!e.ohneWpk;
+  const t=z=>`<li>${z.da?"◐":"○"} ${esc(z.fach)}${z.teil?` (${esc(z.teil)})`:""}: ${z.da>=z.von?"Noten vollständig":z.da?`${z.da} von ${z.von} Noten`:"noch keine Note"}${z.asv!=null&&z.asv<z.von?`, AV/SV ${z.asv} von ${z.von}${z.unklar?` (${z.unklar} unklar)`:""}`:""}</li>`;
+  return `<details class="kf-hinweis kf-eintrag"${!voll?"":' style="border-left-color:var(--ok,#7fc99a);background:none"'}><summary><b>Zeugnisnoten in LEB-online (${esc(e.halbjahr)}. Halbjahr): ${n-off.length} von ${n} Fächern und Kursen vollständig${voll?" ✓":""}</b> · Stand ${esc(zeitDE(e.zeit))}</summary>
+    ${off.length?`<ul class="kf-eintr">${off.map(t).join("")}</ul>`:""}${e.ohneWpk?`<p>Bei ${e.ohneWpk} ${e.ohneWpk===1?"Kind":"Kindern"} war in LEB-online kein Wahlpflichtkurs zu sehen. Dort kann also noch eine Note fehlen.</p>`:""}<p class="note">Neuer Stand: in LEB-online <b>Klassenbewertungen › ${kl} › Schüler</b> öffnen und im Kasten „Zeugnisnoten der Klasse“ auf „Wer hat schon eingetragen?“ klicken. Dort gibt es auch einen Text ohne Kindernamen zum Erinnern.</p></details>`;
 }
 
 /* ---------- Zeugnisverlauf: frühere Zeugnisse derselben Kinder und Notensprünge (ab 0.65) ----------
    K.verlauf = {"<Klasse>|<Halbjahr>": {klasse, halbjahr, jg, stand, kinder:{Kürzel:[{fach, note, a}]}}}, nur Kürzel. */
-const verlKey=f=>{const k=fachKey(f);if(k&&k!=="WPK")return k;const w=norm(f).replace(/wahlpflicht\w*|\bwpk\b/g,"").replace(/naturwissenschaften|nawi/g,"nw").replace(/[^a-zäöüß0-9]/g,"");return "WPK:"+w};
+/* LEB-online schreibt Wahlpflichtkurse je nach Bericht anders („Franzö“/„Französisch“, „Sp1“/„Sport 1“, „GL“/„GL - Umwelt“): gleiche Kurse bekommen hier denselben Schlüssel. */
+const WPK_GLEICH=[[/^(naturwiss|nawi|nw)/,"nw"],[/^(gesellschaft|gl)/,"gl"],[/^fr(anz|$)/,"fr"],[/^(span|sn$)/,"sn"],[/^(sport|sp)(?=\d*$)/,"sp"],[/^te(ch|$)/,"te"],[/^inf/,"inf"],[/^ku(nst|$)/,"ku"],[/^mu(sik|$)/,"mu"]];
+const FACH_KURZ={de:"D",ma:"M",en:"E",nw:"NW",gl:"GL",re:"WN",wn:"WN",inf:"IN",ku:"KU",sp:"SP",mu:"MU"};   // so heißen Fächer in der Fächerliste der Klasse
+const verlKey=f=>{const n=norm(f);if(FACH_KURZ[n])return FACH_KURZ[n];const k=fachKey(f);if(k&&k!=="WPK"&&!/^(sport|sp)\s*\d+$/.test(n))return k;let w=norm(f).replace(/wahlpflicht\w*|\bwpk?\b/g,"").replace(/\s+[-–]\s+.*$/,"").replace(/[^a-zäöüß0-9]/g,"");
+  const g=WPK_GLEICH.find(([re])=>re.test(w));if(g)w=g[1]+(g[1]==="sp"?(w.match(/\d+$/)||[""])[0]:"");return "WPK:"+w};
 async function verlaufUebernehmen(namen){
   if(!(window.chrome&&chrome.storage&&chrome.storage.local))return "";
   const {saLebVerlauf}=await chrome.storage.local.get("saLebVerlauf");if(!saLebVerlauf)return "";

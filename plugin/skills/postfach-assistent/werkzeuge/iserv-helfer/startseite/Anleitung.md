@@ -234,7 +234,7 @@ Seit Helfer 0.66 öffnet **Nach LEB-online** oben in der Lerngruppe ein Menü mi
 
 **Was steht schon in LEB-online? (ab Helfer 0.36):** Öffnest du in LEB-online die Leistungsüberprüfungen einer Lerngruppe, merkt sich der Helfer, welche es gibt (Bezeichnung, Datum) und wie viele Noten jeweils eingetragen sind. Die Notenübersicht zeigt das oben unter „In LEB-online eingetragen“, und bei „Was“ steht „(schon in LEB)“. Namen werden dabei nicht übernommen.
 
-**Abgleich mit LEB-online (ab Helfer 0.65):** Unter der Notenübersicht zeigt „Abgleich mit LEB-online“, wo sich deine Akten und LEB-online unterscheiden: Note fehlt, Note anders, Leistung gibt es nur auf einer Seite. Den Stand liest der Helfer, sobald du in LEB-online die Leistungsüberprüfungen der Lerngruppe öffnest (nur Kürzel, keine Namen). Er vergleicht nur und ändert nichts. Gehört eine Leistung zu einer anders benannten in den Akten, wählst du sie einmal aus.
+**Abgleich mit LEB-online (ab Helfer 0.65):** Unter der Notenübersicht zeigt „Abgleich mit LEB-online“, wo sich deine Akten und LEB-online unterscheiden: Note fehlt, Note anders, Leistung gibt es nur auf einer Seite. Den Stand liest der Helfer, sobald du in LEB-online die Leistungsüberprüfungen der Lerngruppe öffnest (nur Kürzel, keine Namen). Er vergleicht nur und ändert nichts. Gehört eine Leistung zu einer anders benannten in den Akten, wählst du sie einmal aus. Bei mündlichen Noten ist das Quartal nach dem Datum vorgeschlagen (ab 0.65.1), du bestätigst mit „Übernehmen“.
 
 Claude sieht dabei nichts: Die Zuordnung Name ↔ Kürzel passiert nur im Helfer in deinem Browser.
 

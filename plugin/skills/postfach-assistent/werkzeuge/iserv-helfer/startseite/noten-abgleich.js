@@ -7,13 +7,15 @@
 const norm=t=>String(t||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/(muendlich bis) \d{1,2}\.\d{1,2}\.\d{4}/,"$1").replace(/klausur|klassenarbeit|\bka\b/g,"ka").replace(/\b(nr|nummer)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const iso=t=>{const m=String(t||"").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:""};
 const schluessel=e=>`${norm(e.bez)}|${e.art||0}`;
+// Mehrere mündliche Leistungen heißen in LEB-online oft gleich („mündlich/ fachspezifisch“): deine Wahl gilt deshalb je Bezeichnung und Datum.
+const wahlSchluessel=e=>`${schluessel(e)}|${iso(e.datum)}`;
 const kleinsteKa=q=>+((q.key||"").match(/\d+/)||[0])[0];
 
 /* Welche Leistung der Akte gehört zu dieser Leistungsüberprüfung? Ergebnis {id,q,ed} · "nie" (von dir abgewählt) · null (unklar, du wählst).
    Reihenfolge: deine Wahl, gleiche Bezeichnung, Nummer der Klassenarbeit, Quartal bzw. „mündlich bis …“, sonst gleicher Tag und gleiche Leistungsart. */
 function zuordnen(e,quellen,sj,hand){
   const mm=quellen.find(q=>q.typ==="mm"),quartal=n=>{const v=lebQuartal(sj,null,n);return mm&&v?{id:"mm:"+n,q:mm,ed:{von:v[0],bis:v[1]}}:null};
-  const h=hand&&hand[schluessel(e)];
+  const h=hand&&(hand[wahlSchluessel(e)]||hand[schluessel(e)]);
   if(h==="nie")return "nie";
   if(h){if(/^mm:[1-4]$/.test(h)){const x=quartal(+h[3]);if(x)return x}else{const q=quellen.find(q=>q.id===h);if(q)return {id:q.id,q,ed:{}}}}
   const b=norm(e.bez);
@@ -26,6 +28,11 @@ function zuordnen(e,quellen,sj,hand){
     return null}
   const tag=iso(e.datum);const am=tag?quellen.filter(q=>q.typ!=="mm"&&q.datum===tag&&(!e.art||q.art===e.art)):[];
   return am.length===1?{id:am[0].id,q:am[0],ed:{}}:null}
+
+/* Mündliche Leistung ohne Quartal in der Bezeichnung: Das Datum legt eins nahe. Nur ein Vorschlag, denn oft wird erst nach Quartalsende eingetragen. */
+function vorschlag(e,quellen,sj){
+  const tag=iso(e.datum);if(!tag||e.art===2||!quellen.some(q=>q.typ==="mm")||!/^$|muendl|fachspez|mitarbeit|beteiligung|\bmm\b/.test(norm(e.bez)))return "";
+  const n=[1,2,3,4].find(n=>{const v=lebQuartal(sj,null,n);return v&&v[0]<=tag&&tag<=v[1]});return n?"mm:"+n:""}
 
 // Genau auf der Hälfte (2,5) sind beide Nachbarnoten richtig gerundet, das ist keine Abweichung.
 const passt=(leb,a)=>leb===a.note||(a.genau!=null&&Math.abs(Math.abs(a.genau-leb)-0.5)<0.005);
@@ -70,7 +77,7 @@ function html(o){   // {stand,quellen,daten,sj,hand,name:k=>"",reihe,offen}
     if(VIELE(x.akteLeer.length)&&x.akteLeer.length>=x.inLeb/2)block.push({t:`<strong>${esc(t)}</strong>: in LEB-online stehen ${x.inLeb} Noten, ${x.inAkte?`${x.akteLeer.length} davon fehlen in der Akte`:"in der Akte noch keine"}.`});
     else l.push(...x.akteLeer.map(y=>({...y,was:"fehlt in der Akte"})));
     l.sort((a,b)=>rang.get(a.k)-rang.get(b.k)).forEach((y,j)=>zl.push(`<tr>${j?"":`<td class="na-l" rowspan="${l.length}">${esc(t)}${x.anders.length+x.lebLeer.length?`<br><button type="button" class="btn ghost small na-nach" data-i="${i}" title="Öffnet „Nach LEB-online“ mit genau dieser Leistung. Überschrieben wird dort nur, was du anhakst.">Nach LEB-online</button>`:""}</td>`}<td class="m">${esc(y.k)}</td>${o.name?`<td>${esc(o.name(y.k))}</td>`:""}<td class="m">${y.a?`<b>${y.a.note}</b>`:"–"}</td><td class="m">${y.l?`<b>${y.l}</b>`:"–"}</td><td>${y.was}${y.a&&y.a.info&&y.was==="andere Note"?` <span class="sub">(Akte: ${esc(y.a.info)})</span>`:""}</td></tr>`))});
-  const wahl=()=>`<option value="">bitte wählen</option>${o.quellen.filter(q=>q.typ!=="mm").map(q=>`<option value="${esc(q.id)}">${esc(q.titel)}</option>`).join("")}${o.quellen.some(q=>q.typ==="mm")?[1,2,3,4].filter(n=>{const v=lebQuartal(o.sj,null,n);return v&&v[0]<=heuteISO()}).map(n=>`<option value="mm:${n}">Mündliche Note, ${n}. Quartal</option>`).join(""):""}<option value="nie">nicht vergleichen</option>`;
+  const wahl=v=>`<option value="">bitte wählen</option>${o.quellen.filter(q=>q.typ!=="mm").map(q=>`<option value="${esc(q.id)}">${esc(q.titel)}</option>`).join("")}${o.quellen.some(q=>q.typ==="mm")?[1,2,3,4].filter(n=>{const v=lebQuartal(o.sj,null,n);return v&&v[0]<=heuteISO()}).map(n=>`<option value="mm:${n}"${v==="mm:"+n?" selected":""}>Mündliche Note, ${n}. Quartal</option>`).join(""):""}<option value="nie">nicht vergleichen</option>`;
   const offenN=r.n+r.nurAkte.length,abgewaehlt=Object.keys(o.hand||{}).length;
   const kopf=r.je.length?(r.n?anz(r.n,"Abweichung","Abweichungen"):`keine Abweichung ✓`):r.unlesbar?"Noten nicht lesbar":"noch nichts zu vergleichen";
   return `<details class="n-abgl${r.n?" anders":r.je.length?" gleich":""}" id="n-abgl"${o.offen??(offenN>0)?" open":""}><summary><strong>Abgleich mit LEB-online: ${kopf}</strong> <span class="sub">Stand ${esc(zeit)}${tage>=7?` · ${tage} Tage alt`:""}</span></summary>
@@ -78,7 +85,7 @@ function html(o){   // {stand,quellen,daten,sj,hand,name:k=>"",reihe,offen}
     ${block.length?`<ul>${block.map(b=>`<li>${b.t}${b.i!=null?` <button type="button" class="btn ghost small na-nach" data-i="${b.i}" title="Öffnet „Nach LEB-online“ mit genau dieser Leistung">Nach LEB-online</button>`:""}</li>`).join("")}</ul>`:""}
     ${zl.length?`<div class="r-tab-wrap na-wrap"><table class="r-tab n-tab"><thead><tr><th>Leistung in LEB-online</th><th>Kürzel</th>${o.name?"<th>Name (nur hier)</th>":""}<th>Akte</th><th>LEB</th><th>Was ist anders?</th></tr></thead><tbody>${zl.join("")}</tbody></table></div>`:""}
     ${r.nurAkte.length?`<p><strong>Nur in deinen Akten:</strong> ${r.nurAkte.map((x,i)=>`${esc(x.titel)} (${anz(x.n,"Note","Noten")}) <button type="button" class="btn ghost small na-neu" data-i="${i}" title="Öffnet „Nach LEB-online“ mit dieser Leistung">Nach LEB-online</button>`).join(" · ")}</p>`:""}
-    ${r.unklar.length?`<div class="na-unklar"><strong>Was ist das in deiner Akte?</strong>${r.unklar.map(e=>`<label><span>${esc(e.bez||"ohne Bezeichnung")}${e.datum?` (${esc(e.datum)})`:""}</span><select class="na-wahl" data-s="${esc(schluessel(e))}">${wahl()}</select></label>`).join("")}</div>`:""}
+    ${r.unklar.length?`<div class="na-unklar"><strong>Was ist das in deiner Akte?</strong>${r.unklar.some(e=>vorschlag(e,o.quellen,o.sj))?`<span class="sub">Das Quartal ist nach dem Datum vorgeschlagen. Stimmt es, klicke auf „Übernehmen“.</span>`:""}${r.unklar.map(e=>{const v=vorschlag(e,o.quellen,o.sj);return `<div class="na-frage"><label><span>${esc(e.bez||"ohne Bezeichnung")}${e.datum?` (${esc(e.datum)})`:""}</span><select class="na-wahl" data-s="${esc(wahlSchluessel(e))}">${wahl(v)}</select></label>${v?`<button type="button" class="btn ghost small na-passt" title="Vergleicht diese Leistung mit dem gewählten Quartal">Übernehmen</button>`:""}</div>`}).join("")}</div>`:""}
     ${r.ohne.length?`<p>In LEB-online nicht gefunden: ${esc(r.ohne.join(", "))}. Entweder steht das Kind dort in einem anderen Kurs, oder der Name in der Kürzelliste ist anders geschrieben.</p>`:""}
     ${r.fremd?`<p>${anz(r.fremd,"Kind steht","Kinder stehen")} in LEB-online, aber nicht in deiner Kürzelliste.</p>`:""}
     ${r.unlesbar?`<p>${anz(r.unlesbar,"Leistung ließ","Leistungen ließen")} sich in LEB-online nicht lesen. Öffne die Liste dort noch einmal.</p>`:""}
@@ -92,7 +99,9 @@ function verdrahten(slot,o){
   d.querySelector("summary").addEventListener("click",()=>setTimeout(()=>store.set("leb-abgleich-auf",d.open)));   // nicht „toggle“: das meldet Chrome auch beim Zeichnen
   d.querySelectorAll(".na-nach").forEach(b=>b.addEventListener("click",()=>{const x=r.je[+b.dataset.i];o.nach({q:x.z.q.id,von:x.z.ed.von,bis:x.z.ed.bis,bez:x.e.bez,art:x.e.art||x.z.q.art})}));
   d.querySelectorAll(".na-neu").forEach(b=>b.addEventListener("click",()=>{const x=r.nurAkte[+b.dataset.i];o.nach({q:x.q.id,von:x.ed.von,bis:x.ed.bis,bez:x.titel,art:x.q.art})}));
-  d.querySelectorAll(".na-wahl").forEach(s=>s.addEventListener("change",()=>{if(!s.value)return;store.set("leb-zuord-"+o.gid,{...(o.hand||{}),[s.dataset.s]:s.value});o.neu()}));
+  const waehlen=s=>{store.set("leb-zuord-"+o.gid,{...(o.hand||{}),[s.dataset.s]:s.value});o.neu()};
+  d.querySelectorAll(".na-wahl").forEach(s=>s.addEventListener("change",()=>{if(s.value)waehlen(s)}));
+  d.querySelectorAll(".na-passt").forEach(b=>b.addEventListener("click",()=>{const s=b.parentElement.querySelector(".na-wahl");if(s.value)waehlen(s)}));
   const std=d.querySelector("#na-std");if(std)std.addEventListener("click",()=>{store.set("leb-zuord-"+o.gid,{});o.neu()});
   d.querySelector("#na-oeffnen").addEventListener("click",()=>oeffnen(o))}
 async function oeffnen(o){let r=null;try{r=await chrome.runtime.sendMessage({cmd:"leb-oeffnen",gruppe:o.gid})}catch{}   // ohne Helfer: Meldung unten
@@ -101,5 +110,5 @@ async function oeffnen(o){let r=null;try{r=await chrome.runtime.sendMessage({cmd
 // Kommt aus LEB-online ein neuer Stand, zeichnet sich die offene Notenübersicht neu (nicht, während dort etwas bearbeitet wird).
 let beiNeu=null;
 try{chrome.storage.onChanged.addListener((c,a)=>{if(a==="local"&&c.saLebStand&&beiNeu)beiNeu()})}catch{}   // Startseite ohne Helfer: kein Speicher, dann gibt es auch keinen Abgleich
-window.saNotenAbgleich={html,verdrahten,oeffnen,standFinden,beiNeu:f=>{beiNeu=f},_test:{zuordnen,rechnen,passt}};
+window.saNotenAbgleich={html,verdrahten,oeffnen,standFinden,beiNeu:f=>{beiNeu=f},_test:{zuordnen,rechnen,passt,vorschlag}};
 })();

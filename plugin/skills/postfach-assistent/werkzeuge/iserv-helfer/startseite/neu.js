@@ -7,6 +7,11 @@ window.SA_WAS_IST_NEU = [
     "„Werkzeuge“ fragt jetzt „Was hast du vor?“ und sortiert alles nach neun Bereichen. Unter jeder Funktion steht, wo sie sonst zu finden ist.",
     "Lerngruppen: „Nach LEB-online“ zeigt alle Wege auf einmal (einzelne Leistung, Zeugnis mit AV und SV, Fehltage, Bemerkungen, ILE PLUS). In den Noten stehen die Knöpfe vorn, Skala und Gewichtung sind aufklappbar.",
   ] },
+  { v: "0.65.1", punkte: [
+    "LEB-online, „Wer hat schon eingetragen?“: Der Helfer findet jetzt auch Wahlpflichtkurse, in denen noch gar keine Note steht, und zählt Religion / Werte und Normen immer mit. Bitte prüfe einmal neu, bevor du die Erinnerung verschickst.",
+    "Beim Arbeits- und Sozialverhalten sagt der Kasten „unklar“, wenn LEB-online Wahlpflichtkurs und Pflichtfach gleich nennt und nur eine Bewertung zeigt.",
+    "Notenübersicht: Beim Abgleich mit LEB-online ist das Quartal mündlicher Noten nach dem Datum vorgeschlagen. Du klickst nur noch auf „Übernehmen“.",
+  ] },
   { v: "0.65.0", punkte: [
     "Lerngruppen: Der neue Reiter „Stoff & Themen“ zeigt die Themenliste eines Kurses und je Kind den verpassten Stoff mit Hausaufgaben. „+ Neue Lerngruppe“ holt Kurs und Namen aus WebUntis, unter „Namen & Kürzel“ siehst du Zu- und Abgänge. Unter „Werkzeuge“ findest du „Raum und Termin finden“.",
     "Zeugnisse: Der Helfer zählt in LEB-online, wer schon Noten eingetragen hat. Die Notenübersicht vergleicht deine Noten mit LEB-online, die Konferenz-Mappe zeigt Notensprünge zum letzten Zeugnis.",
