@@ -12,6 +12,7 @@
      nur für die Anzeige in der Startseite dieses Browsers). Sonst gilt: Absender und Betreff werden hier mit der Kürzelliste ersetzt (unbekannte Absender
      bekommen wie im Helfer-Fenster P1, P2 …), Krankmeldungen werden nur für Kinder aus deinen Kürzellisten weitergegeben, als Kürzel.
      Die Notiz einer Krankmeldung (kann Gesundheitsangaben enthalten) wird nie gelesen.
+   - Ab 0.64: Krankmeldungen seit Schuljahresbeginn für die Fehlzeiten-Ampel, wenn die Regel dort eingeschaltet ist (Teil „krankjahr“).
    - Ab 0.64: Klausurplan (Klassenarbeiten) für den Kasten „Prüfungen“, wenn WebUntis die Prüfungen für das Konto nicht freigibt.
      Übernommen werden Bezeichnung, Klassen und Zeit; „Beschreibung“ und „Sichtbar“ bleiben hier. */
 try { if (typeof SAPseudo === "undefined") importScripts("pseudo.js"); } catch (e) {}
@@ -89,7 +90,7 @@ function isdKlausuren(j) {
 }
 
 const isdIso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-async function isdLesen(o, teile, namen) {
+async function isdLesen(o, teile, namen, von) {
   const N = await isdNamen();
   const aus = {}, fehler = {};
   const teil = async (name, f) => { if (!teile.includes(name)) return; try { aus[name] = await f(); } catch (e) { if (e.art === "abgemeldet" || e.art === "netz") throw e; fehler[name] = String(e.message || e); } };
@@ -135,6 +136,20 @@ async function isdLesen(o, teile, namen) {
         klar: namen ? (((u.forename || "") + " " + (u.surname || "")).trim() || String(u.displayname || "")).slice(0, 80) : undefined });   // note (Freitext) wird nie gelesen
     }
     return { schule: alle.length, meine: meine.sort((a, b) => a.kuerzel.localeCompare(b.kuerzel, "de", { numeric: true })) };
+  });
+  // Krankmeldungen seit einem Tag (ab 0.64, für die Fehlzeiten-Ampel): nur eigene Kinder, nur Kürzel, Tage und Stunden. Notiz, Melder und Grund bleiben ungelesen.
+  await teil("krankjahr", async () => {
+    if (!/^\d{4}-\d\d-\d\d$/.test(von || "")) throw new IsdFehler("intern", "Der Beginn des Zeitraums fehlt.");
+    const l = await isdHolen(o, "/iserv/dieschulapp/api/1.0/sickNotes/?filterBy=sickFromDateAsString:greaterOrEqualThan(" + von + ")");
+    const alle = Array.isArray(l) ? l : [], kuerzel = new Set(N.liste.map(r => (r.kurz || "").trim()).filter(k => k && k !== "L-ICH")), liste = [], bis = new Map();
+    for (const x of alle) {
+      const st = x.sickTillLessonNumber; if (typeof st === "number") bis.set(st, (bis.get(st) || 0) + 1);
+      const u = x.sickUser || {}, ks = SAPseudo.kuerzelVon(u.forename, u.surname, N.liste).filter(k => kuerzel.has(k)); if (!ks.length) continue;
+      const a = String(x.sickFromDateAsString || "").slice(0, 10), e = String(x.sickTillDateAsString || "").slice(0, 10) || a; if (!/^\d{4}-\d\d-\d\d$/.test(a)) continue;
+      liste.push({ ks, von: a, bis: e < a ? a : e, stVon: typeof x.sickFromLessonNumber === "number" ? x.sickFromLessonNumber : null, stBis: typeof st === "number" ? st : null, beurlaubung: x.type === "exeat" });
+    }
+    // letzte Stunde eines gemeldeten ganzen Tages: der häufigste Wert an dieser Schule
+    return { liste, tagEnde: ([...bis].sort((p, q) => q[1] - p[1])[0] || [8])[0] };
   });
   await teil("antraege", async () => {
     const j = await isdHolen(o, "/iserv/dieschulapp/api/1.0/user-requests-to-school/student-absences/meta/?filterBy=accepted:is(null)");
@@ -203,12 +218,12 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
   if (!m || (m.cmd !== "is-direkt" && m.cmd !== "is-mail")) return;
   if (!sender || !String(sender.url || "").startsWith(chrome.runtime.getURL(""))) { antwort({ ok: false, art: "intern", fehler: "Nur von der Startseite aus." }); return; }
   const o = String(m.host || "").replace(/\/+$/, "");
-  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["mail", "krank", "antraege", "klausuren"].includes(x));
+  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["mail", "krank", "krankjahr", "antraege", "klausuren"].includes(x));
   if (!ISD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die IServ-Adresse fehlt oder passt nicht (https://deine-schule.de)." }); return; }
   // Geführte Einrichtung (ab 0.58): nur prüfen, ob man angemeldet ist (Zähler der Navigation, keine Inhalte)
   if (m.pruefen === true) { isdHolen(o, "/iserv/app/navigation/badges").then(() => antwort({ ok: true, angemeldet: true })).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }
   if (m.cmd === "is-mail") { isdMail(o, m).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }
   if (!teile.length) { antwort({ ok: true, stand: Date.now(), daten: {}, fehler: {} }); return; }
-  isdLesen(o, teile, m.namen === true).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) }));
+  isdLesen(o, teile, m.namen === true, String(m.von || "")).then(antwort).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) }));
   return true;
 });

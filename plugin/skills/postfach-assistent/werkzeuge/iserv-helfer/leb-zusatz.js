@@ -505,10 +505,46 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     return null;
   }
 
+  /* Fehltage aus der Fehlzeiten-Ampel mit den Bewertungsformularen der Klasse vergleichen (ab 0.64): zeigt je Kind, ob sie in LEB-online schon stehen.
+     Liest die Formulare wie der Sammler (GET), ändert nichts. Eingetragen wird im einzelnen Formular (leb-konferenz.js), gespeichert von der Lehrkraft. */
+  async function fehltageSeite(kinder, klassenId) {
+    let bereit = null, auto = false; try { const v = await chrome.storage.local.get(["saKonfFehltage", "saFehltageAuto"]); bereit = v.saKonfFehltage; auto = v.saFehltageAuto === true; } catch (e) { return; }   // Helfer gerade neu geladen: Seite neu öffnen
+    if (!bereit || Date.now() - bereit.zeit > 14 * 86400e3) return;
+    const woerter = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const zu = new Map(); for (const x of kinder) { const t = woerter(x.text), l = (bereit.kinder || []).filter(k => { const v = woerter(k.vor)[0], n = woerter(k.nach); return v && n.length && n.every(w => t.includes(w)) && t.includes(v); }); if (l.length === 1) zu.set(x.id, l[0]); }
+    if (!zu.size) return;
+    const { el: box } = kasten("Schulassistenz: Fehltage fürs Zeugnis", "#8fcf9f"); let laeuft = false, ergebnis = null, abbruch = false;
+    const tag = String(bereit.stand || "").split("-").reverse().join(".");
+    function marke(x, text, titel, farbe) { const tr = document.getElementById("t" + x.id); if (!tr) return; let s = tr.querySelector(".sa-ft"); if (!s) { s = document.createElement("span"); s.className = "sa-ft"; s.style.cssText = "font-weight:700;font-size:12px;margin-left:6px"; const z = [...tr.cells].find(c => /,/.test(c.textContent)) || tr.cells[0]; z.append(s); } s.textContent = text; s.title = titel; s.style.color = farbe; }
+    function zeichnen(meldung, art) {
+      box.innerHTML = `<p>Für ${zu.size} von ${kinder.length} Kindern liegen Fehltage aus WebUntis bereit${tag ? ` (Stand ${esc(tag)})` : ""}. Öffne ein Kind: Der Helfer füllt „Fehltage“ und „davon unentschuldigt“ aus, du speicherst.</p>
+        <p><label class="c"><input type="checkbox" id="auto"${auto ? " checked" : ""}> Leere Felder beim Öffnen gleich ausfüllen (ohne Klick auf „Eintragen“)</label></p>
+        ${laeuft ? `<button class="g" id="stopp">Abbrechen</button>` : `<button class="b" id="vgl" title="Liest die Bewertungsformulare im Hintergrund, ändert nichts">${ergebnis ? "Noch einmal vergleichen" : `Mit LEB-online vergleichen (${zu.size} Abrufe)`}</button>`}
+        <p id="st" class="${art || "ok"}" role="status">${esc(meldung || "")}</p>${ergebnis && ergebnis.offen.length ? `<table><tr><th>Kind</th><th style="white-space:nowrap">WebUntis</th><th style="white-space:nowrap">LEB-online</th></tr>${ergebnis.offen.map(e => `<tr><td>${e.k.k ? `<b>${esc(e.k.k)}</b> ` : ""}${esc(e.x.text)}</td><td class="z">${e.k.tage} / ${e.k.unent}</td><td class="z">${e.leb}</td></tr>`).join("")}</table><p>Zahlen: Fehltage / davon unentschuldigt.</p>` : ""}`;
+      const $ = s => box.querySelector(s);
+      $("#auto").addEventListener("change", async e => { auto = e.target.checked; try { await chrome.storage.local.set({ saFehltageAuto: auto }); } catch (err) { $("#st").textContent = "Konnte nicht gemerkt werden. Bitte die Seite neu laden."; } });
+      if ($("#vgl")) $("#vgl").addEventListener("click", vergleichen); if ($("#stopp")) $("#stopp").addEventListener("click", () => { abbruch = true; });
+    }
+    async function vergleichen() {
+      laeuft = true; abbruch = false; ergebnis = null; zeichnen("Lese …"); const offen = []; let gleich = 0, fehler = 0, n = 0;
+      const pfad = P.replace(/schueler\/(index\.php)?$/, "") + "schueler/bewertungsform.php";
+      for (const x of kinder.filter(x => zu.has(x.id))) { if (abbruch) break; const k = zu.get(x.id); n++; const s = box.querySelector("#st"); if (s) s.textContent = `Vergleiche ${n} von ${zu.size} …`;
+        try { const r = bewertungsformLesen(await holen(adresse(pfad, { halbjahr: Q.get("halbjahr") || hjStandard(), klassen_id: klassenId, klassen_schueler_id: x.id }))); if (!r.gefunden) throw new Error("Formular nicht gefunden");
+          const a = String(r.fehltage || "").trim(), u = String(r.unent || "").trim(), leer = /^0?$/.test(a) && /^0?$/.test(u);
+          if ((+a || 0) === k.tage && (+u || 0) === k.unent) { gleich++; marke(x, "✓ Fehltage", `Fehltage stimmen mit WebUntis überein (${k.tage}/${k.unent})`, "#1f7a3d"); }
+          else { const leb = leer ? "noch leer" : `${a || "0"} / ${u || "0"}`; offen.push({ x, k, leb }); marke(x, `○ Fehltage ${k.tage}/${k.unent}`, `WebUntis: ${k.tage} Fehltage, davon ${k.unent} unentschuldigt. LEB-online: ${leb}`, "#a03c00"); } }
+        catch (e) { if (/abgemeldet/.test(e.message)) { laeuft = false; zeichnen(e.message, "err"); return; } fehler++; }
+        await pause(300); }
+      laeuft = false; ergebnis = { offen };
+      zeichnen(`${abbruch ? `Abgebrochen nach ${n} Kindern. ` : ""}${gleich} ${gleich === 1 ? "Kind stimmt" : "Kinder stimmen"} schon, bei ${offen.length} ${offen.length === 1 ? "fehlt etwas oder weicht ab" : "fehlen die Fehltage oder weichen ab"}.${fehler ? ` ${fehler} ${fehler === 1 ? "Formular ließ" : "Formulare ließen"} sich nicht lesen.` : ""}`, fehler ? "warn" : "ok");
+    }
+    zeichnen();
+  }
   function sammlerSeite() {
     const kinder = listeLesen(document, true).filter(x => /,/.test(x.text));
     if (!kinder.length) return;
     const klassenId = Q.get("klassen_id") || (document.querySelector('[name="klassen_id"]') || {}).value || "";
+    fehltageSeite(kinder, klassenId);
     // Status der Klassenbewertung (ohne Namen) sofort merken
     const halbSt = hj => zaehlen(kinder.map(x => x.status[+hj - 1] || ""));
     statusMerken({ klassen_id: klassenId, kb: { "1": halbSt("1"), "2": halbSt("2"), gesamt: kinder.length } });
