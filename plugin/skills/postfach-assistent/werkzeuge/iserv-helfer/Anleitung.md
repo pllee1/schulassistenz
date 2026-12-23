@@ -64,9 +64,9 @@ Liegen Akten und Kürzellisten auf IServ (Dateien › Eigene), liest und schreib
 
 Ab 0.5 liest der Helfer auch die Gruppenordner auf IServ (Dateien › Gruppen, Adressen `https://<server>/webdav/Groups/…`), damit „Material suchen“ auf der Startseite Arbeitspläne, Vorlagen und Fachgruppenmaterial mit durchsucht. Dort nur lesen: Schreiben, Ordner anlegen und Löschen lehnt der Helfer für Gruppenordner ab. Einrichtung: Anleitung der Startseite, Abschnitt „Gruppenordner der Schule“.
 
-## Fehlzeiten aus WebUntis (ab 0.7, ab 0.8 mit einem Klick)
+## Fehlzeiten aus WebUntis (ab 0.7, ab 0.64 ohne Datei)
 
-**Ab 0.62 (Testphase, anfangs aus):** Mit dem Schalter „Direkt lesen ohne Datei“ in der Fehlzeiten-Ampel liest „Aus WebUntis holen“ die Fehlzeiten der eigenen Klasse direkt. Ohne den Schalter gilt der folgende Weg über den CSV-Bericht.
+**Ab 0.64:** „Aus WebUntis holen“ fordert die Berichte „Fehlzeiten pro Schüler*in“ (Klasse), „Fehlzeiten pro Unterricht“ (Kurs) und „Fehltage“ (Gegenprobe) direkt über deine Anmeldung an und liest sie, ohne Datei und ohne WebUntis-Tab. Er ruft nur diese drei Berichte ab und ändert nichts. Deine Kurse liest er aus deinem Stundenplan und merkt sich davon nur Kursname, Fach, Klassen und die Nummern des Unterrichts (`saWuKurse`), keine Namen von Kindern. Der folgende Weg über den CSV-Bericht bleibt als Ausweg, falls das einmal nicht klappt.
 
 **Ab 0.8:** Beim ersten Abfangen merkt sich der Helfer zusätzlich die Anfrage, die WebUntis beim Klick auf CSV/Excel stellt (Adresse, Klasse, Bericht, Zeitraum; keine Inhalte, keine Namen; dafür die Berechtigung „webRequest“). Danach stellt „Aus WebUntis holen“ diese Anfrage selbst, wartet, bis WebUntis die Datei fertig hat, und holt sie ab. Ohne WebUntis-Tab. Klappt das nicht (z. B. abgemeldet oder WebUntis hat sich geändert), öffnet die Startseite wieder den WebUntis-Tab wie unten beschrieben.
 
@@ -80,17 +80,17 @@ Die Startseite kann auf „Heute“ einen Kasten **WebUntis** zeigen. Der Helfer
 
 - **Änderungen im Stundenplan:** Vertretung, Entfall, Raumwechsel, verlegte und zusätzliche Stunden, Aufsichten (diese und nächste Woche).
   **Ab 0.33** stehen diese Änderungen auch in der Wochenansicht direkt an der Stunde (Entfall durchgestrichen, Vertretung und Raumwechsel markiert). Entfallene Stunden, die der Stundenplan-Link nicht mehr liefert, erscheinen als eigene Zeile.
-- **Prüfungen:** eingetragene Klassenarbeiten und Klausuren deiner Lerngruppen (sechs Wochen voraus).
+- **Prüfungen:** eingetragene Klassenarbeiten und Klausuren deiner Lerngruppen (sechs Wochen voraus). **Ab 0.64:** Gibt WebUntis die Prüfungen für dein Konto nicht frei oder stehen dort keine, nimmt der Helfer den Klausurplan aus dem IServ-Kalender. Der Kasten heißt dann „Prüfungen (IServ-Klausurplan)“ und zeigt nur die Klassen deiner Lerngruppen.
 - **Hausaufgaben:** deine eigenen Einträge und, als Klassenleitung, die Hausaufgaben aller Fächer deiner Klasse (fällig ab heute).
 - **Offene Klassenbuch-Stunden:** Stunden der letzten sechs Wochen, in denen Anwesenheitskontrolle oder Lehrstoff fehlen.
 
 Die WebUntis-Adresse deiner Schule nimmt der Helfer aus dem Stundenplan-Link. Fehlt der, trägst du sie neben den Schaltern ein (https://deine-schule.webuntis.com). Bist du bei WebUntis abgemeldet, zeigt der Kasten einen Knopf zum Anmelden. Dein Passwort sieht der Helfer nie.
 
-Der Helfer liest nur: Er ruft ausschließlich die vier Abfragen auf, die auch WebUntis selbst für diese Seiten benutzt, und ändert nichts. Namen von Schüler:innen und Lehrkräften übernimmt er nicht (bei Prüfungen nur die Anzahl). Die Daten stehen nur im geöffneten Tab, werden nicht gespeichert und gehen nicht an Claude. Fehlzeiten kommen weiter über den Export (nächster Abschnitt), weil dort Namen stehen, die die Startseite erst durch Kürzel ersetzt.
+Der Helfer liest nur: Er ruft ausschließlich Abfragen auf, die auch WebUntis selbst für diese Seiten benutzt, und ändert nichts. Namen von Schüler:innen und Lehrkräften übernimmt er nicht (bei Prüfungen nur die Anzahl). Die Daten stehen nur im geöffneten Tab, werden nicht gespeichert und gehen nicht an Claude. Fehlzeiten holst du in der Fehlzeiten-Ampel (voriger Abschnitt); dort ersetzt die Startseite die Namen durch Kürzel.
 
 ## Prüfungen im Wochenplan, mit Warnung bei Überschneidungen (ab 0.44)
 
-Ist bei „WebUntis direkt lesen“ der Bereich „Prüfungen“ eingeschaltet, gehen die Prüfungstermine mit an den Wochenplaner: „Woche planen“ nennt sie je Tag, und die Datei `planung/stundenplan.md` enthält sie ebenfalls. Der Helfer prüft dabei auf Überschneidungen und markiert sie im WebUntis-Kasten mit „Überschneidung“: zwei Prüfungen einer Klasse am selben Tag, mehr als drei in einer Woche, zeitgleiche Prüfungen und Prüfungen während eines Termins aus deinen Kalendern. Er sieht nur die Prüfungen, die WebUntis dir zeigt. Arbeiten einer Klasse bei anderen Lehrkräften kennt er nicht.
+Ist bei „WebUntis direkt lesen“ der Bereich „Prüfungen“ eingeschaltet, gehen die Prüfungstermine mit an den Wochenplaner: „Woche planen“ nennt sie je Tag, und die Datei `planung/stundenplan.md` enthält sie ebenfalls. Der Helfer prüft dabei auf Überschneidungen und markiert sie im WebUntis-Kasten mit „Überschneidung“: zwei Prüfungen einer Klasse am selben Tag, mehr als drei in einer Woche, zeitgleiche Prüfungen und Prüfungen während eines Termins aus deinen Kalendern. Er sieht nur die Prüfungen, die WebUntis dir zeigt; Arbeiten einer Klasse bei anderen Lehrkräften kennt er dort nicht. Im IServ-Klausurplan (ab 0.64) stehen alle Arbeiten der Klasse, die eingetragen sind.
 
 ## Lehrstoff aus der Live-Beobachtung in WebUntis eintragen (ab 0.38)
 
