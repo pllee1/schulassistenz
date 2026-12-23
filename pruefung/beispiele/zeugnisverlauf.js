@@ -1,0 +1,21 @@
+// Beispiel für --vorher: Konferenz-Mappe mit „Wer hat schon eingetragen?“ und Zeugnisverlauf (21 Kunstkinder, 14 Fächer, frühere Zeugnisse aus Klasse 9).
+// Aufruf: node pruefung/oberflaeche.mjs plugin/skills/postfach-assistent/werkzeuge/iserv-helfer/startseite/start.html --vorher pruefung/beispiele/zeugnisverlauf.js
+// window.ZV_FALL: "" (beides da), "fertig" (alle Noten eingetragen, keine Sprünge), "ohne" (nichts gemerkt). Prüfung der Zahlen: zeugnisverlauf.mjs
+(async()=>{
+const FALL=window.ZV_FALL||"",F=["Deutsch","Mathematik","Englisch","Naturwissenschaften","Gesellschaftslehre","Sport","Kunst","Informatik","Arbeit-Wirtschaft-Technik","WPK-NW","Werte und Normen"];
+const kinder={},namen={},buchst=i=>"abcdefghijklmnopqrstu"[i-1],note=(i,j)=>(i*3+j*2)%4+1;
+for(let i=1;i<=21;i++){const k="I"+String(i).padStart(2,"0");namen[k]={vor:"Testvorname"+buchst(i),nach:"Testnachname-Doppelname"+buchst(i)};
+ kinder[k]={noten:F.map((f,j)=>({fach:f==="WPK-NW"?"WPK NaWi":f,art:"m",note:note(i,j),gewicht:1,datum:"2026-10-01"})),kurse:{D:{a:"E"},M:{a:i===3?"G":"E"},E:{a:"E"},NW:{a:"G"}},pdfStand:"2026-12-01",leb:{stand:"2026-12-08",faecher:[],summen:{av:{},sv:{}},av:"b",sv:"c",fehltage:"2",unent:"0",zeugnis:[]}};}
+if(FALL!=="fertig")kinder.I04.leb.zeugnis=[{fach:"Kunst",note:5}];
+/* Kind 5 fehlt in der früheren Klasse, ein fremdes Kind ist dort dabei. I02 Mathematik +2, I03 Mathematik mit Kurswechsel, I04 Kunst −2 */
+const frueher=hj=>[...Object.keys(kinder).filter(k=>k!=="I05").map(k=>{const i=+k.slice(1);return {name:`${namen[k].nach}, ${namen[k].vor}`,av:"b",sv:"b",faecher:F.map((f,j)=>{let n=note(i,j);if(FALL!=="fertig"){if(k==="I02"&&f==="Mathematik")n=n>2?n-2:n+2;if(k==="I04"&&f==="Kunst")n=hj==="2"?3:4}return {fach:f,note:n,...(f==="Mathematik"?{a:"E"}:{})}})}}),{name:"Fremdkind, Zusatz",faecher:[{fach:"Deutsch",note:1}]}];
+ordner.zustand="an";ordner.gruppen=[{id:"10d-inf",gruppeText:"10d",akten:Object.keys(kinder).map(k=>({kuerzel:k,text:""}))}];
+const m=new Map(),knoten=(art,name)=>{const z=new Map();return {name,kind:art,getDirectoryHandle:async(n,o)=>{if(!z.has(n)){if(!(o&&o.create))throw new DOMException("nicht da","NotFoundError");z.set(n,knoten("directory",n))}return z.get(n)},getFileHandle:async(n,o)=>{if(!z.has(n)){if(!(o&&o.create))throw new DOMException("nicht da","NotFoundError");let t="";z.set(n,{name:n,kind:"file",getFile:async()=>new File([t],n),createWritable:async()=>({write:async x=>{t=typeof x==="string"?x:await new Blob([x]).text();m.set(n,t)},close:async()=>{}})})}return z.get(n)},removeEntry:async n=>{z.delete(n)},values:async function*(){yield* z.values()},entries:async function*(){yield* z.entries()},queryPermission:async()=>"granted",requestPermission:async()=>"granted"}};
+ordnerHandle=knoten("directory","test");window.sdSchreib=async()=>ordnerHandle;window.namenLesen=async()=>namen;window.ZV_DATEIEN=m;
+if(FALL!=="ohne"){const voll=FALL==="fertig";
+ await chrome.storage.local.set({saLebEintrag:{"10d|1":{zeit:Date.now()-3600e3,klasse:"10d",halbjahr:"1",gesamt:21,leer:["Musik"],zeilen:[["Deutsch","E-Kurs",21,21],["Englisch","E-Kurs",14,13],["Englisch","G-Kurs",7,7],["Mathematik","E-Kurs",14,14],["Mathematik","G-Kurs",7,0],["Naturwissenschaften","E-Kurs",14,14],["Naturwissenschaften","G-Kurs",7,7],["Gesellschaftslehre","",21,21],["Religion / Werte und Normen","",21,20],["Informatik","",21,21],["Arbeit-Wirtschaft-Technik","",21,0],["Kunst","",21,21],["Sport","",21,3],["WPK-GL","",11,0],["WPK-NW","",10,10]].map(([fach,teil,von,da])=>({fach,teil,von,da:voll?von:da,asv:voll?von:Math.min(da,von)}))}},
+  saLebVerlauf:{"9d|1":{zeit:Date.now(),klasse:"9d",halbjahr:"1",kinder:frueher("1")},"9d|2":{zeit:Date.now(),klasse:"9d",halbjahr:"2",kinder:frueher("2")}}})}
+saKonferenz._test.setK({gid:"10d-inf",jg:10,stand:"2026-12-08",quellen:["LEB"],kinder});
+store.set("konf-an",true);store.set("konf-verlauf-auf",true);location.hash="#gruppe/10d-inf/konferenz";await new Promise(r=>setTimeout(r,1400));[...document.querySelectorAll("button")].find(b=>/Trotzdem zur Mappe/.test(b.textContent))?.click();await new Promise(r=>setTimeout(r,700));
+document.querySelectorAll(".kf-eintrag,.kf-vl-alle").forEach(d=>d.open=true);document.querySelector(".kf-eintrag,.kf-start")?.scrollIntoView();await new Promise(r=>setTimeout(r,200));
+})();

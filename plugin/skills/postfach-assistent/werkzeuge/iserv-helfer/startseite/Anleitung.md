@@ -30,7 +30,7 @@ Die frühere Datei `Schulassistenz-Start.html` im Datenordner wird nicht mehr ak
 Seit Helfer 0.23 hat die Startseite drei Bereiche und ein Zahnrad. Jede Funktion steht an genau einem Ort.
 
 - **Heute:** deine Stunden des Tages. An der laufenden bzw. nächsten Stunde steht der Knopf „● Live-Beobachtung“, daneben „Gruppe“. Darunter die Woche mit Kalender, unten der **Schnellstart** (Werkzeuge mit ★). Rechts **Als Nächstes** (die vier dringendsten Punkte, „Alle Termine ansehen“ für die ganze Liste). Ist einer Stunde noch keine Lerngruppe zugeordnet, steht dort „Lerngruppe zuordnen“.
-- **Lerngruppen:** links deine Gruppen, rechts die gewählte Gruppe mit vier Reitern: **Akten**, **Noten**, **Fehlzeiten**, **Namen & Kürzel** (Namensliste, Kürzel verknüpfen, Code-Zuordnung, Kürzel nachschlagen). Oben „● Live-Beobachtung“ und „Nach LEB-online“, unten Aufträge an Claude, bei denen die Gruppe schon eingetragen ist.
+- **Lerngruppen:** links deine Gruppen, rechts die gewählte Gruppe mit sechs Reitern: **Akten**, **Noten**, **Fehlzeiten**, **Stoff & Themen**, **Konferenz**, **Namen & Kürzel** (Namensliste, Abgleich mit WebUntis, Kürzel verknüpfen, Code-Zuordnung, Kürzel nachschlagen). Oben „● Live-Beobachtung“ und „Nach LEB-online“, unten Aufträge an Claude, bei denen die Gruppe schon eingetragen ist.
 - **Werkzeuge:** alle Aufträge an Claude und die Werkzeuge auf diesem Rechner (Kennzeichen „PC“) auf einer Seite, in sieben Gruppen. ★ setzt ein Werkzeug in den Schnellstart.
 - **⚙ Einrichtung & Daten:** Einrichtung prüfen, Sicherung, Neu einlesen, Ordner wählen, Stundenplan-Link, Kalender, Outlook-Export, Dateien und Ordner (Schulprofil, Kürzelliste, Akten-Ordner, Ausgaben). Ein Punkt am Zahnrad heißt: hier ist etwas zu tun.
 - **Suchfeld oben:** findet Werkzeuge, Lerngruppen und Kürzel (z. B. „M07“ öffnet die Akte). Umlaute dürfen als ae/oe/ue getippt werden. Enter öffnet den ersten Treffer. Findet die Suche nichts, schickst du den Text direkt an Claude.
@@ -76,6 +76,7 @@ Die Kachel „Material suchen“ (Reiter Material) macht deine vorhandenen Mater
 - **IServ-Kalender** (Öffentlich, Lehrer, Klausurplan, Teams, Ferien): im Kalender auf „Kalender hinzufügen“, dann „IServ verbinden“ mit der Adresse eurer IServ-Seite. Der Schulassistenz-Helfer (ab 0.3.0) holt bei jedem Öffnen alle Kalender, die du in IServ eingeblendet hast, über deine Anmeldung in diesem Browser. Bist du nicht angemeldet, sagt die Seite Bescheid. Einzelne Kalender blendest du über die farbigen Punkte aus. (CalDAV-Adressen gehen nur, wenn eure Schule das ohne extra Anmeldung erlaubt.)
 - **Filter:** Schulkalender werden gefiltert (bei „Kalender hinzufügen“ je Kalender „Filter an/aus“). Sichtbar bleibt, was keinen Jahrgang nennt (schulweit) oder deine Jahrgänge, Klassen und Fächer betrifft; dazu Stichworte für „immer“ und „nie“. Knopf „Filter“ im Kalender zum Anpassen und Ausprobieren; dauerhaft in `meine-einstellungen.js` unter `kalender_filter`. „Ausgeblendete zeigen“ blendet das Weggefilterte durchgestrichen ein.
 - **Namen:** Termintitel, die an Claude gehen (Woche planen, `planung/stundenplan.md`), werden geprüft. Namen aus deinen Kürzellisten und Muster wie „Elterngespräch Becker“ werden durch [Name] ersetzt.
+- **Klassenarbeiten (ab 0.65):** Ist unter ⚙ „WebUntis direkt lesen“ der Bereich „Prüfungen“ eingeschaltet, stehen die Klassenarbeiten deiner Lerngruppen in der Wochenansicht am jeweiligen Tag, aus WebUntis oder aus dem IServ-Klausurplan. Liegen die Arbeiten einer Klasse zu dicht, steht „⚠ Häufung“ dabei. Der IServ-Klausurplan geht auch ohne WebUntis.
 - **Woche planen:** gibt Claude deine Stunden (nur Lerngruppen-Kürzel und Räume) und offenen Punkte mit. Ist der Datenordner mit Schreibrecht verbunden, legt die Seite außerdem `planung/stundenplan.md` für den Wochenplaner ab.
 
 ## Als Nächstes
@@ -106,6 +107,21 @@ Kachel „Fehlzeiten-Ampel“ (Verwaltung) oder rechts unter „Fehlzeiten“. F
 - **Vermerke aus dem IServ-Klassenbuch** (Statistik › Vermerke, Excel oder CSV, auch je Kind): einfach mit einlesen oder über „Aus dem IServ-Klassenbuch holen“ mitnehmen. Unter der Ampel erscheint eine Liste „Vermerke aus dem Klassenbuch“. Namen von Kindern in den Texten sind schon durch Kürzel ersetzt (aus allen Kürzellisten; ein mehrdeutiger Vorname wird zu „[Name]“). Steht noch etwas wie „Frau Müller“ darin, ist das Feld gelb markiert. Jeder Text lässt sich ändern oder abwählen. „Ausgewählte in die Akten“ schreibt in den Bereich Arbeits- und Sozialverhalten, wahlweise je Kind eine Zeile mit Anzahl (`Vermerke im Klassenbuch 24.09.–01.10.2026: Hausaufgaben vergessen (2×)`) oder jeden Vermerk einzeln. Mit Wertung: `6 Vermerke (6 negativ) im Klassenbuch 23.09.–04.11.2026: Hausaufgaben vergessen (5×); Keine Sportsachen`. Gelesen werden die Spalten des Schülervermerke-Exports: Wertung, Schüler, Datum („04.11.2026 - 2. Stunde“), Kategorie, Bemerkung. Lehrkraft und Stunde werden nicht übernommen. Der IServ-Export hat kein Fach; steht eine Fach-Spalte in der Datei, kommt das Fach vorn mit (`De – Hausaufgaben vergessen`). Die „Schülerübersicht nach Wertung“ (nur Zahlen) wird übersprungen.
 - **„Stand speichern“** legt `ausgaben/fehlzeiten/fehlzeiten-<gruppe>.tsv` an, nur mit Kürzeln (mit Spalte Fehltage, wenn die Quelle sie nennt, und bei WebUntis mit dem Status, wie er dort steht). Die liest auch Claude („Mit KI abgleichen“). Abwesenheitsgründe, Texte und die Externe Id werden nie gespeichert.
 - **Ferien:** Damit Ferien nicht als Schultage zählen, in `meine-einstellungen.js` eintragen, z. B. `ferien: [["2026-12-23", "2027-01-08"]]`.
+
+## Stoff & Themen (ab Helfer 0.65)
+
+Reiter in der Lerngruppe. Du musst in diesem Browser bei WebUntis angemeldet sein, dann genügt „Aus WebUntis holen“. Der Helfer liest nur, ändert nichts und speichert die Texte nicht: Sie stehen nur in diesem Fenster.
+
+- **Themenliste:** alle Themen, die du im Klassenbuch für diesen Kurs eingetragen hast, mit Datum und Hausaufgaben. Zum Beispiel für die Klausur, das Kursheft oder eine Vertretung. „Liste kopieren“, „Als Tabelle kopieren“ (Excel, Word), „Drucken“ und „Klausur dazu entwerfen …“. Der Auftrag enthält dann die Themen, du siehst und änderst ihn vor dem Absenden.
+- **Verpasster Stoff:** je Kind die versäumten Stunden mit Thema und Hausaufgabe. Als Klassenleitung siehst du alle Fächer, sonst deinen Kurs. Auch Stunden, die nicht als Fehlzeit zählen (z. B. eine Schulveranstaltung), stehen in der Liste der Klasse, Verspätungen nicht. Hat die Lehrkraft noch kein Thema eingetragen, steht das dabei, mit ihrem Kürzel. „Text kopieren“ und „Drucken“ tragen nur das Kürzel des Kindes. Den Reiter öffnet auch der Knopf „Verpasster Stoff …“ in der Fehlzeiten-Ampel.
+- **Namen in den Texten:** Namen aus deinen Kürzellisten ersetzt der Helfer durch Kürzel, bevor er die Texte zeigt oder kopiert. Andere Namen erkennt er nicht. Bitte schau vor dem Weitergeben einmal darüber.
+
+## Raum und Termin finden (ab Helfer 0.65)
+
+Werkzeuge › „Raum und Termin finden“. Grundlage ist der Stundenplan in WebUntis samt Vertretungen, ausgefallene Stunden zählen als frei. Buchen kann der Helfer nichts, den Raum trägst du wie gewohnt ein.
+
+- **Freier Raum:** Tag und Stunden wählen, „Freie Räume suchen“. Die Liste nennt je Raum, bis wann er frei ist. ★ hält einen Raum oben, „Ausblenden“ nimmt ihn aus den Vorschlägen. Orte, an denen nur Aufsicht geführt wird (Hof, Flur, Bus), sind anfangs ausgeblendet.
+- **Gemeinsame Freistunde:** Kürzel von Kolleginnen und Kollegen oder Klassen hinzufügen, „Freistunden suchen“. Die Tabelle zeigt die Woche: „✓ frei“, wenn alle frei haben, sonst, wer Unterricht, Aufsicht oder Bereitschaft hat. Ein Klick auf „✓ frei“ sucht gleich die freien Räume dazu. „Zeiten kopieren“ gibt die Liste für eine Nachricht.
 
 ## Kürzel verknüpfen
 
@@ -160,6 +176,12 @@ Was in Dateien steht, kommt über deinen Cloud-Speicher (z. B. OneDrive) auf and
 
 Rechts unter „Lerngruppen und Akten“ öffnet „Kürzel nachschlagen“ eine Liste aller Kürzel mit Namen aus deinen Kürzellisten. Du kannst nach Name oder Kürzel suchen und nach Lerngruppe filtern. „Akte“ öffnet die Akte, „Auch als“ zeigt verknüpfte Kürzel. Unter „Kürzellisten-Dateien“ findest du die Pfade zum Bearbeiten in Excel. Die Namen werden nur auf diesem Rechner angezeigt und gehen nie an Claude.
 
+### Lerngruppe aus WebUntis anlegen und abgleichen (ab Helfer 0.65)
+
+- **Anlegen:** Unter „+ Neue Lerngruppe“ auf „Kurs aus WebUntis holen“ klicken und den Kurs wählen. Der Helfer füllt Kurzname, Fach, Jahrgang, Klassen und Anzahl aus; ändern kannst du alles außer der Anzahl. Beim Anlegen schreibt er die Namen, nach Nachnamen geordnet, gleich in die Kürzelliste. „Ohne Namen anlegen“ lässt sie weg.
+- **Abgleichen:** Im Reiter „Namen & Kürzel“ vergleicht „Mit WebUntis abgleichen“ deine Liste mit der Kursliste. **Neue Kinder** bekommen das nächste freie Kürzel und werden erst nach deinem Klick eingetragen (Name in der Kürzelliste, dazu eine leere Akte). **Wer nicht mehr im Kurs steht,** bekommt nur einen Vermerk in der Liste; Akte und Name bleiben. Bei **anders geschriebenen Namen** übernimmst du die Schreibweise oder sagst „Ist ein anderes Kind“.
+- Der Helfer nimmt aus WebUntis nur Name, Klasse und Austrittsdatum. Geschlecht, E-Mail und Telefon verwirft er sofort. Die Namen stehen danach nur in deiner Kürzelliste und gehen nie an die KI. In WebUntis wird nichts geändert.
+
 ### Kürzelliste bearbeiten
 
 Im Akten-Fenster einer Lerngruppe (Klick auf die Lerngruppe) öffnet **Kürzelliste bearbeiten** alle Kürzel der Gruppe mit Vor- und Nachname (und Schüler-Code, falls die Spalte da ist). Dort Schreibfehler korrigieren oder fehlende Namen eintragen, geänderte Zeilen werden markiert, dann **Speichern**. Die Seite schreibt direkt in deine Kürzelliste (Excel-Datei bleibt Excel-Datei, Formatierung bleibt erhalten; sonst die CSV). Kürzel selbst lassen sich hier nicht ändern, dafür gibt es „Kürzel hinzufügen“ und „Kürzel entfernen“. Dasselbe geht über „Kürzel nachschlagen“ › „Kürzellisten-Dateien“ › „Bearbeiten“. Ist die Datei gerade in Excel geöffnet, Excel vorher schließen. Die Namen bleiben auf deinem Rechner bzw. auf IServ und gehen nie an Claude.
@@ -209,6 +231,8 @@ Für Schulen mit LEB-online (Noten PLUS). Der Helfer füllt dort Formulare aus, 
 **Mit zwei Klicks (ab Helfer 0.22):** Steht eine korrigierte Klassenarbeit in den Akten, zeigt „Als Nächstes“ die Karte mit „Nach LEB-online“. Ein Klick darauf legt die Noten bereit, schaltet deinen angemeldeten LEB-Tab zur Lerngruppe, legt die Leistungsüberprüfung an und öffnet „Bewerten“ mit den Noten. Du prüfst und klickst „Speichern“. Dafür einmal in Chrome Pop-ups für LEB-online erlauben (Schloss-Symbol links in der Adresszeile › Website-Einstellungen › Pop-ups und Weiterleitungen: Zulassen).
 
 **Was steht schon in LEB-online? (ab Helfer 0.36):** Öffnest du in LEB-online die Leistungsüberprüfungen einer Lerngruppe, merkt sich der Helfer, welche es gibt (Bezeichnung, Datum) und wie viele Noten jeweils eingetragen sind. Die Notenübersicht zeigt das oben unter „In LEB-online eingetragen“, und bei „Was“ steht „(schon in LEB)“. Namen werden dabei nicht übernommen.
+
+**Abgleich mit LEB-online (ab Helfer 0.65):** Unter der Notenübersicht zeigt „Abgleich mit LEB-online“, wo sich deine Akten und LEB-online unterscheiden: Note fehlt, Note anders, Leistung gibt es nur auf einer Seite. Den Stand liest der Helfer, sobald du in LEB-online die Leistungsüberprüfungen der Lerngruppe öffnest (nur Kürzel, keine Namen). Er vergleicht nur und ändert nichts. Gehört eine Leistung zu einer anders benannten in den Akten, wählst du sie einmal aus.
 
 Claude sieht dabei nichts: Die Zuordnung Name ↔ Kürzel passiert nur im Helfer in deinem Browser.
 

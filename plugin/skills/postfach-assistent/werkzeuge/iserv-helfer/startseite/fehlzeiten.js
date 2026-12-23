@@ -185,9 +185,10 @@ async function namenWoerterLaden(){
       for(const w of `${vor} ${nach}`.split(/[\s-]+/))if(w.length>=3){const key=w.toLowerCase();if(!einzel.has(key))einzel.set(key,new Set());einzel.get(key).add(k)}}}
   voll.sort((a,b)=>b[0].length-a[0].length);namenWoerter={voll,einzel};return namenWoerter;
 }
-const reEsc=x=>x.replace(/[-/\\^$*+?.()|[\]{}]/g,"\\$&");
+const reEsc=x=>x.replace(/[/\\^$*+?.()|[\]{}]/g,"\\$&");   // ohne Bindestrich: mit dem Schalter „u“ wäre er ein Fehler, dann scheiterte jeder Doppelname
 function textPseudo(t){
   if(!namenWoerter)return t;let x=String(t||"");
+  if(!(x.match(/\p{L}{3,}/gu)||[]).some(w=>namenWoerter.einzel.has(w.toLowerCase())))return x;   // kein Wort aus einer Kürzelliste: nichts zu ersetzen (lange Themenlisten bleiben flott)
   for(const [v,k] of namenWoerter.voll)x=x.replace(new RegExp(`(^|[^\\p{L}])${reEsc(v)}(?![\\p{L}])`,"giu"),(m,a)=>a+k);
   x=x.replace(/\p{Lu}\p{L}{2,}/gu,w=>{const l=namenWoerter.einzel.get(w.toLowerCase());if(!l)return w;return l.size===1?[...l][0]:"[Name]"});
   return x;
@@ -286,13 +287,13 @@ const schuljahrBeginn=()=>{const d=new Date();const j=d.getMonth()>=7?d.getFullY
    Er hat keine Spalte „Status“, sondern „Unentsch. Fehlstd./Fehlmin.“ und „Erledigt“ (Datum der Bearbeitung). Daraus ergibt sich derselbe Status
    wie im Klassenbericht (am 23.12.2026 für Kinder aus der 10d Zeile für Zeile verglichen): nichts unentschuldigt → entschuldigt,
    unentschuldigt und erledigt → nicht entschuldigt, unentschuldigt und noch nicht erledigt → offen. */
-function kursBericht(zeilen){
+function kursBericht(zeilen,alle){   // alle: auch Abwesenheiten, die nicht als Fehlzeit zählen (Verpasster Stoff)
   for(let i=0;i<Math.min(5,zeilen.length);i++){const h=(zeilen[i]||[]).map(x=>String(x??"").trim());const sp=re=>h.findIndex(x=>re.test(x));
     const c={name:sp(/^sch(ü|ue)ler/i),datum:sp(/^datum$/i),std:sp(/^fehlstd/i),min:sp(/^fehlmin/i),uStd:sp(/^unentsch\.?\s*fehlstd/i),uMin:sp(/^unentsch\.?\s*fehlmin/i),grund:sp(/^abwesenheitsgrund/i),erl:sp(/^erledigt/i),zaehlt:sp(/^abwesenheit z(ä|ae)hlt/i)};
     if([c.name,c.datum,c.std,c.min,c.uStd,c.uMin,c.erl].some(x=>x<0)||sp(/^status$/i)>=0)continue;
     const aus=[["Schüler*innen","Datum","Fehlstd.","Fehlmin.","Status","Abwesenheitsgrund","Erledigt"]];let ohne=0;
     for(const z of zeilen.slice(i+1)){if(!z||!String(z[c.name]??"").trim())continue;
-      if(c.zaehlt>=0&&/^(false|falsch|nein|0)$/i.test(String(z[c.zaehlt]??"").trim())){ohne++;continue}   // wie im Klassenbericht: was laut WebUntis nicht zählt, bleibt weg
+      if(!alle&&c.zaehlt>=0&&/^(false|falsch|nein|0)$/i.test(String(z[c.zaehlt]??"").trim())){ohne++;continue}   // wie im Klassenbericht: was laut WebUntis nicht zählt, bleibt weg
       const unent=zahl(z[c.uStd])>0||zahl(z[c.uMin])>0;
       aus.push([z[c.name],z[c.datum],z[c.std],z[c.min],!unent?"entsch.":String(z[c.erl]??"").trim()?"nicht entsch.":"offen",c.grund>=0?z[c.grund]:"",z[c.erl]])}
     aus.wuBericht=true;aus.ohneZaehlung=ohne;return aus}
@@ -360,7 +361,7 @@ async function verarbeiten(eingabe){
     const treffer=namen.get(norm(name))||namen.get("§"+tokenKey(name))||namen.get("~"+ohneAkzent(tokenKey(name)))||[];
     const mein=ich&&s.lehrkraft>=0?String(z[s.lehrkraft]??"").toLowerCase().split(/[\s,;/]+/).includes(ich):undefined;
     const fach=s.fach>=0?String(z[s.fach]??"").replace(/\s+/g," ").trim().slice(0,20):"";
-    daten.push({name,treffer,iso,std,min,status,st0,grund,grundText:s.grund>=0?String(z[s.grund]??"").replace(/\s+/g," ").trim().slice(0,40):"",nr,erl,wu,verspaetung,kl,ft,mein,fach});
+    daten.push({name,treffer,iso,std,min,status,st0,grund,grundText:s.grund>=0?String(z[s.grund]??"").replace(/\s+/g," ").trim().slice(0,40):"",nr,erl,wu,verspaetung,kl,ft,mein,fach,lehr:s.lehrkraft>=0?String(z[s.lehrkraft]??"").trim().slice(0,20):""});   // lehr nur für „Verpasster Stoff“ in diesem Fenster, wird nicht gespeichert
     if(!treffer.length)fehlend.set(name,(fehlend.get(name)||0)+1);
     if(!treffer.length&&!aehnlich.has(name)){const t=new Set(tokenKey(name).split(" "));const kand=new Map();for(const [key,l] of namen)if(key.startsWith("§")&&key.slice(1).split(" ").some(x=>x.length>2&&t.has(x)))for(const e of l)kand.set(e.gruppe+"/"+e.kuerzel,e);aehnlich.set(name,[...kand.values()].slice(0,4))}
     else if(new Set(treffer.map(t=>t.gruppe)).size<treffer.length)doppelt.set(name,treffer);
@@ -706,7 +707,7 @@ function zeichnen(meldung){
     ${F.zeilen?"":`<p class="note">Für ${esc(F.gid||"diese Lerngruppe")} ist noch kein Stand gespeichert.</p>`}
     <p class="note">${esc(regelText)}</p>
     <p class="note">Datenschutz: Gespeichert und an die KI gegeben werden nur Kürzel, Datum, Stunden und Status, bei WebUntis zusätzlich der Status, wie er dort steht, ob eine deiner Regeln galt und ob in IServ eine Krankmeldung vorlag (ohne Inhalt), und bei der WebUntis-PDF auch das Fach und ob es deine Stunde war. Namen, Externe Id bzw. Schüler-ID, Abwesenheitsgründe, Texte, Kürzel anderer Lehrkräfte und „Verp. Unterricht“ werden verworfen. Ablage: ${esc(sdPfad("ausgaben/fehlzeiten/"+DATEI(F.gid||"<gruppe>")))}.</p>
-    <div class="actions">${F.zeilen&&F.neu?`<button class="btn primary" id="fz-speichern">Stand speichern</button>`:""}${F.zeilen&&F.zeilen.length&&!nurKurs?`<button class="btn ghost" id="fz-akten" title="Je Kind eine Zeile mit den ganzen Fehltagen in die Akte (Bereich Termine)">In die Akten übernehmen …</button>`:""}${F.zeilen?`<button class="btn ghost" id="fz-claude">Mit KI abgleichen</button>`:""}<button class="btn ghost" id="p-close">Schließen</button></div></div>`;
+    <div class="actions">${F.zeilen&&F.neu?`<button class="btn primary" id="fz-speichern">Stand speichern</button>`:""}${F.zeilen&&F.zeilen.length&&!nurKurs?`<button class="btn ghost" id="fz-akten" title="Je Kind eine Zeile mit den ganzen Fehltagen in die Akte (Bereich Termine)">In die Akten übernehmen …</button>`:""}${F.zeilen?`<button class="btn ghost" id="fz-claude">Mit KI abgleichen</button>`:""}${window.saStoff?`<button class="btn ghost" id="fz-stoff" title="Themen und Hausaufgaben der versäumten Stunden, je Kind">Verpasster Stoff …</button>`:""}<button class="btn ghost" id="p-close">Schließen</button></div></div>`;
   $("#p-close").addEventListener("click",()=>{slot.innerHTML=""});
   $("#fz-namen").addEventListener("change",e=>{store.set("namen-zeigen",e.target.checked);zeichnen()});
   if($("#fz-kl"))$("#fz-kl").addEventListener("change",e=>{const l=(store.get("fz-klassenleitung",[])||[]).filter(x=>x!==F.gid);if(e.target.checked)l.push(F.gid);store.set("fz-klassenleitung",l);store.set("fz-sicht-"+F.gid,null);
@@ -745,6 +746,7 @@ function zeichnen(meldung){
   if($("#fz-akten"))$("#fz-akten").addEventListener("click",aktenVorschau);
   vermerkeVerdrahten();
   if($("#fz-speichern"))$("#fz-speichern").addEventListener("click",speichern);
+  if($("#fz-stoff"))$("#fz-stoff").addEventListener("click",()=>saStoff.verpasst(F.gid));
   if($("#fz-claude"))$("#fz-claude").addEventListener("click",anClaude);
   slot.querySelectorAll("[data-inf]").forEach(b=>b.addEventListener("click",()=>informiertFragen(b.dataset.inf)));
   if(!F.namen&&F.gid)namenLesen(F.gid).then(m=>{F.namen=m;if(Object.keys(m).length&&F.zeilen&&store.get("namen-zeigen",true))zeichnen(meldung)});
@@ -1101,6 +1103,8 @@ Bitte prüfe die Auswertung und sag mir, was als Nächstes zu tun ist. Entwürfe
 }
 
 window.saFehlzeiten={zeigen,
+  /* Bausteine für andere WebUntis-Ansichten (wu-mehr.js, stoff.js, kursliste.js, ab 0.65) */
+  hilfe:{host:wuHostFest,quelleGemerkt,quelleMerken,kursVorschlag,kursText,klasseAus,verarbeiten,kursBericht,trennZeilen,textPseudo,namenWoerterLaden,alleNamen,norm,tokenKey,ohneAkzent},
   /* Für „Als Nächstes“: was in WebUntis bald abläuft und welche Krankmeldungen dort noch fehlen (nur Kürzel, aus dem gespeicherten Stand) */
   fristen:async gid=>{const s=await standLesen(gid);if(!s)return null;const r=regeln();return {stand:s.stand,frist:fristListe(s.zeilen,r,heuteISO()).filter(x=>x.noch<=5),krank:r.iserv?krankOffen(s.zeilen).filter(x=>!x.teil):[]}},aktualisieren:()=>seitenleiste().catch(()=>{}),
   /* Einzelzeilen (nur Kürzel) für die Monatsgrafik der Schülerfolie (folie.js, ab 0.51) */

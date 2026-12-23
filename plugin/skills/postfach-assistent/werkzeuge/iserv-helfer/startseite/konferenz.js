@@ -257,9 +257,64 @@ async function laden(gid){
 async function speichern(K){
   const root=await sdSchreib();const a=await root.getDirectoryHandle("ausgaben",{create:true});const d=await a.getDirectoryHandle("konferenz",{create:true});
   const kinder={};for(const [k,v] of Object.entries(K.kinder))kinder[k]=v.noten?{...v,noten:v.noten.map(({bez,...n})=>n)}:v;   // Bezeichnungen nur im Fenster (könnten Namen enthalten)
-  const sauber={gid:K.gid,jg:K.jg,stand:K.stand,quellen:K.quellen,kinder};   // nur Kürzel, keine Namen
+  const sauber={gid:K.gid,jg:K.jg,stand:K.stand,quellen:K.quellen,kinder,...(K.verlauf?{verlauf:K.verlauf}:{})};   // nur Kürzel, keine Namen
   await schreibe(d,DATEI(K.gid)+".json",JSON.stringify(sauber,null,1));
   await schreibe(d,DATEI(K.gid)+".tsv",await tabelle(K,"tsv"));
+}
+
+/* ---------- Zeugnisnoten der Klasse in LEB-online: Wer hat schon eingetragen? (ab 0.65) ----------
+   leb-zusatz.js zählt je Fach und Kurs (ohne Namen) und legt den Stand in chrome.storage.local saLebEintrag ab. */
+async function eintragStand(gid){
+  if(!(window.chrome&&chrome.storage&&chrome.storage.local))return null;
+  try{const {saLebEintrag={}}=await chrome.storage.local.get("saLebEintrag");const kl=norm(String(gid).split("-")[0]);
+    return Object.values(saLebEintrag||{}).filter(e=>e&&norm(e.klasse)===kl).sort((a,b)=>b.zeit-a.zeit)[0]||null}catch{return null}   // ohne Stand zeigt die Mappe den Weg dorthin
+}
+const zeitDE=t=>new Date(t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"});
+function eintragHTML(e,kl){
+  if(!e)return "";const fertig=z=>z.da>=z.von&&(z.asv==null||z.asv>=z.von),off=e.zeilen.filter(z=>!fertig(z)),n=e.zeilen.length;
+  const t=z=>`<li>${z.da?"◐":"○"} ${esc(z.fach)}${z.teil?` (${esc(z.teil)})`:""}: ${z.da>=z.von?"Noten vollständig":z.da?`${z.da} von ${z.von} Noten`:"noch keine Note"}${z.asv!=null&&z.asv<z.von?`, AV/SV ${z.asv} von ${z.von}`:""}</li>`;
+  return `<details class="kf-hinweis kf-eintrag"${off.length?"":' style="border-left-color:var(--ok,#7fc99a);background:none"'}><summary><b>Zeugnisnoten in LEB-online (${esc(e.halbjahr)}. Halbjahr): ${n-off.length} von ${n} Fächern und Kursen vollständig${off.length?"":" ✓"}</b> · Stand ${esc(zeitDE(e.zeit))}</summary>
+    ${off.length?`<ul class="kf-eintr">${off.map(t).join("")}</ul>`:""}<p class="note">Neuer Stand: in LEB-online <b>Klassenbewertungen › ${kl} › Schüler</b> öffnen und im Kasten „Zeugnisnoten der Klasse“ auf „Wer hat schon eingetragen?“ klicken. Dort gibt es auch einen Text ohne Kindernamen zum Erinnern.</p></details>`;
+}
+
+/* ---------- Zeugnisverlauf: frühere Zeugnisse derselben Kinder und Notensprünge (ab 0.65) ----------
+   K.verlauf = {"<Klasse>|<Halbjahr>": {klasse, halbjahr, jg, stand, kinder:{Kürzel:[{fach, note, a}]}}}, nur Kürzel. */
+const verlKey=f=>{const k=fachKey(f);if(k&&k!=="WPK")return k;const w=norm(f).replace(/wahlpflicht\w*|\bwpk\b/g,"").replace(/naturwissenschaften|nawi/g,"nw").replace(/[^a-zäöüß0-9]/g,"");return "WPK:"+w};
+async function verlaufUebernehmen(namen){
+  if(!(window.chrome&&chrome.storage&&chrome.storage.local))return "";
+  const {saLebVerlauf}=await chrome.storage.local.get("saLebVerlauf");if(!saLebVerlauf)return "";
+  const rest={},neu=[];let ohneK=0;
+  for(const [id,v] of Object.entries(saLebVerlauf)){
+    if(!v||Date.now()-v.zeit>12*3600e3)continue;   // verfallen: nicht behalten
+    const kinder={};let fremd=0;for(const x of v.kinder||[]){const k=zuordnen(x.name,namen);if(k)kinder[k]=(x.faecher||[]).map(f=>({fach:f.fach,note:f.note,...(f.a?{a:f.a}:{})}));else fremd++}
+    const jg=jgAus(v.klasse);if(!Object.keys(kinder).length||(K.jg&&jg&&jg>=K.jg)){rest[id]=v;continue}   // gehört zu einer anderen Lerngruppe oder ist das laufende Jahr
+    K.verlauf=K.verlauf||{};K.verlauf[id]={klasse:v.klasse,halbjahr:v.halbjahr,jg:jg||0,stand:new Date(v.zeit).toISOString().slice(0,10),kinder};neu.push(`${v.klasse}, ${v.halbjahr}. Halbjahr (${Object.keys(kinder).length} Kinder)`);ohneK=Math.max(ohneK,fremd)}
+  if(neu.length){await speichern(K);if(Object.keys(rest).length)await chrome.storage.local.set({saLebVerlauf:rest});else await chrome.storage.local.remove("saLebVerlauf")}
+  return neu.length?`Zeugnisverlauf übernommen: ${esc(neu.join(" und "))}.${ohneK?` ${ohneK} ${ohneK===1?"Kind der früheren Klasse gehört":"Kinder der früheren Klasse gehören"} nicht zu dieser Lerngruppe und ${ohneK===1?"wurde":"wurden"} weggelassen.`:""}`:"";
+}
+const zeugnisse=()=>Object.values(K&&K.verlauf||{}).sort((a,b)=>(a.jg-b.jg)||String(a.halbjahr).localeCompare(String(b.halbjahr)));
+/* je Kind und Fach: Noten der früheren Zeugnisse und die jetzige. Sprung = 2 oder mehr Noten Unterschied zum letzten Zeugnis (ab da verlangt LEB-online eine Begründung). */
+function verlauf(out){
+  const z=zeugnisse();if(!z.length)return [];const erg=[];
+  for(const x of out){
+    const faecher=new Map();const rein=(fach,i,note,a)=>{if(note==null)return;const key=verlKey(fach);if(!faecher.has(key))faecher.set(key,{fach,noten:Array(z.length+1).fill(null),kurse:Array(z.length+1).fill("")});const f=faecher.get(key);f.noten[i]=note;f.kurse[i]=a||""};
+    z.forEach((v,i)=>{for(const f of v.kinder[x.k]||[])rein(f.fach,i,f.note,f.a)});
+    for(const [f,v] of x.fn){const s=fachKey(f);rein(f,z.length,v.note,KURS_FACH[s]&&x.kurse[s]&&x.kurse[s].a)}
+    for(const f of faecher.values()){const jetzt=f.noten[z.length];let j=z.length-1;while(j>=0&&f.noten[j]==null)j--;
+      f.diff=jetzt!=null&&j>=0?jetzt-f.noten[j]:null;f.wechsel=j>=0&&f.kurse[j]&&f.kurse[z.length]&&f.kurse[j]!==f.kurse[z.length]?`${f.kurse[j]} → ${f.kurse[z.length]}`:"";f.sprung=f.diff!=null&&Math.abs(f.diff)>=2}
+    erg.push({k:x.k,da:z.some(v=>v.kinder[x.k]),faecher:[...faecher.values()]})}
+  return erg;
+}
+const verlText=f=>f.noten.map(n=>n==null?"–":String(n)).join(" → ");
+function verlaufHTML(out){
+  const z=zeugnisse();if(!z.length)return "";const l=verlauf(out),spr=l.flatMap(x=>x.faecher.filter(f=>f.sprung).map(f=>({k:x.k,...f}))).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)||b.diff-a.diff||a.k.localeCompare(b.k,"de",{numeric:true}));
+  const ohneV=l.filter(x=>!x.da).map(x=>x.k),kinder=new Set(spr.map(x=>x.k)).size,ord=Object.keys(KURZ),sp=new Map();for(const x of l)for(const f of x.faecher)if(!sp.has(verlKey(f.fach)))sp.set(verlKey(f.fach),f.fach);
+  const spalten=[...sp].sort((a,b)=>((ord.indexOf(a[0])+1)||99)-((ord.indexOf(b[0])+1)||99)||a[1].localeCompare(b[1],"de")),kopf=[...z.map(v=>`${v.klasse}, ${v.halbjahr}. Hj.`),"jetzt"];
+  const mittelN=(x,i)=>{const w=x.faecher.map(f=>f.noten[i]).filter(n=>n!=null);return w.length?fmt(w.reduce((a,b)=>a+b,0)/w.length):"–"};
+  return `<details class="kf-hinweis kf-verlauf" data-klapp-kf="konf-verlauf-auf"${store.get("konf-verlauf-auf",false)?" open":""}><summary><b>Zeugnisverlauf: ${spr.length?`${spr.length} ${spr.length===1?"Notensprung":"Notensprünge"} bei ${kinder} ${kinder===1?"Kind":"Kindern"}`:"keine Notensprünge"}</b> (${esc(kopf.join(" → "))})</summary>
+    <p class="note">Notensprung heißt: 2 oder mehr Noten Unterschied zum letzten Zeugnis. LEB-online verlangt dafür eine Begründung. „Jetzt“ ist die Zeugnisnote, sonst der gerundete Fachschnitt.${ohneV.length?` Ohne frühere Zeugnisse: ${ohneV.map(esc).join(", ")}.`:""}</p>
+    ${spr.length?`<ul>${spr.map(f=>`<li><b>${esc(f.k)}</b> ${esc(f.fach)}: ${verlText(f)} ${f.diff>0?`▼ ${f.diff} Noten schlechter`:`▲ ${-f.diff} Noten besser`}${f.wechsel?`, Kurswechsel ${esc(f.wechsel)} (nicht direkt vergleichbar)`:""}</li>`).join("")}</ul>`:""}
+    <details class="kf-vl-alle"><summary>Alle Noten im Verlauf</summary><div class="kf-wrap"><table class="kf-tab kf-vtab"><thead><tr><th>Kürzel</th><th title="Mittel aller Fächer, ohne Gewichtung">Ø</th>${spalten.map(([,f])=>`<th title="${esc(f)}">${esc(spalte(f))}</th>`).join("")}</tr></thead><tbody>${l.map(x=>`<tr><td class="k">${esc(x.k)}</td><td class="z">${kopf.map((_,i)=>mittelN(x,i)).join(" → ")}</td>${spalten.map(([key])=>{const f=x.faecher.find(y=>verlKey(y.fach)===key);return `<td class="z${f&&f.sprung?" sprung":""}"${f?` title="${esc(f.fach)}: ${esc(kopf.map((h,i)=>`${h}: ${f.noten[i]??"–"}${f.kurse[i]?" ("+f.kurse[i]+")":""}`).join(" · "))}"`:""}>${f?verlText(f)+(f.sprung?(f.diff>0?" ▼":" ▲"):""):""}</td>`}).join("")}</tr>`).join("")}</tbody></table></div></details></details>`;
 }
 
 /* ---------- Kurse: LEB, von Hand, Akte, eigene Kurs-Lerngruppe ---------- */
@@ -412,9 +467,10 @@ const MARK={leb:"",hand:"✎",akte:"*",gruppe:"°",liste:"≡"};
 const kursText=c=>!c||!c.a?"–":c.a+(c.n&&c.n!==c.a?"→"+c.n:"")+(MARK[c.q]||"");
 async function tabelle(K,form,namen){
   const {faecher,out,ftStand}=await zeilen(K);
-  const kopf=["Kuerzel",...(namen?["Vorname","Nachname"]:[]),"Kurs_D","Kurs_M","Kurs_E","Kurs_NW",...faecher.map(spalte),"Fehltage","davon_unent","Fehlstunden","Verspaetungen","AV_SV","Abschluss_erwartet_LEB","Prognose","Begruendung","Abgleich_PDF_LEB","Grenzfaelle","Pruefen"];
+  const vl=new Map(verlauf(out).map(x=>[x.k,x.faecher.filter(f=>f.sprung).map(f=>`${spalte(f.fach)} ${verlText(f)}`).join("; ")])),mitV=zeugnisse().length>0;
+  const kopf=["Kuerzel",...(namen?["Vorname","Nachname"]:[]),"Kurs_D","Kurs_M","Kurs_E","Kurs_NW",...faecher.map(spalte),"Fehltage","davon_unent","Fehlstunden","Verspaetungen","AV_SV","Abschluss_erwartet_LEB","Prognose","Begruendung","Abgleich_PDF_LEB","Grenzfaelle","Pruefen",...(mitV?["Notenspruenge"]:[])];
   const z=out.map(x=>[x.k,...(namen?[(namen[x.k]||{}).vor||"",(namen[x.k]||{}).nach||""]:[]),...["D","M","E","NW"].map(s=>kursText(x.kurse[s])),...faecher.map(f=>{const v=x.fn.get(f);return v?v.quelle==="zeugnis"?`Z ${v.note}`:v.quelle==="leb"?`${fmt(v.wert)} (LEB)`:`${fmt(v.wert)} (${v.anzahl})`:""}),
-    x.fz?String(x.fz.tage):"",x.fz?String(x.fz.unent||0):"",x.fz&&x.fz.std!=null?fmtStd(x.fz.std):"",x.fz&&x.fz.versp?String(x.fz.versp):"",x.asv,x.leb&&x.leb.erwartet||"",x.p?x.p.text.titel:"",x.p?x.p.text.gruende.join("; "):"",(x.abgleich||[]).map(a=>`${spalte(a.fach)} PDF ${fmt(a.pdf)} / ${a.art} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}, gilt: ${a.besser==="pdf"?"PDF":a.besser==="leb"?"LEB":a.besser?"Zeugnisnote":"unklar"}${a.grund?" ("+a.grund+")":""}`).join("; "),[...x.fn].filter(([f,v])=>v.quelle!=="zeugnis"&&grenzfall(v.wert)).map(([f,v])=>`${spalte(f)} ${fmt(v.wert)}→${v.note}`).join("; "),(x.pruefen||[]).join("; ")]);
+    x.fz?String(x.fz.tage):"",x.fz?String(x.fz.unent||0):"",x.fz&&x.fz.std!=null?fmtStd(x.fz.std):"",x.fz&&x.fz.versp?String(x.fz.versp):"",x.asv,x.leb&&x.leb.erwartet||"",x.p?x.p.text.titel:"",x.p?x.p.text.gruende.join("; "):"",(x.abgleich||[]).map(a=>`${spalte(a.fach)} PDF ${fmt(a.pdf)} / ${a.art} ${a.art==="Zeugnisnote"?a.leb:fmt(a.leb)}, gilt: ${a.besser==="pdf"?"PDF":a.besser==="leb"?"LEB":a.besser?"Zeugnisnote":"unklar"}${a.grund?" ("+a.grund+")":""}`).join("; "),[...x.fn].filter(([f,v])=>v.quelle!=="zeugnis"&&grenzfall(v.wert)).map(([f,v])=>`${spalte(f)} ${fmt(v.wert)}→${v.note}`).join("; "),(x.pruefen||[]).join("; "),...(mitV?[vl.get(x.k)||""]:[])]);
   const info=`# Konferenz-Mappe ${K.gid} · Stand ${K.stand} · Quellen: ${(K.quellen||[]).join(", ")} · Fachschnitt aus LEB-Einzelnoten, „Z n“ = Zeugnisnote aus LEB-online, „(LEB)“ = LEB-Ergebnis; Gewichtung mündlich zu schriftlich ${gewText()}; in Klammern Zahl der Noten; Kurs „E→G“ = Wechsel zum nächsten Halbjahr, ✎ = von Hand, ≡ = aus der Kursliste, * = aus der Akte, ° = aus der eigenen Kurs-Lerngruppe; Fehltage aus WebUntis (Fehlzeiten-Ampel, ganze Tage + Stunden), sonst aus LEB-online (Klassenbewertung)${ftStand?" (Stand "+ftStand+")":""}; AV/SV: Stufen a–e der Fachlehrkräfte bzw. der Klassenbewertung; Prognose nach AVO-Sek I, ohne mündliches Prüfungsfach${namen?"":" · nur Kürzel"}`;
   if(form==="tsv")return [info,kopf.join("\t"),...z.map(r=>r.join("\t"))].join("\n")+"\n";
   if(form==="csv"){const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return "﻿"+[kopf,...z].map(r=>r.map(q).join(";")).join("\r\n")+"\r\n"}
@@ -430,11 +486,12 @@ css.textContent=`.kf-tab{width:100%;border-collapse:collapse;font-size:13px}.kf-
 .kf-tab .pg b{display:block}.kf-tab .pg ul{margin:2px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
 .kf-wrap{overflow:auto;max-height:calc(100vh - 120px)}.kf-tab thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:0 1px 0 var(--line)}.kf-tab td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}.kf-tab thead th:first-child{left:0;z-index:3}.kf-drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:13.5px;color:var(--muted)}.kf-drop.ueber{border-color:var(--accent);color:var(--ink)}
 .kf-hinweis{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 12px;font-size:13px}
-.kf-hinweis summary{cursor:pointer}.kf-start{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}.kf-start summary{cursor:pointer;font-size:14px}.kf-quellen{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.kf-quellen li{display:flex;gap:10px;font-size:13px}.kf-st{width:20px;text-align:center;font-weight:700;flex:none}.kf-quellen li.ok .kf-st{color:var(--ok,#7fc99a)}.kf-quellen li.teil .kf-st{color:var(--warn)}.kf-quellen li.fehlt .kf-st{color:var(--err)}.kf-quellen li.frei{opacity:.8}.kf-info{color:var(--muted)}.kf-wie{color:var(--muted);font-size:12.5px;margin-top:2px}.kf-hinweis ul{margin:6px 0 0;padding-left:18px}
+.kf-hinweis summary{cursor:pointer;min-height:24px}.kf-hinweis+.kf-hinweis{margin-top:8px}ul.kf-eintr{list-style:none;padding-left:0;columns:2 260px}ul.kf-eintr li{break-inside:avoid;margin:2px 0}.kf-vl-alle{margin-top:8px}.kf-tab td.sprung{background:var(--warn-soft);font-weight:700}.kf-start{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}.kf-start summary{cursor:pointer;font-size:14px}.kf-quellen{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.kf-quellen li{display:flex;gap:10px;font-size:13px}.kf-st{width:20px;text-align:center;font-weight:700;flex:none}.kf-quellen li.ok .kf-st{color:var(--ok,#7fc99a)}.kf-quellen li.teil .kf-st{color:var(--warn)}.kf-quellen li.fehlt .kf-st{color:var(--err)}.kf-quellen li.frei{opacity:.8}.kf-info{color:var(--muted)}.kf-wie{color:var(--muted);font-size:12.5px;margin-top:2px}.kf-hinweis ul{margin:6px 0 0;padding-left:18px}
 .kf-hinweis ul{margin:4px 0 0;padding-left:18px}.kf-tab select.kf-kurs{font:inherit;font-family:var(--f-mono);padding:0 2px;background:transparent;color:inherit;border:1px dashed var(--line);border-radius:4px}.kf-tab .kf-q{font-size:12px;color:var(--muted);margin-left:1px}.kf-tab td.asv{font-size:12px;min-width:120px}.kf-tab td.pg{min-width:260px;max-width:420px}.kf-tab td.pg summary{cursor:pointer;list-style-position:outside}.kf-tab td.pg ul{white-space:normal}.kf-tab td.asv{max-width:260px}.kf-tab select.kf-kurs{min-height:26px;width:auto}.kf-tab td.kurs{white-space:nowrap;width:1%}.kf-tab .kf-fo{min-width:26px;min-height:26px}.kf-wrap{max-width:100%}.kf-tab th,.kf-tab td{overflow-wrap:break-word}.kf-tab .kf-fo{font:inherit;font-size:12px;margin-left:5px;padding:0 4px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:4px;cursor:pointer}.kf-tab .kf-fo:hover{color:var(--accent);border-color:var(--accent)}.kf-aufbau{width:100%;min-height:160px;font-family:var(--f-mono);font-size:12px}`;
 document.head.appendChild(css);
 
 let K=null;           // {gid, jg, stand, quellen, kinder:{Kürzel:{noten, kurse}}}
+let verlInfo="";      // Meldung nach der Übernahme früherer Zeugnisse, bleibt bis zum nächsten Öffnen stehen
 let ohne=[];          // nicht zugeordnete Namen (nur in diesem Fenster)
 let aufbau="";        // Aufbau eines unbekannten Berichts zum Kopieren
 const AN=()=>!!store.get("konf-an",false);
@@ -447,7 +504,7 @@ async function zeigen(gid){
     $("#kf-an").addEventListener("click",()=>{store.set("konf-an",true);try{chrome.storage.local.set({saKonfAn:true})}catch{}zeigen(gid)});return}
   try{chrome.storage.local.set({saKonfAn:true})}catch{}
   if(ordner.zustand!=="an"||!sdRoot()){slot.innerHTML=`<div class="panel"><h4>Konferenz-Mappe</h4><p>Dafür braucht die Seite deine Kürzellisten. Bitte unter „Lerngruppen“ zuerst den Datenordner verbinden.</p></div>`;return}
-  if(!K||K.gid!==gid){ohne=[];aufbau="";const g=ordner.gruppen.find(x=>x.id===gid);
+  verlInfo="";if(!K||K.gid!==gid){ohne=[];aufbau="";const g=ordner.gruppen.find(x=>x.id===gid);
     K=(await laden(gid))||{gid,jg:jgAus(gid),stand:"",quellen:[],kinder:{}};if(!K.jg)K.jg=jgAus(gid,g&&g.gruppeText)}
   const a1=await lebPdfHolen(),a2=await lebKurslisteHolen();if(a1||a2)return;
   await zeichnen();
@@ -466,10 +523,12 @@ async function zeichnen(meldung){
   const gruendeAuf=store.get("konf-gruende-auf",false);
   fehltageBereitlegen(namen);
   let lebInfo={neu:0,offen:0};try{lebInfo=await lebUebernehmen(namen)}catch{}
+  try{verlInfo=await verlaufUebernehmen(namen)||verlInfo}catch(e){verlInfo="Der Zeugnisverlauf ließ sich nicht speichern. Bitte den Datenordner prüfen und die Mappe neu öffnen."}
+  const eintrag=await eintragStand(K.gid);let verlHtml="";
   const n=Object.keys(K.kinder).length;
   let tab="",aktenNeu=[],abw=[];
   let grenz=[],pruef=[];
-  if(n){const t=await tabelle(K,"html");for(const x of t.out){for(const a of x.abgleich||[])abw.push({k:x.k,...a});for(const [f,v] of x.fn)if(v.quelle!=="zeugnis"&&grenzfall(v.wert))grenz.push({k:x.k,f,w:v.wert,note:v.note});for(const p of x.pruefen||[])pruef.push({k:x.k,p})}
+  if(n){const t=await tabelle(K,"html");verlHtml=verlaufHTML(t.out);for(const x of t.out){for(const a of x.abgleich||[])abw.push({k:x.k,...a});for(const [f,v] of x.fn)if(v.quelle!=="zeugnis"&&grenzfall(v.wert))grenz.push({k:x.k,f,w:v.wert,note:v.note});for(const p of x.pruefen||[])pruef.push({k:x.k,p})}
     for(const x of t.out)for(const s of Object.keys(KURS_FACH)){const c=x.kurse[s];if(c&&(c.q==="leb"||c.q==="liste")&&c.a&&kurseAusAkte(akteVon(K.gid,x.k))[s]!==c.a&&akteVon(K.gid,x.k))aktenNeu.push({k:x.k,s,a:c.a})}
     const herkunft=c=>!c?"":c.q==="leb"?"LEB-online Niveaustufen"+(c.n&&c.n!==c.a?`, nächstes Halbjahr ${c.n}`:""):c.q==="liste"?`Kursliste (${c.lehrer||""})`:c.q==="akte"?"Akte":c.q==="gruppe"?`deine Kurs-Lerngruppe ${c.g}`:"";
     const kursZelle=(x,s)=>{const c=x.kurse[s];const v=c&&c.q==="hand"?c.von:c;
@@ -516,6 +575,8 @@ async function zeichnen(meldung){
      wie:`Namen in „Namen & Kürzel“ der Lerngruppe ergänzen oder so schreiben wie in LEB-online.`},
     {st:!ftDa?"fehlt":ftAlt>1?"teil":"ok",titel:"Fehlzeiten aus WebUntis (zählen für die Mappe)",info:!ftDa?"noch nicht geholt":ftAlt===0?"Stand heute":`Stand ${datumDE(ftStand)}${ftAlt>1?" · bitte frisch holen":""}`,
      wie:`<button class="btn small" id="kf-fz-holen">Jetzt frisch aus WebUntis holen</button> Öffnet die Fehlzeiten-Ampel dieser Lerngruppe und holt die Abwesenheiten des Schuljahres. Dort „Speichern“ klicken, dann geht es zurück in die Mappe. LEB-Fehltage stehen nur noch als Vergleich im Zeiger (⚑ = weicht ab).`}];
+  if(!eintrag)quellen.push({st:"frei",titel:"Wer hat schon Zeugnisnoten eingetragen?",info:"freiwillig, noch nicht geprüft",wie:`In LEB-online <b>Klassenbewertungen › ${kl} › Schüler</b> öffnen und im Kasten „Zeugnisnoten der Klasse“ auf „Wer hat schon eingetragen?“ klicken.`});
+  if(!zeugnisse().length)quellen.push({st:"frei",titel:"Frühere Zeugnisse (Notensprünge)",info:"freiwillig, noch nicht geholt",wie:`In LEB-online unter <b>Klassenbewertungen</b> das letzte Schuljahr wählen, die frühere Klasse öffnen (› Schüler) und im Kasten „Zeugnisnoten der Klasse“ den Punkt „Zeugnisverlauf“ aufklappen. Danach diese Mappe neu öffnen.`});
   const pflicht=quellen.filter(q=>q.st!=="frei"),okZahl=pflicht.filter(q=>q.st==="ok").length,alleOk=okZahl===pflicht.length;
   const weiterKey="konf-weiter:"+K.gid,weiterWert=(K.stand||"")+"|"+lebSt;const weiter=store.get(weiterKey,"")===weiterWert;
   const sperre=n&&!alleOk&&!weiter;
@@ -528,8 +589,10 @@ async function zeichnen(meldung){
   const aufbauLeb=Object.values(K.kinder).map(k=>k.leb&&k.leb.aufbau).find(Boolean)||"";
   slot.innerHTML=`<div class="panel" role="region" aria-label="Konferenz-Mappe"><h4>Konferenz-Mappe ${esc(K.gid)}${K.stand?` <small style="font-weight:400;font-size:13px;color:var(--muted)">Stand ${esc(datumDE(K.stand))}</small>`:""}</h4>
     ${meldung?`<div class="kf-hinweis">${meldung}</div>`:""}
+    ${verlInfo?`<div class="kf-hinweis" role="status">${verlInfo}</div>`:""}
     ${start}<div class="kf-rest"${sperre?" hidden":""}>
     ${lebInfo.neu?`<div class="kf-hinweis">${lebInfo.neu} ${lebInfo.neu===1?"Bewertungsformular":"Bewertungsformulare"} aus LEB-online übernommen (Fehltage, AV/SV, Abschluss).</div>`:""}
+    ${eintragHTML(eintrag,kl)}${verlHtml}
     ${eineF.size?`<div class="kf-hinweis">Bisher nur eine Note (laut PDF/LEB, zu Schuljahresbeginn normal; Note steht damit auf schmaler Grundlage): ${[...eineF].sort((a,b)=>b[1]-a[1]).map(([f,c])=>`${esc(f)} bei ${c} ${c===1?"Kind":"Kindern"}`).join(", ")}.</div>`:""}
     ${pruefK.length?`<details class="kf-hinweis"${pruefK.length<=8?" open":""}><summary><b>Plausibilitätsprüfung: Hinweise bei ${pruefK.length} ${pruefK.length===1?"Kind":"Kindern"}</b> (aufklappen)</summary><ul>${pruefK.map(([k,l])=>`<li><b>${esc(k)}</b>: ${l.map(esc).join(" · ")}</li>`).join("")}</ul></details>`:""}
     ${grenz.length?`<details class="kf-hinweis"${grenz.length<=10?" open":""}><summary><b>${grenz.length} ${grenz.length===1?"Grenzfall":"Grenzfälle"} zum Nachsehen</b> (Schnitt x,35 bis x,65, in der Tabelle mit ◐; x,5 ist zugunsten des Kindes gerundet)</summary><ul>${grenz.map(g=>`<li>${esc(g.k)} ${esc(spalte(g.f))}: ${fmt(g.w)} → ${g.note}</li>`).join("")}</ul></details>`:""}
@@ -575,6 +638,7 @@ async function zeichnen(meldung){
     try{const pro={};for(const x of aktenNeu)(pro[x.k]=pro[x.k]||[]).push(kursZeile(x.s,x.a,"LEB-online Niveaustufen (Startseite, Konferenz-Mappe)","Beleg"));
       for(const [k,l] of Object.entries(pro))m+=await akteSchreiben(k,l);await aktenNeuLesen();zeichnen(`${m} ${m===1?"Kurs":"Kurse"} in die Akten geschrieben.`)}
     catch(e){zeichnen("In die Akten schreiben ging nicht: "+esc(e.message||e))}});
+  slot.querySelectorAll("details[data-klapp-kf]").forEach(d=>d.addEventListener("toggle",e=>{if(e.target===d)store.set(d.dataset.klappKf,d.open)}));
   if($("#kf-gruende"))$("#kf-gruende").addEventListener("click",()=>{store.set("konf-gruende-auf",!store.get("konf-gruende-auf",false));zeichnen()});
   if($("#kf-leeren"))$("#kf-leeren").addEventListener("click",async()=>{if(!confirm(`Konferenz-Daten von ${K.gid} löschen? Die Akten bleiben unverändert.`))return;K={gid:K.gid,jg:K.jg,stand:"",quellen:[],kinder:{}};ohne=[];
     try{const d=await (await (await sdSchreib()).getDirectoryHandle("ausgaben")).getDirectoryHandle("konferenz");for(const e of [".json",".tsv"])try{await d.removeEntry(DATEI(K.gid)+e)}catch{}}catch{}zeichnen("Gelöscht.")});
@@ -653,5 +717,5 @@ Die Fachschnitte sind aus den Einzelnoten in LEB-online berechnet, keine festgel
 }
 
 window.saKonferenz={zeigen,gewicht:gewichtLerngruppe,oeffnen:gid=>{gid=gid||store.get("konf-gruppe","")||((ordner.gruppen.find(x=>/^\d+[a-z]/i.test(x.id))||ordner.gruppen[0]||{}).id);if(typeof gruppeZeigen==="function")return gruppeZeigen(gid,"konferenz");return zeigen(gid)},
-  folienDaten:()=>K?folienDaten():null,_test:{kurslisteLesen,noten,abgleich,plausibel,rundeKind,zuordnen,pdfZeilen,artVon,lernstandLesen,niveauLesen,aufbauText,fachnoten,prognose,begruendung,setK:x=>{K=x;if(x)gewichteSetzen(x)},gewichteLeb,anteilM,tabelle:f=>tabelle(K,f)}};
+  folienDaten:()=>K?folienDaten():null,_test:{kurslisteLesen,noten,abgleich,plausibel,rundeKind,zuordnen,pdfZeilen,artVon,lernstandLesen,niveauLesen,aufbauText,fachnoten,prognose,begruendung,setK:x=>{K=x;if(x)gewichteSetzen(x)},gewichteLeb,anteilM,verlauf,verlKey,verlaufUebernehmen,getK:()=>K,tabelle:f=>tabelle(K,f)}};
 })();

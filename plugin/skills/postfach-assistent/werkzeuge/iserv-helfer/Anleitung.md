@@ -74,15 +74,26 @@ Für die Fehlzeiten-Ampel der Startseite. WebUntis erzeugt jeden Bericht beim Kl
 
 Der Ordner heißt weiter `iserv-helfer`, damit dein Browser die Erweiterung beim Update wiederfindet.
 
+## Themen, Kurslisten, Räume und freie Zeiten aus WebUntis (ab 0.65)
+
+Für „Stoff & Themen“, „Kurs aus WebUntis holen“, „Mit WebUntis abgleichen“ und „Raum und Termin finden“ (Anleitung der Startseite) ruft der Helfer auf deinen Klick weitere Berichte und Pläne ab, immer nur lesend:
+
+- **„Arbeitsbericht je Tag“** (Klasse), **„Arbeitsbericht pro Unterricht“** (Kurs) und die Hausaufgaben. Die Spalte mit den abwesenden Kindern verwirft er sofort.
+- **Kursliste** des Unterrichts. Weitergegeben werden nur Name, Klasse und Ein- und Austritt; Geschlecht, E-Mail und Telefon verwirft er sofort. Die Namen landen nur in deiner Kürzelliste.
+- **Stundenraster, Ferien und die Pläne von Räumen, Lehrkräften und Klassen.** Von Lehrkräften nimmt er nur das Kürzel, nie den Namen.
+
+Nichts davon wird gespeichert, außer der Kürzelliste und deiner Kurswahl. Für diese Abrufe gibt es keinen Schalter: Ohne Klick passiert nichts.
+
 ## WebUntis direkt lesen (ab 0.32)
 
 Die Startseite kann auf „Heute“ einen Kasten **WebUntis** zeigen. Der Helfer liest dafür über deine Anmeldung im Browser, was WebUntis dir selbst anzeigt. Vier Bereiche, jeder mit eigenem Schalter unter ⚙ „Einrichtung & Daten“ › „WebUntis direkt lesen“. Anfangs ist alles aus, und solange alles aus ist, fragt der Helfer WebUntis nicht ab.
 
 - **Änderungen im Stundenplan:** Vertretung, Entfall, Raumwechsel, verlegte und zusätzliche Stunden, Aufsichten (diese und nächste Woche).
   **Ab 0.33** stehen diese Änderungen auch in der Wochenansicht direkt an der Stunde (Entfall durchgestrichen, Vertretung und Raumwechsel markiert). Entfallene Stunden, die der Stundenplan-Link nicht mehr liefert, erscheinen als eigene Zeile.
+  **Ab 0.65** meldet der Kasten auch einen neuen Stundenplan: Er vergleicht deine Regelstunden der nächsten Wochen und schreibt, was sich ab wann für dich ändert (neue, wegfallende und verlegte Stunden, andere Räume). Die Meldung lässt sich zuklappen.
 - **Prüfungen:** eingetragene Klassenarbeiten und Klausuren deiner Lerngruppen (sechs Wochen voraus). **Ab 0.64:** Gibt WebUntis die Prüfungen für dein Konto nicht frei oder stehen dort keine, nimmt der Helfer den Klausurplan aus dem IServ-Kalender. Der Kasten heißt dann „Prüfungen (IServ-Klausurplan)“ und zeigt nur die Klassen deiner Lerngruppen.
 - **Hausaufgaben:** deine eigenen Einträge und, als Klassenleitung, die Hausaufgaben aller Fächer deiner Klasse (fällig ab heute).
-- **Offene Klassenbuch-Stunden:** Stunden der letzten sechs Wochen, in denen Anwesenheitskontrolle oder Lehrstoff fehlen.
+- **Offene Klassenbuch-Stunden:** Stunden, in denen Anwesenheitskontrolle oder Lehrstoff fehlen. **Ab 0.65** für das ganze Schuljahr und nach Kurs geordnet.
 
 Die WebUntis-Adresse deiner Schule nimmt der Helfer aus dem Stundenplan-Link. Fehlt der, trägst du sie neben den Schaltern ein (https://deine-schule.webuntis.com). Bist du bei WebUntis abgemeldet, zeigt der Kasten einen Knopf zum Anmelden. Dein Passwort sieht der Helfer nie.
 
@@ -163,5 +174,7 @@ Ab 0.43: **AV/SV, Fehltage und Abschluss aus LEB-online:** Öffne in LEB-online 
 4. **AV/SV der Fachlehrkräfte**: nach dem Sammeln im selben Kasten als Tabelle für alle Kinder, mit „AV/SV für Claude kopieren“ (nur Kürzel) für die Kachel „Arbeits- und Sozialverhalten“.
 5. **Tutorengespräch** (ILE › Kind › Neu › Tutorengespräch): Zeile aus der Kachel „Tutorengespräch für LEB-online“ einfügen, der Helfer erkennt das Kind und füllt Einladung, Kontakt, Anwesende, Themen, Ziele und Datum. „E-Mail versenden“ bleibt unberührt.
 6. **Noteneinteilung** (Noten PLUS › Leistungsüberprüfung › Noteneinteilung): Kasten „Notenschlüssel“ mit Vorlage NaWi-Fachkonferenz (89/76/63/50/25) oder eigenen Grenzen; „Eintragen“ setzt die Prozentwerte, LEB rechnet die Punkte.
+   **Ab 0.65: Wer hat schon eingetragen?** Auf der Schülerliste der Klasse (Klassenbewertungen › Klasse › Schüler) zählt der Kasten „Zeugnisnoten der Klasse“ je Fach und Kurs, bei wie vielen Kindern schon eine Zeugnisnote steht, auf Wunsch auch AV/SV. „Erinnerung kopieren“ gibt einen Text ohne Kindernamen. Den Stand zeigt auch die Konferenz-Mappe.
+   **Ab 0.65: Zeugnisverlauf.** Öffnest du in LEB-online das letzte Schuljahr und die frühere Klasse deiner Kinder, merkt sich der Helfer dort auf Klick die alten Zeugnisnoten (höchstens 12 Stunden, nur in diesem Browser). Die Konferenz-Mappe ordnet sie den Kürzeln zu und zeigt Notensprünge ab zwei Noten.
 7. **Kompetenzraster** (Berichtswesen › Kompetenzen): Fach und Jahrgang wählen, „Als Excel speichern“. Die Datei gibst du Claude mit der Kachel „Kompetenzraster ins Materiallager“.
 **Ab 0.49: Zeugnis nach LEB ohne Claude.** Startseite › Notenübersicht › Lerngruppe und Zeitraum (1. Halbjahr) wählen › „Zeugnis nach LEB“. Die Tabelle zeigt je Kind Note (Zeugnisvorschlag, x,5 zugunsten des Kindes), AV (aus den Mitarbeitsnoten, Ausgangspunkt c) und SV (Ausgangspunkt c); Vermerke AV+/AV−/SV+/SV− verschieben nur bei mindestens 3 gleichgerichteten aus mehreren Wochen. Grenzfälle und Verschiebungen sind markiert. Ab 0.63 lassen sich AV und SV je Kind in der Tabelle ändern; die Wahl geht vor dem Vorschlag und bleibt je Lerngruppe und Halbjahr auf diesem PC gemerkt. Unter „In LEB-online eintragen“ (auch im LEB-Kasten als „Was eintragen?“) wählst du „Note und AV/SV“, „nur Note“ oder „nur AV/SV“; Kurs und Begründung gehören zur Note. „Für LEB-online bereitlegen“, dann in LEB die Noteneingabe des Fachs öffnen und im Kasten „Ins Formular füllen“. Bemerkungen und Begründungen bei Notensprüngen kommen weiter über Claude.

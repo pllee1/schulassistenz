@@ -21,6 +21,8 @@ const WUD_WEGE = [
   /^rest\/view\/v1\/classreg\/open-periods(\/meta)?$/,
   /^rest\/view\/v1\/classreg\/lesson-topics\/period\/\d+$/,
   /^rest\/view\/v2\/classreg-overview\/meta$/,
+  /^rest\/view\/v1\/timetable\/filter\?resourceType=(ROOM|TEACHER|CLASS)&timetableType=STANDARD&start=[\d-]{10}&end=[\d-]{10}$/,
+  /^rest\/view\/v1\/app\/data$/,
   /^rest\/view\/v2\/calendar-entry\/detail\?elementId=\d+&elementType=2&startDateTime=[\w%.:-]+&endDateTime=[\w%.:-]+&homeworkOption=DUE$/
 ];
 class WudFehler extends Error { constructor(art, text) { super(text); this.art = art; } }
@@ -82,6 +84,13 @@ function wudPlan(j) {
     out.push(e);
   }
   return out;
+}
+// Grundplan: jede Unterrichtsstunde so, wie sie regulär im Plan steht (bei Raum- oder Fachwechsel der ursprüngliche Wert, Entfall bleibt eine Stunde des Plans).
+// „unklar“: Zusatzstunden und Stunden mit geänderter Lehrkraft (Vertretungen), daraus lässt sich der Grundplan nicht ablesen.
+function wudGrundplan(j) {
+  return wudPlan(j).filter(e => /^(NORMAL_TEACHING_PERIOD|ADDITIONAL_PERIOD)$/i.test(e.art) && e.tag && e.von).map(e => ({ tag: e.tag, von: e.von, bis: e.bis,
+    fach: e.fachAlt || e.fach, klasse: (e.klasseAlt || e.klasse).split(", ").sort((a, b) => a.localeCompare(b, "de", { numeric: true })).join(", "), raum: e.raumAlt || e.raum,
+    unklar: /^ADDITIONAL/i.test(e.art) || /^ADDITIONAL$/i.test(e.status) || /^MOVED$/i.test(e.detail) || e.lehrkraftGeaendert }));
 }
 function wudPruefungen(j) {
   return ((j && j.exams) || []).map(x => ({
@@ -147,7 +156,15 @@ async function wudLesen(o, teile) {
   });
   await teil("offen", async () => {
     const m = await wudJson(o, t, "rest/view/v1/classreg/open-periods/meta");
-    return wudOffen(await wudJson(o, t, "rest/view/v1/classreg/open-periods", { teacherId: pid, filter: m.defaultFilter || (m.allowedFilters || [])[0] || "TOPIC_OR_ABSENCE_OPEN", dateRange: { start: wudIso(wudPlus(heute, -42)), end: wudIso(heute) } }));
+    // Ab 0.65 das ganze Schuljahr. Nennt WebUntis den Schulbeginn nicht, bleibt es bei sechs Wochen; „ab“ sagt der Startseite, was gelesen wurde.
+    let ab = wudIso(wudPlus(heute, -42)); try { ab = (await wudSchuljahr(o, t)).von; } catch (e) { if (e.art === "abgemeldet" || e.art === "netz") throw e; }
+    return { ab, ...wudOffen(await wudJson(o, t, "rest/view/v1/classreg/open-periods", { teacherId: pid, filter: m.defaultFilter || (m.allowedFilters || [])[0] || "TOPIC_OR_ABSENCE_OPEN", dateRange: { start: ab, end: wudIso(heute) } })) };
+  });
+  // Ab 0.65: eigener Grundplan von fünf Wochen zurück bis acht Wochen voraus. Die Startseite vergleicht darin Woche für Woche und meldet einen neuen Stundenplan.
+  await teil("grundplan", async () => {
+    const mo = wudPlus(heute, -((heute.getDay() + 6) % 7)), wochen = Array.from({ length: 14 }, (_, i) => wudPlus(mo, (i - 5) * 7)), alle = [];
+    for (let i = 0; i < wochen.length; i += 4) for (const l of await Promise.all(wochen.slice(i, i + 4).map(w => wudJson(o, t, "rest/view/v1/timetable/entries?start=" + wudIso(w) + "&end=" + wudIso(wudPlus(w, 6)) + "&format=1&resourceType=TEACHER&resources=" + encodeURIComponent(pid) + "&periodTypes=&timetableType=MY_TIMETABLE&layout=START_TIME")))) alle.push(...wudGrundplan(l));
+    return alle;
   });
   return { ok: true, stand: Date.now(), daten: aus, fehler };
 }
@@ -156,7 +173,8 @@ async function wudLesen(o, teile) {
    „kurse“:   Kurse aus dem eigenen Stundenplan suchen, je Aufruf ein paar Wochen (die Startseite zeigt den Fortschritt). WebUntis vergibt mit
               jedem neuen Stundenplan neue Unterrichtsnummern. Gleich bleibt der Name der Schülergruppe, darum sammelt der Helfer
               darunter alle Nummern des Schuljahres. Gemerkt werden nur Fach, Klassen, Gruppenname und Nummern (saWuKurse).
-   „bericht“: CSV-Bericht je Schulstunde für die Klasse bzw. den Kurs, dazu „Fehltage“ der Klasse für die Gegenprobe.
+   „bericht“: CSV-Bericht je Schulstunde für die Klasse bzw. den Kurs, dazu „Fehltage“ der Klasse für die Gegenprobe. „alle“ (ab 0.65, Verpasster
+              Stoff) enthält auch Abwesenheiten, die nicht als Fehlzeit zählen, z. B. Schulveranstaltungen.
    Die Berichte rechnet WebUntis selbst. Adressen am 23.12.2026 im echten WebUntis geprüft. */
 const WUD_FZ_WOCHEN = 6, WUD_FZ_GLEICHZEITIG = 6;
 const wudAusTag = v => { const t = wudTag(v); return /^\d{4}-\d\d-\d\d$/.test(t) ? t : ""; };
@@ -208,17 +226,22 @@ async function wudKurseSuchen(o, t, pid, sj, frisch) {
   await chrome.storage.local.set({ saWuKurse: k });
   return { fertig, offen: wochen.length - jetzt.length, kurse: wudKurseListe(k) };
 }
-// Ein Bericht: anfordern (liefert eine Nummer), dann die fertige Datei abholen. Nur diese drei Berichte, nur mit Zahlen als Angaben.
+// Ein Bericht: anfordern (liefert eine Nummer), dann die fertige Datei abholen. Nur diese Berichte, nur mit Zahlen als Angaben.
 function wudBerichtAdresse(art, id, pid, von, bis) {
   if (![id, pid].every(x => /^\d+$/.test(String(x))) || ![von, bis].every(x => /^\d{4}-\d\d-\d\d$/.test(x))) throw new WudFehler("intern", "Angaben zum Bericht nicht erlaubt.");
   const zeit = "&rpt_sd=" + von.replace(/-/g, "") + "&rpt_ed=" + bis.replace(/-/g, "");
-  const klasse = "&format=csv&klasseOrStudentgroupId=KL" + id + "&studentId=-1&withAbsences=true&withLateness=true&excludeNotCountingAbsences=true";
-  if (art === "klasse") return "name=AbsencePerStudent" + klasse + "&absStudGroup=1&studExcuseStatusId=-1" + zeit;
+  const klasse = "&format=csv&klasseOrStudentgroupId=KL" + id + "&studentId=-1&withAbsences=true&withLateness=true&excludeNotCountingAbsences=" + (art !== "alle");
+  const unterricht = "&format=csv&lsid=" + id + "&lessonId=" + id + "&teacherId=" + pid + "&reportElementType=2";
+  if (art === "klasse" || art === "alle") return "name=AbsencePerStudent" + klasse + "&absStudGroup=1&studExcuseStatusId=-1" + zeit;
   if (art === "tage") return "name=AbsentDays" + klasse + "&studExcuseStatusId=-1" + zeit;
-  if (art === "kurs") return "name=AbsencePerLesson&format=csv&lsid=" + id + "&lessonId=" + id + "&teacherId=" + pid + "&reportElementType=2&perPeriod=true" + zeit;
+  if (art === "kurs") return "name=AbsencePerLesson" + unterricht + "&perPeriod=true" + zeit;
+  // Ab 0.65 (webuntis-mehr.js): Themen der Klasse je Tag, Themen eines Kurses, Kursliste
+  if (art === "stoff") return "name=LessonWorkPerDay&format=csv&klasseOrStudentgroupId=KL" + id + "&studentId=-1" + zeit;
+  if (art === "themen") return "name=WorkReportLesson" + unterricht + zeit;
+  if (art === "liste") return "name=LessonStudentList" + unterricht + zeit;
   throw new WudFehler("intern", "Unbekannter Bericht.");
 }
-async function wudBericht(o, abfrage) {
+async function wudBericht(o, abfrage, kopf = /^[^\n]*Sch(ü|ue)ler/) {   // kopf: woran die richtige Datei zu erkennen ist
   const hole = async q => {
     let r; try { r = await fetch(o + "/WebUntis/reports.do?" + q, { credentials: "include", cache: "no-store" }); } catch (e) { throw new WudFehler("netz", "WebUntis ist gerade nicht erreichbar."); }
     if (r.status === 401) throw new WudFehler("abgemeldet", "Bitte in diesem Browser bei WebUntis anmelden.");
@@ -235,7 +258,7 @@ async function wudBericht(o, abfrage) {
     if (i) await new Promise(w => setTimeout(w, i < 6 ? 400 : 1000));
     text = await hole("msgId=" + nr + "&" + dazu.replace(/^&/, "")); j = json(text);
   }
-  if (/^\s*</.test(text) || !/^[^\n]*Sch(ü|ue)ler/.test(text)) throw new WudFehler("aufbau", "WebUntis hat statt des Berichts etwas anderes geschickt.");
+  if (/^\s*</.test(text) || !kopf.test(text)) throw new WudFehler("aufbau", "WebUntis hat statt des Berichts etwas anderes geschickt.");
   return text;
 }
 async function wudFehlzeiten(o, m) {
@@ -249,6 +272,7 @@ async function wudFehlzeiten(o, m) {
   if (m.op === "kurse") return { ok: true, ...await wudKurseSuchen(o, t, pid, await wudSchuljahr(o, t), m.frisch === true) };
   if (m.op === "bericht") {
     const ids = (Array.isArray(m.ids) ? m.ids : []).slice(0, 20), texte = [];
+    if (!["klasse", "alle", "tage", "kurs"].includes(m.art)) throw new WudFehler("intern", "Unbekannter Bericht.");
     if (!ids.length) throw new WudFehler("intern", "Kein Kurs gewählt.");
     for (const id of ids) texte.push(await wudBericht(o, wudBerichtAdresse(m.art, id, pid, String(m.von), String(m.bis))));
     return { ok: true, texte };
@@ -418,7 +442,7 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
   if (!m || m.cmd !== "wu-direkt") return;
   if (!sender || !String(sender.url || "").startsWith(chrome.runtime.getURL(""))) { antwort({ ok: false, art: "intern", fehler: "Nur von der Startseite aus." }); return; }
   const o = String(m.host || "").replace(/\/+$/, "");
-  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["plan", "stundenplan", "pruefungen", "hausaufgaben", "offen"].includes(x));
+  const teile = (Array.isArray(m.teile) ? m.teile : []).filter(x => ["plan", "stundenplan", "grundplan", "pruefungen", "hausaufgaben", "offen"].includes(x));
   if (!WUD_HOST.test(o)) { antwort({ ok: false, art: "adresse", fehler: "Die WebUntis-Adresse fehlt oder passt nicht (https://<schule>.webuntis.com)." }); return; }
   // Geführte Einrichtung (ab 0.58): nur prüfen, ob man angemeldet ist (holt ein Anmelde-Zeichen, liest nichts)
   if (m.pruefen === true) { wudToken(o).then(() => antwort({ ok: true, angemeldet: true })).catch(e => antwort({ ok: false, art: e.art || "fehler", fehler: String((e && e.message) || e) })); return true; }

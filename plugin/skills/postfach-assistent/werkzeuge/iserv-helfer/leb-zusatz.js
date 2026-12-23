@@ -118,6 +118,7 @@
     table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}th{text-align:left;color:#aaa196;font-weight:600;border-bottom:1px solid #38342f;padding:3px 4px}
     td{border-bottom:1px solid #2a2724;padding:3px 4px;vertical-align:top}td.z{text-align:center;font-variant-numeric:tabular-nums}
     details{margin-top:8px;border-top:1px solid #38342f;padding-top:6px}summary{cursor:pointer;color:#aaa196;font-size:12.5px}
+table.zt th,table.zt td.z{white-space:nowrap;overflow-wrap:normal}table.zt details{margin:0;border:0;padding:0}table.zt .fz{display:flex;gap:6px}table.zt .fz span{flex:none;width:14px;text-align:center}table.zt .fz div{hyphens:auto}
 table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fieldset.was{border:1px solid #38342f;border-radius:8px;margin:8px 0;padding:4px 10px 6px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}fieldset.was legend{color:#aaa196;padding:0 4px}fieldset.was label{display:flex;gap:6px;align-items:center;min-height:24px;cursor:pointer}
     label.c{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:5px 0}label.c.warn{color:#e8b86a}
     dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:8px 0}dt{color:#aaa196}dd{margin:0;white-space:pre-wrap}
@@ -430,24 +431,58 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
   }
   // Leistungsübersicht: {name → {fehltage, unent, av, sv, kurse:{D:{a}}, zeugnis:[{fach, note}]}}, Klasse
   function leistungsuebersicht(rows) {
-    const kopfI = rows.findIndex(r => r && /^klasse/i.test(r[0] || "")); if (kopfI < 0) return { kinder: {}, klasse: "" };
-    const kopf = rows[kopfI].map(x => klein(x)); const klasse = klein((kopf[0] || "").replace(/^klasse:?/i, ""));
+    const kopfI = rows.findIndex(r => r && /^klasse/i.test(r[0] || "")); if (kopfI < 0) return { kinder: {}, klasse: "", spalten: [] };
+    const kopf = Array.from(rows[kopfI], x => klein(x)); const klasse = klein((kopf[0] || "").replace(/^klasse:?/i, ""));
     const sp = n => kopf.findIndex(x => x.toUpperCase() === n);
-    const kinder = {};
+    const kinder = {}, spalten = kopf.map(h => XLS_FACH[h.toUpperCase()]).filter((f, i, l) => f && l.indexOf(f) === i);
     for (const r of rows.slice(kopfI + 1)) {
       if (!r || !/^\d+\.?$/.test(klein(r[0])) || !/,/.test(r[1] || "")) continue;
-      const k = { fehltage: klein(r[sp("F")] || ""), unent: klein(r[sp("F (UE)")] || ""), av: ((r[sp("AV")] || "").match(/^[a-e]/i) || [""])[0].toLowerCase(), sv: ((r[sp("SV")] || "").match(/^[a-e]/i) || [""])[0].toLowerCase(), kurse: {}, zeugnis: [] };
+      const k = { fehltage: klein(r[sp("F")] || ""), unent: klein(r[sp("F (UE)")] || ""), av: ((r[sp("AV")] || "").match(/^[a-e]/i) || [""])[0].toLowerCase(), sv: ((r[sp("SV")] || "").match(/^[a-e]/i) || [""])[0].toLowerCase(), kurse: {}, zeugnis: [], wpk: [], vermerke: [] };
       kopf.forEach((h, i) => {
         const H = h.toUpperCase(), v = klein(r[i] || "");
-        if (/^WPK\s*\d/.test(H)) { const note = zahl(r[i + 1]); if (v && note) k.zeugnis.push({ fach: /^wpk/i.test(v) ? v : "WPK " + v, note }); return; }
+        if (/^WPK\s*\d/.test(H)) { const note = zahl(r[i + 1]); if (v) k.wpk.push({ fach: /^wpk/i.test(v) ? v : "WPK " + v, da: !!vermerk(r[i + 1]) }); if (v && note) k.zeugnis.push({ fach: /^wpk/i.test(v) ? v : "WPK " + v, note }); return; }
         if (!XLS_FACH[H] || !v) return;
         const m = v.match(/^([EG])?\s*([1-6])?/i) || [];
         if (KURS_SP[H] && m[1]) k.kurse[KURS_SP[H]] = { a: m[1].toUpperCase() };
         if (m[2]) k.zeugnis.push({ fach: XLS_FACH[H], note: +m[2] });
+        else if (vermerk(v.replace(/^[EG](?=\s|$)/i, ""))) k.vermerke.push(XLS_FACH[H]);   // „befreit“, „n. b.“: eingetragen, aber keine Note
       });
       kinder[klein(r[1])] = k;
     }
-    return { kinder, klasse };
+    return { kinder, klasse, spalten };
+  }
+  const vermerk = v => { const t = klein(v); return /[1-6]|\p{L}{2,}|\bn\.\s*[a-z]/iu.test(t) ? t : ""; };   // „---“ oder ein einzelnes Zeichen heißt: nichts eingetragen
+
+  /* „Wer hat schon eingetragen?“ (ab 0.65): zählt je Fach, bei wie vielen Kindern in der Leistungsübersicht eine Zeugnisnote (oder ein Vermerk wie „befreit“) steht.
+     D, M, E und NW getrennt nach E- und G-Kurs, WPK nach Kurs, Religion und Werte und Normen zusammen (jedes Kind hat eins davon).
+     klassenfaecher: Fächerliste der Klasse aus LEB (oder null). Ein leeres Fach, das dort fehlt, steht gesondert: Es wird wohl nicht oder klassenübergreifend unterrichtet. */
+  const RE_WN = "Religion / Werte und Normen";
+  const fachGleich = (a, b) => { const kurz = x => { const t = ohneAkz(x); const k = Object.keys(XLS_FACH).find(c => ohneAkz(c) === t); return ohneAkz(k ? XLS_FACH[k] : t); }; const x = kurz(a), y = kurz(b); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x)))); };
+  function eintragZaehlen(lu, klassenfaecher) {
+    const namen = Object.keys(lu.kinder), zeilen = [], leer = [];
+    const da = (k, f) => k.zeugnis.some(z => z.fach === f && z.note) || k.vermerke.includes(f);
+    const zeile = (fach, teil, l, hat) => { const fehlt = l.filter(n => !hat(lu.kinder[n])); zeilen.push({ fach, teil, von: l.length, da: l.length - fehlt.length, fehlt, alle: l }); };
+    const reWn = lu.spalten.includes("Religion") && lu.spalten.includes("Werte und Normen");
+    for (const f of lu.spalten) {
+      const s = Object.keys(KURS_SP).find(x => XLS_FACH[x] === f);
+      if (s) { const gr = {}; for (const n of namen) { const a = (lu.kinder[n].kurse[KURS_SP[s]] || {}).a || ""; (gr[a] = gr[a] || []).push(n); }
+        for (const a of ["E", "G", ""]) if (gr[a]) zeile(f, a ? a + "-Kurs" : Object.keys(gr).length > 1 ? "ohne Kurs" : "", gr[a], k => da(k, f)); continue; }
+      if (reWn && f === "Werte und Normen") continue;
+      const paar = reWn && f === "Religion", hat = paar ? k => da(k, "Religion") || da(k, "Werte und Normen") : k => da(k, f);
+      if (!namen.some(n => hat(lu.kinder[n])) && klassenfaecher && !klassenfaecher.some(x => fachGleich(x, f) || (paar && fachGleich(x, "Werte und Normen")))) { leer.push(paar ? RE_WN : f); continue; }
+      zeile(paar ? RE_WN : f, "", namen, hat);
+    }
+    const wpk = {}; for (const n of namen) for (const w of lu.kinder[n].wpk) (wpk[w.fach] = wpk[w.fach] || []).push({ n, da: w.da });
+    for (const [f, l] of Object.entries(wpk).sort((a, b) => a[0].localeCompare(b[0], "de"))) zeilen.push({ fach: f, teil: "", von: l.length, da: l.filter(x => x.da).length, fehlt: l.filter(x => !x.da).map(x => x.n), alle: l.map(x => x.n) });
+    return { klasse: lu.klasse, gesamt: namen.length, zeilen, leer };
+  }
+  const eintragName = z => z.fach + (z.teil ? ` (${z.teil})` : "");
+  // Stand ohne Namen für die Startseite (Konferenz-Mappe, Karte „LEB-online“): chrome.storage.local saLebEintrag, je Klasse und Halbjahr
+  async function eintragMerken(e, hj, klassenId) {
+    try { const { saLebEintrag: alt = {} } = await chrome.storage.local.get("saLebEintrag");
+      for (const [k, v] of Object.entries(alt)) if (!v || Date.now() - v.zeit > 60 * 86400e3) delete alt[k];
+      alt[`${e.klasse || klassenId}|${hj}`] = { zeit: Date.now(), klasse: e.klasse, halbjahr: hj, gesamt: e.gesamt, leer: e.leer, zeilen: e.zeilen.map(z => ({ fach: z.fach, teil: z.teil, von: z.von, da: z.da, ...(z.asv != null ? { asv: z.asv } : {}) })) };
+      await chrome.storage.local.set({ saLebEintrag: alt }); return true; } catch (err) { return false; }
   }
 
   // „Bewertungsformular ×2, Bericht Niveaustufen“
@@ -540,10 +575,72 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     }
     zeichnen();
   }
+  /* Zeugnisnoten der Klasse (ab 0.65): „Wer hat schon eingetragen?“ und „Für den Zeugnisverlauf merken“ (letzte Zeugnisse derselben Kinder).
+     Beides liest nur die Excel-Leistungsübersicht (GET), die Fächerliste und auf Wunsch die Bewertungsformulare. Es ändert nichts. */
+  function zeugnisnotenSeite(kinder, klassenId) {
+    const { el: box } = kasten("Schulassistenz: Zeugnisnoten der Klasse", "#8fb3e8");
+    let hj = Q.get("halbjahr") || hjStandard(), laeuft = false, abbruch = false, e = null, stand = "", mitAsv = false;
+    const basis = P.replace(/schueler\/(index\.php)?$/, ""), wurzel = basis.replace(/klassenbewertungen\/$/, "");
+    const uebersicht = async h => leistungsuebersicht(xlsLesen(await holen(adresse(basis + "berichte/leistungsuebersicht/print_excel.php", { halbjahr: h, klassen_id: klassenId }), true)));
+    const name = n => { const k = kuerzelVon(n); return (k ? `<b>${esc(k)}</b> ` : "") + esc(n); };
+    const fertigZ = z => z.da === z.von && (z.asv == null || z.asv === z.von);
+    function erinnerung() {
+      const offen = e.zeilen.filter(z => z.da < z.von), asv = e.zeilen.filter(z => z.asv != null && z.asv < z.von);
+      const t = z => `- ${eintragName(z)}: ${z.da ? `${z.von - z.da} von ${z.von} fehlen` : "noch keine Note eingetragen"}`;
+      return [`In LEB-online fehlen für die Zeugnisse der ${e.klasse || "Klasse"} (${hj}. Halbjahr) noch Noten:`, ...offen.map(t), ...(asv.length ? ["Arbeits- und Sozialverhalten fehlt noch:", ...asv.map(z => `- ${eintragName(z)}: ${z.asv ? `${z.von - z.asv} von ${z.von} fehlen` : "noch nichts eingetragen"}`)] : []), `Stand: ${stand}`].join("\n");
+    }
+    function zeichnen(meldung, art) {
+      const f = e ? e.zeilen.filter(fertigZ).length : 0, asvDa = e && e.zeilen.some(z => z.asv != null);
+      box.innerHTML = `<p>Der Helfer zählt, in welchen Fächern dieser Klasse noch Zeugnisnoten fehlen. Er liest nur und ändert nichts.</p>
+        <p>Halbjahr <select class="w" id="zn-hj" aria-label="Halbjahr"${laeuft ? " disabled" : ""}><option value="1">1.</option><option value="2">2.</option></select>
+        <label class="c"><input type="checkbox" id="zn-asv"${mitAsv ? " checked" : ""}${laeuft ? " disabled" : ""}> Auch AV/SV der Fachlehrkräfte prüfen (${kinder.length} weitere Abrufe)</label></p>
+        ${laeuft ? `<button class="g" id="zn-stopp">Abbrechen</button>` : `<button class="b" id="zn-los">${e ? "Noch einmal prüfen" : "Wer hat schon eingetragen?"}</button>`}
+        <p id="zn-st" class="${art || "ok"}" role="status">${esc(meldung || "")}</p>
+        ${e && !laeuft ? `<table class="zt"><tr><th>Fach</th><th>Noten</th>${asvDa ? "<th>AV/SV</th>" : ""}<th>Fehlt bei</th></tr>${e.zeilen.slice().sort((a, b) => fertigZ(a) - fertigZ(b)).map(z => `<tr><td><div class="fz">${fertigZ(z) ? `<span class="ok" title="vollständig">✓</span>` : z.da ? `<span class="warn" title="teilweise eingetragen">◐</span>` : `<span class="err" title="noch keine Note">○</span>`} <div lang="de">${esc(eintragName(z))}</div></div></td><td class="z">${z.da}/${z.von}</td>${asvDa ? `<td class="z">${z.asv == null ? "–" : `${z.asv}/${z.von}`}</td>` : ""}<td>${!z.fehlt.length ? "" : z.da === 0 ? "allen" : z.fehlt.length <= 4 ? z.fehlt.map(name).join("; ") : `<details><summary>${z.fehlt.length} Kindern</summary>${z.fehlt.map(name).join("<br>")}</details>`}</td></tr>`).join("")}</table>
+          ${e.leer.length ? `<p>Ohne Noten und nicht in der Fächerliste der Klasse: ${esc(e.leer.join(", "))}. Diese Fächer werden wohl nicht oder klassenübergreifend unterrichtet.</p>` : ""}
+          ${f < e.zeilen.length ? `<button class="g" id="zn-kopie" title="Text ohne Kindernamen für eine Nachricht an die Kolleginnen und Kollegen">Erinnerung kopieren</button>` : ""}` : ""}
+        <details id="zn-vl"><summary>Zeugnisverlauf: Noten dieser Klasse merken</summary><p>Für den Vergleich mit früheren Zeugnissen: Öffne unter Klassenbewertungen das letzte Schuljahr und dort die frühere Klasse deiner Kinder. Klicke dann hier. Der Helfer merkt sich die Zeugnisnoten beider Halbjahre, bis du die Konferenz-Mappe öffnest (höchstens 12 Stunden, nur in diesem Browser).</p><button class="g" id="zn-merken"${laeuft ? " disabled" : ""}>Zeugnisnoten beider Halbjahre merken (2 Abrufe)</button> <span id="zn-vst" role="status"></span></details>`;
+      const $ = s => box.querySelector(s); $("#zn-hj").value = hj;
+      $("#zn-hj").addEventListener("change", x => { hj = x.target.value; e = null; zeichnen(); }); $("#zn-asv").addEventListener("change", x => { mitAsv = x.target.checked; });
+      if ($("#zn-los")) $("#zn-los").addEventListener("click", () => pruefen().catch(x => { laeuft = false; zeichnen(/abgemeldet/.test(x.message) ? x.message : "Die Leistungsübersicht ließ sich nicht lesen. Bitte noch einmal versuchen. In LEB-online ist nichts geändert.", "err"); }));
+      if ($("#zn-stopp")) $("#zn-stopp").addEventListener("click", () => { abbruch = true; });
+      if ($("#zn-kopie")) $("#zn-kopie").addEventListener("click", async () => { const ok = await kopieren(erinnerung()); $("#zn-st").textContent = ok ? "Kopiert, ohne Namen von Kindern." : "Kopieren ging nicht. Bitte noch einmal klicken."; });
+      $("#zn-merken").addEventListener("click", () => merken().catch(x => { const s = $("#zn-vst"); if (s) { s.className = "err"; s.textContent = /abgemeldet/.test(x.message) ? x.message : "Das ließ sich nicht lesen. Bitte noch einmal versuchen."; } }));
+    }
+    async function pruefen() {
+      laeuft = true; abbruch = false; e = null; zeichnen("Lese die Leistungsübersicht …"); const melde = t => { const s = box.querySelector("#zn-st"); if (s) s.textContent = t; };
+      const lu = await uebersicht(hj); if (!Object.keys(lu.kinder).length) { laeuft = false; zeichnen("Die Leistungsübersicht enthält keine Kinder. Stimmt das Halbjahr?", "warn"); return; }
+      let faecher = null; await pause(250);
+      try { const l = listeLesen(await holen(adresse(wurzel + "zeugnisse/klassen/bewerten/index.php", { halbjahr: hj, klassen_id: klassenId }))).map(x => x.text).filter(Boolean); if (l.length) faecher = l; }
+      catch (x) { if (/abgemeldet/.test(x.message)) throw x; /* ohne Fächerliste zählen leere Fächer als „noch keine Note“ */ }
+      const erg = eintragZaehlen(lu, faecher); let fehler = 0;
+      if (mitAsv) { const pro = {}; let n = 0;
+        for (const x of kinder) { if (abbruch) break; melde(`AV/SV: ${++n} von ${kinder.length} …`); await pause(300);
+          try { const r = bewertungsformLesen(await holen(adresse(basis + "schueler/bewertungsform.php", { halbjahr: hj, klassen_id: klassenId, klassen_schueler_id: x.id }))); if (!r.gefunden) { fehler++; continue; } pro[klein(x.text)] = r.faecher; }
+          catch (err) { if (/abgemeldet/.test(err.message)) throw err; fehler++; } }
+        const lsListe = Object.entries(pro).map(([k, v]) => [ohneAkz(k), v]);
+        if (!abbruch) for (const z of erg.zeilen) { const kurs = z.alle || Object.keys(lu.kinder); let da = 0; for (const n2 of kurs) { const t = lsListe.find(([k]) => k === ohneAkz(n2)); if (t && t[1].some(y => (fachGleich(y.fach, z.fach) || (z.fach === RE_WN && /religion|werte/i.test(y.fach))) && y.werte[0] && y.werte[1])) da++; } z.asv = da; } }
+      e = erg; stand = new Date().toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }); laeuft = false;
+      const ok = await eintragMerken(e, hj, klassenId), f = e.zeilen.filter(fertigZ).length;
+      zeichnen(`${f} von ${e.zeilen.length} ${e.zeilen.length === 1 ? "Eintrag" : "Fächern und Kursen"} vollständig. Stand ${stand}.${abbruch ? " AV/SV abgebrochen." : ""}${fehler ? ` ${fehler} ${fehler === 1 ? "Formular ließ" : "Formulare ließen"} sich nicht lesen, AV/SV kann dort fehlen.` : ""}${faecher ? "" : " Die Fächerliste der Klasse ließ sich nicht lesen. Fächer ohne Noten werden vielleicht gar nicht unterrichtet."}${ok ? "" : " Für die Startseite konnte der Stand nicht gemerkt werden. Bitte die Seite neu laden."}`, f === e.zeilen.length && !fehler && faecher ? "ok" : "warn");
+    }
+    async function merken() {
+      const s = box.querySelector("#zn-vst"); s.className = ""; s.textContent = "Lese …"; const neu = {}; let klasse = "";
+      for (const h of ["1", "2"]) { const lu = await uebersicht(h); klasse = lu.klasse || klasse;
+        const kl = Object.entries(lu.kinder).filter(([, k]) => k.zeugnis.length).map(([n, k]) => ({ name: n, av: k.av, sv: k.sv, faecher: k.zeugnis.map(z => { const ks = Object.keys(KURS_SP).find(x => XLS_FACH[x] === z.fach), a = ks && (k.kurse[KURS_SP[ks]] || {}).a; return { fach: z.fach, note: z.note, ...(a ? { a } : {}) }; }) }));
+        if (kl.length) neu[`${lu.klasse || klassenId}|${h}`] = { zeit: Date.now(), klasse: lu.klasse, halbjahr: h, kinder: kl }; await pause(250); }
+      if (!Object.keys(neu).length) { s.className = "warn"; s.textContent = "In dieser Klasse stehen noch keine Zeugnisnoten."; return; }
+      const { saLebVerlauf: alt = {} } = await chrome.storage.local.get("saLebVerlauf"); for (const [k, v] of Object.entries(alt)) if (!v || Date.now() - v.zeit > 12 * 3600e3) delete alt[k];
+      await chrome.storage.local.set({ saLebVerlauf: Object.assign(alt, neu) });
+      s.className = "ok"; s.textContent = `Gemerkt: ${klasse}, ${Object.values(neu).map(v => `${v.halbjahr}. Halbjahr mit ${v.kinder.length} Kindern`).join(" und ")}. Öffne jetzt auf der Startseite die Konferenz-Mappe deiner Klasse.`;
+    }
+    listeLaden().then(() => zeichnen());
+  }
   function sammlerSeite() {
     const kinder = listeLesen(document, true).filter(x => /,/.test(x.text));
     if (!kinder.length) return;
     const klassenId = Q.get("klassen_id") || (document.querySelector('[name="klassen_id"]') || {}).value || "";
+    zeugnisnotenSeite(kinder, klassenId);
     fehltageSeite(kinder, klassenId);
     // Status der Klassenbewertung (ohne Namen) sofort merken
     const halbSt = hj => zaehlen(kinder.map(x => x.status[+hj - 1] || ""));
@@ -616,7 +713,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
         melde("Excel-Leistungsübersicht …"); await pause(300);
         try {
           const lu = leistungsuebersicht(xlsLesen(await holen(adresse(basis + "berichte/leistungsuebersicht/print_excel.php", { halbjahr: hj, klassen_id: klassenId }), true)));
-          klasse = lu.klasse;
+          klasse = lu.klasse; if (Object.keys(lu.kinder).length) await eintragMerken(eintragZaehlen(lu, faecherStatus.length ? faecherStatus.map(f => f.fach) : null), hj, klassenId);
           for (const x of kinder) { const z = lu.kinder[klein(x.text)] || lu.kinder[Object.keys(lu.kinder).find(n => ohneAkz(n) === ohneAkz(x.text))]; if (!z) continue; const d = daten[x.id];
             for (const [s, v] of Object.entries(z.kurse)) d.kurse[s] = v;
             for (const n of z.zeugnis) if (!d.zeugnis.some(y => y.note != null && ohneAkz(y.fach) === ohneAkz(n.fach))) { d.zeugnis = d.zeugnis.filter(y => ohneAkz(y.fach) !== ohneAkz(n.fach)); d.zeugnis.push({ fach: n.fach, note: n.note, q: "xls" }); }
@@ -1141,5 +1238,5 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       else if (/\/berichtswesen\/kursliste\/(index\.php)?$/.test(P)) kurslisteSeite();
     } catch (e) { console.warn("Schulassistenz LEB:", e); }
   });
-  window.__saLebZusatzTest = { xlsLesen, leistungsuebersicht, noteneingabeLesen, bewertungsformLesen, statusVon, zeilenLesen };
+  window.__saLebZusatzTest = { xlsLesen, leistungsuebersicht, noteneingabeLesen, bewertungsformLesen, statusVon, zeilenLesen, eintragZaehlen, fachGleich };
 })();
