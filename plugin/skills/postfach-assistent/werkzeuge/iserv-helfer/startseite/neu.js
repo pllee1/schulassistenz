@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.63.1", punkte: [
+    "Nach LEB-online wird erst bereitgelegt, wenn die neue Fassung überall läuft. Vorher konnte der Kasten in LEB-online noch der alte sein und bei „nur AV/SV“ auch Noten eintragen.",
+  ] },
   { v: "0.63.0", punkte: [
     "Notenübersicht › „Zeugnis nach LEB“: AV und SV lassen sich jetzt je Kind ändern. Deine Wahl geht vor dem Vorschlag, bleibt gemerkt und wird nach „Für LEB-online bereitlegen“ so in LEB-online eingetragen.",
     "Du wählst jetzt, was in LEB-online eingetragen wird: Note und AV/SV, nur die Note oder nur AV/SV. Das geht auf der Startseite und im Kasten in LEB-online.",
@@ -108,6 +111,17 @@ window.SA_WAS_IST_NEU = [
   hin.appendChild(h);
 })();
 
+/* Die Startseite liest ihre Dateien frisch von der Platte, die Kästen in LEB, IServ und WebUntis laufen aber bis zum Neustart des Helfers
+   in der alten Fassung weiter (Paul 23.12.2026: „nur AV/SV“ trug trotzdem Noten ein). Liefert die neue Versionsnummer oder "" (alles gleich). */
+window.saFassungWartet = async () => {
+  try {
+    const p = (await (await fetch(chrome.runtime.getURL("manifest.json") + "?t=" + Date.now(), { cache: "no-store" })).json()).version;
+    if (!p || p === chrome.runtime.getManifest().version) return "";
+    await chrome.storage.local.set({ saUpdateBereit: p }); return p;   // zeigt gleich den Hinweis oben, statt bis zu 30 Minuten zu warten
+  } catch (e) { return ""; }   // nicht feststellbar (z. B. Prüfseite ohne Helfer): nichts sperren
+};
+window.saHelferNeustart = () => chrome.runtime.sendMessage({ cmd: "neustart" }).catch(() => {});
+
 /* Neue Fassung liegt bereit (ab 0.53.2): Hinweis statt Neustart mitten in der Arbeit */
 (() => {
   const hin = document.getElementById("hinweise"); if (!hin || !window.chrome || !chrome.storage) return;
@@ -116,8 +130,9 @@ window.SA_WAS_IST_NEU = [
     if (!v) { if (h) h.remove(); return; }
     if (!h) { h = document.createElement("div"); h.id = "update-hw"; h.className = "hw neu"; h.setAttribute("role", "status"); hin.prepend(h); }
     h.innerHTML = `<span style="flex:1;min-width:0">Neue Fassung ${String(v).replace(/[^\d.]/g, "")} ist da. Speichere offene Eingaben, dann neu starten (die Startseite öffnet sich danach wieder).</span><button class="btn primary small" type="button">Jetzt neu starten</button>`;
-    h.querySelector("button").addEventListener("click", () => chrome.runtime.sendMessage({ cmd: "neustart" }).catch(() => {}));
+    h.querySelector("button").addEventListener("click", window.saHelferNeustart);
   };
   chrome.storage.local.get("saUpdateBereit").then(v => zeigen(v.saUpdateBereit));
+  window.saFassungWartet(); window.addEventListener("focus", () => window.saFassungWartet());
   chrome.storage.onChanged.addListener((c, bereich) => { if (bereich === "local" && c.saUpdateBereit) zeigen(c.saUpdateBereit.newValue); });
 })();
