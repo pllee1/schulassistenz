@@ -3,9 +3,9 @@
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
   { v: "0.64.0", punkte: [
-    "Fehlzeiten-Ampel: „Aus WebUntis holen“ holt die Fehlzeiten deiner Klasse und deiner Kurse jetzt selbst, ohne Datei, und zeigt den Rechenweg je Kind.",
-    "LEB-online: Der Helfer erkennt jetzt richtig, was schon eingetragen und welches Fach fertig ist, und holt für die Konferenz-Mappe auch den Bericht Lernstandskontrolle. Bitte dort einmal neu sammeln.",
-    "Klassenarbeiten kommen aus dem Klausurplan in IServ, wenn WebUntis sie für dein Konto nicht freigibt.",
+    "Fehlzeiten-Ampel: „Aus WebUntis holen“ holt die Fehlzeiten deiner Klasse und deiner Kurse jetzt ohne Datei und zeigt den Rechenweg. Unter „Regeln anpassen“ stellst du ein, welche Gründe als entschuldigt zählen und ob Krankmeldungen der Eltern aus IServ dazugehören.",
+    "Neu in der Ampel: Abgleich der Krankmeldungen mit WebUntis, ein Fristwächter für offene Fehlzeiten und die Fehltage fürs Zeugnis, die der Helfer in LEB-online für dich ausfüllt. Speichern musst du dort selbst.",
+    "LEB-online: Der Helfer erkennt jetzt richtig, was schon eingetragen ist, und übernimmt die Gewichtung mündlich/schriftlich aus deinen Kursen. Bitte für die Konferenz-Mappe einmal neu sammeln.",
   ] },
   { v: "0.63.1", punkte: [
     "Nach LEB-online wird erst bereitgelegt, wenn die neue Fassung überall läuft. Vorher konnte der Kasten in LEB-online noch der alte sein und bei „nur AV/SV“ auch Noten eintragen.",
