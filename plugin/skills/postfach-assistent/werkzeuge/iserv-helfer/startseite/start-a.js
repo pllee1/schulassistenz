@@ -759,7 +759,13 @@ function csvNamenSchreiben(liste,sp,werte){
   for(const [k,w] of offen){const z=Array(breite).fill("");setze(z,sp.iV,w.vor);setze(z,sp.iN,w.nach);setze(z,sp.iK,k);setze(z,sp.iC,w.code);zeilen.push(z)}
   const q=v=>{v=String(v??"");return /["\r\n]/.test(v)||v.includes(liste.sep)?'"'+v.replace(/"/g,'""')+'"':v};
   return "﻿"+zeilen.map(z=>z.map(q).join(liste.sep)).join("\r\n")+"\r\n"}
+/* Beim Wechsel in den Reiter rufen zwei Stellen gleichzeitig: Die zweite wartet auf die erste, sonst zeichnet sie eine schon benutzte Ansicht neu. */
+const klLaeuft=new Map();
 async function kuerzellisteBearbeiten(g){
+  if(!klLaeuft.has(g.id))klLaeuft.set(g.id,kuerzellisteZeichnen(g).finally(()=>klLaeuft.delete(g.id)));
+  return klLaeuft.get(g.id);
+}
+async function kuerzellisteZeichnen(g){
   const slot=$("#panel-slot");const zurueck=()=>{const g2=ordner.gruppen.find(x=>x.id===g.id);if(g2)zeigeGruppe(g2);else slot.innerHTML=""};
   const meld=m=>{const t=$("#g-toast")||$("#kn-toast")||$("#kl-toast");if(t)t.textContent=m};
   let liste;try{liste=await kuerzellisteLaden(g.id)}catch(e){meld((e&&e.message)||"Kürzelliste nicht lesbar.");return}

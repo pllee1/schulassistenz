@@ -11,7 +11,7 @@ async function lauf(fall, danach) {
   await p.addInitScript(() => { const mk = () => { const d = {}; return { get: async (k, cb) => { const r = {}; (k == null ? Object.keys(d) : [].concat(typeof k === "object" && !Array.isArray(k) ? Object.keys(k) : k)).forEach(x => { if (x in d) r[x] = d[x]; }); cb && cb(r); return r; }, set: async (o, cb) => { Object.assign(d, o); cb && cb(); }, remove: async (k, cb) => { cb && cb(); } }; };
     window.chrome = { storage: { local: mk(), session: mk(), onChanged: { addListener() {} } }, runtime: { id: "test", getURL: x => x, getManifest: () => ({ version: "0.65.0" }), sendMessage: async () => ({}), onMessage: { addListener() {} } } };
     window.KOPIE = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { KOPIE.push(t); } } }); window.print = () => { window.GEDRUCKT = document.body.className; }; });
-  await p.goto(`http://127.0.0.1:${srv.address().port}/startseite/start.html`); await p.waitForTimeout(1000);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/startseite/start.html`); await p.waitForFunction(() => window.saKursliste && window.saRaumzeit && window.saStoff, null, { timeout: 60000 }); await p.waitForTimeout(700);
   await p.evaluate(lies("wu-nachbau.js")); await p.evaluate(f => { window.ST_FALL = f; }, fall); await p.evaluate(lies("stoff.js"));
   const e = await danach(p); await p.close(); return { ...e, err };
 }

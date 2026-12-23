@@ -90,7 +90,8 @@ const spannen=l=>{const a=[];for(const n of l){const z=a[a.length-1];if(z&&z[1]=
 const MIN={1:"mindestens 1 Stunde",2:"mindestens 2 Stunden am Stück",3:"mindestens 3 Stunden am Stück"},mindest=()=>MIN[store.get("rz-min",1)]?Number(store.get("rz-min",1)):1;
 function plan(){
   const mo=woche(),l=leute(),d=l.map(p=>({t:p.t,d:personen.get([p.art,p.id,mo].join("|"))}));if(!l.length||d.some(x=>!x.d))return null;
-  return {stand:Math.min(...d.map(x=>x.d.stand)),t:gemeinsam([0,1,2,3,4].map(i=>plus(mo,i)),G.stunden,d.map(x=>({t:x.t,l:x.d.l})),mindest())};
+  const tl=[0,1,2,3,4].map(i=>plus(mo,i));
+  return {ohne:tl.every(frei_)?[]:l.filter((_,i)=>!d[i].d.l.length),stand:Math.min(...d.map(x=>x.d.stand)),t:gemeinsam(tl,G.stunden,d.map(x=>({t:x.t,l:x.d.l})),mindest())};
 }
 const zeitText=(b,wer)=>`Gemeinsam frei (${wer}), Woche ab ${datumDE(woche())}:\n`+b.map(x=>`- ${W.tagLang(x.tag)}, ${stdText(x.a,x.b)} (${x.von} bis ${x.bis} Uhr)`).join("\n");
 const werText=()=>leute().map(p=>p.art==="CLASS"?"Klasse "+p.t:p.t).join(", ");
@@ -102,6 +103,7 @@ function zeitHTML(){
     if(s.passt)return `<td class="rz-ok"><button class="btn small" data-slot="${d.tag}|${s.nr}" title="Freie Räume für diese Stunde suchen">✓ frei</button></td>`;
     return `<td class="nm"${s.wer.length?` title="${esc(s.wer.map(kurz).join(", "))}"`:""}>${s.wer.length?esc(s.wer.slice(0,4).map(x=>x.t).join(", "))+(s.wer.length>4?` und ${s.wer.length-4} weitere`:""):"zu kurz"}</td>`};
   return `<p role="status"><b>${b.length?`Gemeinsam frei: ${b.map(x=>`${W.tagLang(x.tag).slice(0,2)} ${stdText(x.a,x.b)}`).join(" · ")}`:"In dieser Woche gibt es keine gemeinsame freie Zeit."}</b> <span class="note">Stand heute ${W.uhr(p.stand)}. In den übrigen Feldern steht, wer Unterricht, Aufsicht oder Bereitschaft hat.</span></p>
+    ${p.ohne.length?`<div class="fz-warn">Ohne Stunden im Plan dieser Woche: ${esc(p.ohne.map(x=>x.art==="CLASS"?"Klasse "+x.t:x.t==="ich"?"du selbst":x.t).join(", "))}. Der Helfer zählt das als frei. Frage lieber nach, ob jemand in der Schule ist.</div>`:""}
     ${b.length?"":`<p class="note">Versuche eine andere Woche${mindest()>1?", eine kürzere Dauer":""} oder weniger Beteiligte.</p>`}
     <div class="fz-tab-wrap rz-wrap"><table class="fz-tab rz-plan"><thead><tr><th>Stunde</th>${p.t.map(d=>`<th>${W.tagLang(d.tag).slice(0,-4)}</th>`).join("")}</tr></thead><tbody>${G.stunden.map((s,i)=>`<tr><th scope="row">${s.nr}.<div class="nm">${s.von}–${s.bis}</div></th>${p.t.map(d=>zelle(d,d.z[i])).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="actions">${b.length?`<button class="btn ghost" id="rz-kopie" title="Liste der freien Zeiten zum Einfügen in eine Nachricht">Zeiten kopieren</button>`:""}<span class="toast" id="rz-toast" role="status"></span></div>`;
