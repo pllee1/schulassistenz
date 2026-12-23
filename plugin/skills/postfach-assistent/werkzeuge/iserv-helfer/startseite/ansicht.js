@@ -282,7 +282,7 @@ async function nameSpeichern(gid,k,vor,nach){
 }
 async function nameRoh(gid,k){try{const l=await kuerzellisteLaden(gid);const sp=kuerzelSpalten(l.zeilen);const z=l.zeilen.slice(sp.kopf+1).find(x=>String(x[sp.iK]||"").trim()===k);return z?{vor:String(z[sp.iV]??"").trim(),nach:String(z[sp.iN]??"").trim()}:{vor:"",nach:""}}catch{return {vor:"",nach:""}}}
 function toast(text,fehler){let t=$(".nm-toast");if(!t){t=document.createElement("div");t.className="nm-toast";t.setAttribute("role","status");document.body.appendChild(t)}
-  t.textContent=text;t.classList.toggle("fehler",!!fehler);clearTimeout(t._z);t._z=setTimeout(()=>t.remove(),fehler?7000:3500)}
+  t.textContent=text;t.classList.toggle("fehler",!!fehler);clearTimeout(t._z);t._z=setTimeout(()=>t.remove(),Math.max(fehler?7000:3500,String(text).length*60))}   // lange Meldungen bleiben länger stehen
 async function nachNamensAenderung(gid){
   try{await namenSammeln(sdRoot(),ordner.gruppen.map(g=>g.id))}catch{}
   if(typeof R!=="undefined"&&R&&R.gid===gid&&!$("#raster").hidden){R.namen=await namenLesen(gid);rasterZeichnen()}

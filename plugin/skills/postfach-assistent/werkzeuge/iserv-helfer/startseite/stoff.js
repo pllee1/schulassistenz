@@ -31,7 +31,7 @@ function zeitraum(sj){   // sj: {von,bis} des Schuljahres, vor dem ersten Abruf 
 
 /* ---------- Zuordnen: welche Stunde hat das Kind versäumt? ----------
    Fehlstunde (Datum, Stundennummer, Fach, Lehrkraft) → Zeile im Arbeitsbericht. Parallelkurse mit gleichem Fach unterscheidet die Lehrkraft,
-   zuerst wörtlich („Abc (Def)“ = Vertretung), dann ohne den Zusatz in Klammern. Am 23.12.2026 im echten WebUntis: 935 von 935 eindeutig. */
+   zuerst wörtlich („Abc (Def)“ = Vertretung), dann ohne den Zusatz in Klammern. Am 23.12.2026 im echten WebUntis: 1632 von 1632 eindeutig. */
 const kern=s=>String(s||"").replace(/\s*\(.*$/,"").trim(),gleich=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
 const fachGleich=(a,b)=>gleich(String(a||"").trim().slice(0,20),String(b||"").trim().slice(0,20));   // verarbeiten() kürzt Fachnamen auf 20 Zeichen
 function zuordnen(fehl,stoff,haus){
@@ -57,8 +57,7 @@ function buendeln(zeilen){
 
 /* ---------- Holen ---------- */
 async function holen(opt){
-  const box=$("#st-box"),host=W.kann()?await W.host():"";
-  if(!host){if(box)box.innerHTML=`<div class="fz-warn">Der Helfer kennt die Adresse deiner Schule in WebUntis noch nicht. <div class="fz-ja"><button class="btn small primary" id="st-einr">WebUntis einrichten</button></div></div>`;if($("#st-einr"))$("#st-einr").addEventListener("click",()=>saAnsicht.geheZu("einstellungen"));return}
+  const host=await W.hostOder($("#st-box"));if(!host)return;
   if(jetzt)jetzt.stopp();
   const g=gid,s=sicht(),l=jetzt=W.lauf(host),da=()=>jetzt===l&&gid===g&&sicht()===s&&$("#st-box"),melde=t=>{if(da())W.melden($("#st-box"),t,l)};
   try{

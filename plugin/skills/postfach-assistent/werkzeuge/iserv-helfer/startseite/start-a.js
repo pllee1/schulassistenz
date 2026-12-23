@@ -223,6 +223,7 @@ function zeigeLokal(k){
   if(k.ziel==="aktion:neue-lerngruppe"){merke(k);setTimeout(render,50);return zeigeNeueGruppe()}
   if(k.ziel==="aktion:notenuebersicht"){merke(k);setTimeout(render,50);if(ordner.zustand!=="an"||!ordner.gruppen.length){const slot=$("#panel-slot");slot.innerHTML=`<div class="panel"><h4>Notenübersicht</h4><p>Dafür braucht die Seite deine Akten. Bitte unter „Lerngruppen“ den Ordner verbinden bzw. „Akten anzeigen“ klicken.</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;$("#p-close").addEventListener("click",()=>slot.innerHTML="");return}return zeigeNoten()}
   if(/^werkzeug:/.test(k.ziel||"")){merke(k);setTimeout(render,50);return werkzeugOeffnen(k.ziel.slice(9))}
+  if(k.ziel==="aktion:raumzeit"){merke(k);setTimeout(render,50);if(window.saRaumzeit)return window.saRaumzeit.zeigen();const slot=$("#panel-slot");slot.innerHTML=`<div class="panel"><h4>Raum und Termin finden</h4><p>Es fehlt die Datei startseite/raumzeit.js. Bitte den Helfer aktualisieren.</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;$("#p-close").addEventListener("click",()=>slot.innerHTML="");return}
   if(k.ziel==="aktion:materiallager"){merke(k);setTimeout(render,50);return zeigeMaterial()}
   if(k.ziel==="aktion:fehlzeiten"){merke(k);setTimeout(render,50);if(window.saFehlzeiten)return window.saFehlzeiten.zeigen();const slot=$("#panel-slot");slot.innerHTML=`<div class="panel"><h4>Fehlzeiten-Ampel</h4><p>Es fehlt die Datei werkzeuge/startseite/fehlzeiten.js. Nach dem nächsten Update ist sie da.</p><div class="actions"><button class="btn ghost" id="p-close">Schließen</button></div></div>`;$("#p-close").addEventListener("click",()=>slot.innerHTML="");return}
   if(k.ziel==="aktion:konferenz"){merke(k);setTimeout(render,50);if(window.saKonferenz)return window.saKonferenz.oeffnen();const slot=$("#panel-slot");slot.innerHTML=`<div class="panel"><h4>Konferenz-Mappe</h4><p>Es fehlt die Datei startseite/konferenz.js. Bitte den Helfer aktualisieren.</p></div>`;return}
@@ -581,6 +582,7 @@ function zeigeNeueGruppe(vorschlag){
   }
   const sj=schuljahrJetzt();
   slot.innerHTML=`<div class="panel" role="region" aria-label="Neue Lerngruppe"><h4>Neue Lerngruppe</h4>
+    <div id="ng-wu"></div>
     <div class="fields">
       <label>Kurzname<input id="ng-id" class="mono" placeholder="z. B. 9b-bio"></label>
       <label>Fach<input id="ng-fach" placeholder="z. B. Biologie"></label>
@@ -593,7 +595,7 @@ function zeigeNeueGruppe(vorschlag){
     <p class="note" id="ng-vorschau"></p>
     <div class="guard" id="ng-guard" hidden></div>
     <div class="actions"><button class="btn primary" id="ng-go">Anlegen</button><button class="btn ghost" id="p-close">Abbrechen</button><span class="toast" id="ng-toast" role="status"></span></div>
-    <p class="note">Die Seite legt im Datenordner den Ordner der Lerngruppe mit Gruppenakte und einer leeren Akte je Kürzel an, dazu unter kuerzellisten/ eine Kürzelliste${klVerschluesselt()?" (verschlüsselt). Die Namen trägst du danach hier auf der Startseite ein.":" (CSV, öffnet in Excel). Dort trägst du die Namen ein."} Nichts davon geht an die KI.</p></div>`;
+    <p class="note" id="ng-note">Die Seite legt im Datenordner den Ordner der Lerngruppe mit Gruppenakte und einer leeren Akte je Kürzel an, dazu unter kuerzellisten/ eine Kürzelliste${klVerschluesselt()?" (verschlüsselt). Die Namen trägst du danach hier auf der Startseite ein.":" (CSV, öffnet in Excel). Dort trägst du die Namen ein."} Nichts davon geht an die KI.</p></div>`;
   let preHand=false;
   const v=()=>({id:$("#ng-id").value.trim().toLowerCase().replace(/\s+/g,"-"),fach:$("#ng-fach").value.trim(),jg:$("#ng-jg").value.trim(),kurs:$("#ng-kurs").value.trim(),n:parseInt($("#ng-n").value,10),pre:$("#ng-pre").value.trim().toUpperCase(),sj:$("#ng-sj").value.trim()});
   const pruefe=()=>{
@@ -613,6 +615,9 @@ function zeigeNeueGruppe(vorschlag){
   $("#ng-pre").addEventListener("input",()=>{preHand=!!$("#ng-pre").value.trim();pruefe()});
   // Vorschlag aus der geführten Einrichtung (Kurse aus dem WebUntis-Stundenplan, Checkliste 15)
   if(vorschlag&&typeof vorschlag==="object")for(const [f,id] of [["id","ng-id"],["fach","ng-fach"],["jg","ng-jg"],["kurs","ng-kurs"]])if(vorschlag[f])$("#"+id).value=String(vorschlag[f]);
+  // Kursliste aus WebUntis (kursliste.js): füllt die Felder und merkt sich die Namen für die Kürzelliste
+  const kl=window.saKursliste&&saWuMehr.kann()?saKursliste.imFormular({box:$("#ng-wu"),setzen:(f,n)=>{if(f)for(const [k,id] of [["id","ng-id"],["fach","ng-fach"],["jg","ng-jg"],["kurs","ng-kurs"]])$("#"+id).value=f[k]||"";
+    $("#ng-n").readOnly=!!n;$("#ng-n").title=n?"Die Anzahl kommt aus der Kursliste von WebUntis":"";if(n)$("#ng-n").value=String(n);$("#ng-note").hidden=!!n;pruefe()}}):null;
   slot.querySelectorAll("input").forEach(i=>{if(i.id!=="ng-pre")i.addEventListener("input",pruefe)});pruefe();
   $("#ng-go").addEventListener("click",async()=>{
     const x=v();$("#ng-go").disabled=true;$("#ng-toast").textContent="Lege an …";
@@ -625,10 +630,14 @@ function zeigeNeueGruppe(vorschlag){
       const ld=loeschDatum(x.sj);
       await schreibe(gd,"gruppe.md",`---\nlerngruppe: ${x.id}\nfach: ${x.fach}\njahrgang: ${x.jg}\nkurs: ${x.kurs}\nschuljahr: ${x.sj}\nanzahl: ${x.n}\nkuerzel: [${ks.join(", ")}]\nangelegt: ${heuteISO()}\nloeschen_ab: ${ld}\n---\n## Leistungen\n## Schwerpunkte\n## Unterricht\n## Termine\n`);
       for(const k of ks)await schreibe(gd,k+".md",kindAkte(k,x.id,x.sj,ld));
-      const kl=await klOrdner(sd,{create:true});
-      const csv="\ufeffVorname;Nachname;Kürzel;Schüler-Code\r\n"+ks.map(k=>`;;${k};`).join("\r\n")+"\r\n";
-      if(!(await existiert(kl,`Kuerzelliste-${x.id}.csv`)))await schreibe(kl,`Kuerzelliste-${x.id}.csv`,csv);
-      await ordnerLesen(root);renderOrdner();
+      const kd=await klOrdner(sd,{create:true}),namen=!!(kl&&kl.namen());
+      const csv="\ufeffVorname;Nachname;Kürzel;Schüler-Code\r\n"+(namen?kl.zeilen(ks):ks.map(k=>`;;${k};`)).join("\r\n")+"\r\n";
+      const gabEs=await existiert(kd,`Kuerzelliste-${x.id}.csv`)||await existiert(kd,`Kuerzelliste-${x.id}.xlsx`);
+      if(!gabEs)await schreibe(kd,`Kuerzelliste-${x.id}.csv`,csv);
+      if(namen)kl.angelegt(x.id);
+      await ordnerLesen(root);renderOrdner();await new Promise(r=>setTimeout(r,60));   // renderOrdner zeichnet die offene Lerngruppe kurz danach neu; die Meldung soll stehen bleiben
+      if(namen){slot.innerHTML="";saAnsicht.gruppe(x.id,"akten");
+        saAnsicht.toast(`${x.id} ist angelegt, mit ${x.n} Akten von ${ks[0]} bis ${ks[ks.length-1]}. `+(gabEs?"Eine Kürzelliste mit diesem Namen gab es schon, der Helfer hat sie nicht verändert. Prüfe sie unter „Namen & Kürzel“ mit „Mit WebUntis abgleichen“.":"Die Namen aus WebUntis stehen in der Kürzelliste (Reiter „Namen & Kürzel“)."));return}
       if(klVerschluesselt()){const g2=ordner.gruppen.find(y=>y.id===x.id);
         slot.innerHTML=`<div class="panel"><h4>${esc(x.id)} angelegt</h4><p>${x.n} Akten von ${esc(ks[0])} bis ${esc(ks[ks.length-1])}. Trag jetzt die Namen ein. Die Kürzelliste liegt verschlüsselt ${listenOrt()} und geht nie an die KI.</p><div class="actions"><button class="btn primary" id="p-namen">Namen eintragen</button><button class="btn ghost" id="p-close">Schließen</button></div></div>`;
         $("#p-namen").addEventListener("click",()=>{if(g2)kuerzellisteBearbeiten(g2)});$("#p-close").addEventListener("click",()=>slot.innerHTML="");$("#p-namen").focus();return}
@@ -764,8 +773,9 @@ async function kuerzellisteBearbeiten(g){
   const titelV=tausch?sp.titel[sp.iN]:sp.titel[sp.iV],titelN=tausch?sp.titel[sp.iV]:sp.titel[sp.iN];
   slot.innerHTML=`<div class="panel"><div class="p-kopf"><h4>Kürzelliste ${esc(g.id)}</h4><span class="sp"></span><button class="btn ghost small" id="kl-zurueck">Zurück zu den Akten</button></div>
     <p class="note">Hier korrigierst du Namen oder trägst fehlende ein. Gespeichert wird direkt in <span class="path">${esc(sdPfad("kuerzellisten/"+liste.name))}</span>${liste.art==="neu"?" (die Datei wird neu angelegt)":""}${versch||(liste.art==="neu"&&klVerschluesselt())?", verschlüsselt":""}. Die Namen bleiben ${listenOrt()} und gehen nie an die KI.</p>
+    <div id="kl-wu"></div>
     <div class="r-tab-wrap"><table class="r-tab kl-tab" id="kl-tab"><thead><tr><th>Kürzel</th><th>${esc(titelV||"Vorname")}</th><th>${esc(titelN||"Nachname")}</th>${sp.iC>=0?`<th>${esc(sp.titel[sp.iC])}</th>`:""}<th></th></tr></thead><tbody>${ks.map(k=>{const n=ausDatei[k]||{vor:"",nach:"",code:""};const a=tausch?n.nach:n.vor,b=tausch?n.vor:n.nach;
-      return `<tr data-k="${esc(k)}"><td class="m"><b>${esc(k)}</b></td><td><input data-f="a" value="${esc(a)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelV||"Vorname")} ${esc(k)}"></td><td><input data-f="b" value="${esc(b)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelN||"Nachname")} ${esc(k)}"></td>${sp.iC>=0?`<td><input data-f="c" class="mono" value="${esc(n.code)}" autocomplete="off" spellcheck="false" style="max-width:9em" aria-label="Code ${esc(k)}"></td>`:""}<td><small>${[g.akten.some(x=>x.kuerzel===k)?"":"keine Akte",ausDatei[k]?"":"fehlt bisher in der Liste"].filter(Boolean).join(", ")}</small></td></tr>`}).join("")}</tbody></table></div>
+      return `<tr data-k="${esc(k)}"><td class="m"><b>${esc(k)}</b></td><td><input data-f="a" value="${esc(a)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelV||"Vorname")} ${esc(k)}"></td><td><input data-f="b" value="${esc(b)}" autocomplete="off" spellcheck="false" aria-label="${esc(titelN||"Nachname")} ${esc(k)}"></td>${sp.iC>=0?`<td><input data-f="c" class="mono" value="${esc(n.code)}" autocomplete="off" spellcheck="false" style="max-width:9em" aria-label="Code ${esc(k)}"></td>`:""}<td><small>${[g.akten.some(x=>x.kuerzel===k)?"":"keine Akte",ausDatei[k]?"":"fehlt bisher in der Liste"].filter(Boolean).join(", ")}</small> <small class="kl-weg"></small></td></tr>`}).join("")}</tbody></table></div>
     <p class="note" id="kl-info"></p>
     <div class="actions"><button class="btn primary" id="kl-speichern" disabled>Speichern</button><button class="btn ghost" id="kl-verwerfen" disabled>Änderungen verwerfen</button>${versch?`<button class="btn ghost" id="kl-excel" title="Legt die Liste vorübergehend lesbar daneben, z. B. für weitere Tabellenblätter. Danach fragt die Startseite, ob sie die Änderungen übernimmt.">Für Excel lesbar ablegen</button>`:""}<span class="toast" id="kl-toast" role="status"></span></div></div>`;
   const zeilenWerte=()=>[...slot.querySelectorAll("#kl-tab tbody tr")].map(tr=>{const v=f=>{const i=tr.querySelector(`input[data-f="${f}"]`);return i?i.value.replace(/\s+/g," ").trim():""};
@@ -785,6 +795,12 @@ async function kuerzellisteBearbeiten(g){
     lebVorgemerkt.forEach(x=>{const tr=[...slot.querySelectorAll("#kl-tab tbody tr")].find(t=>t.dataset.k===x.k);if(!tr)return;
       const a=tr.querySelector('input[data-f="a"]'),b=tr.querySelector('input[data-f="b"]');if(a)a.value=tausch?x.nach:x.vor;if(b)b.value=tausch?x.vor:x.nach})}}catch{}
   pruefe();
+  if(window.saKursliste&&saWuMehr.kann()){
+    const weg=w=>slot.querySelectorAll("#kl-tab tbody tr").forEach(tr=>{tr.querySelector(".kl-weg").textContent=w.ks.has(tr.dataset.k)?`nicht mehr im Kurs (WebUntis, ${datumDE(w.tag)})`:""});
+    weg(saKursliste.wegVon(g.id));
+    saKursliste.inListe(g,{box:$("#kl-wu"),weg,zeilen:()=>zeilenWerte().map(w=>tausch?{k:w.k,vor:w.nach,nach:w.vor}:{k:w.k,vor:w.vor,nach:w.nach}),ungespeichert:()=>geaendert().length>0,
+      setzen:(k,n)=>{const tr=[...slot.querySelectorAll("#kl-tab tbody tr")].find(t=>t.dataset.k===k);if(!tr)return;tr.querySelector('input[data-f="a"]').value=n.vor;tr.querySelector('input[data-f="b"]').value=n.nach;pruefe()},
+      neuZeichnen:async m=>{await kuerzellisteBearbeiten(ordner.gruppen.find(y=>y.id===g.id)||g);saAnsicht.toast(m)}})}
   if(lebVorgemerkt.length)$("#kl-toast").textContent=`${lebVorgemerkt.length} ${lebVorgemerkt.length===1?"Schreibweise":"Schreibweisen"} aus LEB-online eingesetzt (markiert). Prüfen und „Speichern“ klicken.`;
   if($("#kl-excel"))$("#kl-excel").addEventListener("click",async()=>{const t=$("#kl-toast");
     try{t.textContent="Lege die lesbare Fassung ab …";const p=await saKuerzelschutz.lesbarAnlegen(liste.name);

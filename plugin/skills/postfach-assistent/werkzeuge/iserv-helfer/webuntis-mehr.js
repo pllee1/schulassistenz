@@ -84,7 +84,7 @@ async function wumLesen(o, m) {
     await Promise.all(Array.from({ length: WUM_GLEICHZEITIG }, async () => {
       while (i < ids.length) {
         const id = ids[i++], j = await wudJson(o, t, "rest/view/v1/timetable/entries?start=" + von + "&end=" + bis + "&format=1&resourceType=" + art + "&resources=" + id + "&periodTypes=&timetableType=STANDARD&layout=START_TIME");
-        belegt[id] = wudPlan(j).filter(e => e.von && e.bis && !/^CANCELL?ED$/i.test(e.status)).map(e => ({ tag: e.tag, von: e.von, bis: e.bis, aufsicht: /SUPERVISION/i.test(e.art), was: [e.fach, e.klasse].filter(Boolean).join(" ") }));
+        belegt[id] = wudPlan(j).filter(e => e.von && e.bis && !/^CANCELL?ED$/i.test(e.status)).map(e => ({ tag: e.tag, von: e.von, bis: e.bis, aufsicht: /SUPERVISION/i.test(e.art), bereit: /^STAND_BY/i.test(e.art), was: [e.fach, e.klasse].filter(Boolean).join(" ") }));
       }
     }));
     return { ok: true, belegt };

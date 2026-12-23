@@ -17,6 +17,12 @@ function lauf(host){
   l.kurse=async(melde,frisch)=>{let r,n=0;do{melde(`Suche deine Kurse im Stundenplan des Schuljahres …${r?` noch ${r.offen} Wochen`:""}`);r=await l.ruf("wu-fehlzeiten","kurse",{frisch:!!frisch&&!n})}while(!r.fertig&&n++<20);return r.kurse};
   return l;
 }
+/* Adresse von WebUntis; fehlt sie, steht im Kasten, was zu tun ist */
+async function hostOder(box){
+  const h=kann()?await H.host():"";if(h||!box)return h;
+  box.innerHTML=`<div class="fz-warn">Der Helfer kennt die Adresse deiner Schule in WebUntis noch nicht. <div class="fz-ja"><button class="btn small primary" data-wm-einr>WebUntis einrichten</button></div></div>`;
+  box.querySelector("[data-wm-einr]").addEventListener("click",()=>saAnsicht.geheZu("einstellungen"));return "";
+}
 /* Fortschritt mit „Abbrechen“ in einem Kasten der Ansicht */
 function melden(box,text,l){
   if(!box)return;let s=box.querySelector("[data-wm-stat]");
@@ -54,5 +60,5 @@ const css=document.createElement("style");css.textContent=`
 body.druck-wm #panel-slot{position:absolute;left:0;top:0;width:100%;--ink:#111;--muted:#444;--line:#999;--surface:#fff;--surface2:#fff;--accent:#111;--warn:#111;color:#111;background:#fff}
 body.druck-wm #panel-slot .panel{background:#fff;color:#111;border:0;padding:0;box-shadow:none}body.druck-wm .wm-steuer,body.druck-wm .wm-steuer *{display:none!important}body.druck-wm tr{break-inside:avoid}body.druck-wm thead{display:table-header-group}}
 @media not print{.wm-druck{display:none!important}}`;document.head.appendChild(css);
-window.saWuMehr={kann,host:H.host,lauf,melden,fehlerZeigen,quelleWaehlen,drucken,kopieren,tagLang,uhr,fehler};
+window.saWuMehr={kann,host:H.host,hostOder,lauf,melden,fehlerZeigen,quelleWaehlen,drucken,kopieren,tagLang,uhr,fehler};
 })();
