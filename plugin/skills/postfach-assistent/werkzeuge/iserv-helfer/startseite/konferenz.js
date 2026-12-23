@@ -279,7 +279,11 @@ function eintragHTML(e,kl){
 
 /* ---------- Zeugnisverlauf: frühere Zeugnisse derselben Kinder und Notensprünge (ab 0.65) ----------
    K.verlauf = {"<Klasse>|<Halbjahr>": {klasse, halbjahr, jg, stand, kinder:{Kürzel:[{fach, note, a}]}}}, nur Kürzel. */
-const verlKey=f=>{const k=fachKey(f);if(k&&k!=="WPK")return k;const w=norm(f).replace(/wahlpflicht\w*|\bwpk\b/g,"").replace(/naturwissenschaften|nawi/g,"nw").replace(/[^a-zäöüß0-9]/g,"");return "WPK:"+w};
+/* LEB-online schreibt Wahlpflichtkurse je nach Bericht anders („Franzö“/„Französisch“, „Sp1“/„Sport 1“, „GL“/„GL - Umwelt“): gleiche Kurse bekommen hier denselben Schlüssel. */
+const WPK_GLEICH=[[/^(naturwiss|nawi|nw)/,"nw"],[/^(gesellschaft|gl)/,"gl"],[/^fr(anz|$)/,"fr"],[/^(span|sn$)/,"sn"],[/^(sport|sp)(?=\d*$)/,"sp"],[/^te(ch|$)/,"te"],[/^inf/,"inf"],[/^ku(nst|$)/,"ku"],[/^mu(sik|$)/,"mu"]];
+const FACH_KURZ={de:"D",ma:"M",en:"E",nw:"NW",gl:"GL",re:"WN",wn:"WN",inf:"IN",ku:"KU",sp:"SP",mu:"MU"};   // so heißen Fächer in der Fächerliste der Klasse
+const verlKey=f=>{const n=norm(f);if(FACH_KURZ[n])return FACH_KURZ[n];const k=fachKey(f);if(k&&k!=="WPK"&&!/^(sport|sp)\s*\d+$/.test(n))return k;let w=norm(f).replace(/wahlpflicht\w*|\bwpk?\b/g,"").replace(/\s+[-–]\s+.*$/,"").replace(/[^a-zäöüß0-9]/g,"");
+  const g=WPK_GLEICH.find(([re])=>re.test(w));if(g)w=g[1]+(g[1]==="sp"?(w.match(/\d+$/)||[""])[0]:"");return "WPK:"+w};
 async function verlaufUebernehmen(namen){
   if(!(window.chrome&&chrome.storage&&chrome.storage.local))return "";
   const {saLebVerlauf}=await chrome.storage.local.get("saLebVerlauf");if(!saLebVerlauf)return "";

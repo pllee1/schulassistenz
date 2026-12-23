@@ -440,7 +440,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
       const k = { fehltage: klein(r[sp("F")] || ""), unent: klein(r[sp("F (UE)")] || ""), av: ((r[sp("AV")] || "").match(/^[a-e]/i) || [""])[0].toLowerCase(), sv: ((r[sp("SV")] || "").match(/^[a-e]/i) || [""])[0].toLowerCase(), kurse: {}, zeugnis: [], wpk: [], vermerke: [] };
       kopf.forEach((h, i) => {
         const H = h.toUpperCase(), v = klein(r[i] || "");
-        if (/^WPK\s*\d/.test(H)) { const note = zahl(r[i + 1]); if (v) k.wpk.push({ fach: /^wpk/i.test(v) ? v : "WPK " + v, da: !!vermerk(r[i + 1]) }); if (v && note) k.zeugnis.push({ fach: /^wpk/i.test(v) ? v : "WPK " + v, note }); return; }
+        if (/^WPK\s*\d/.test(H)) { const note = zahl(r[i + 1]), fach = wpkName(v); if (v) k.wpk.push({ fach, da: !!vermerk(r[i + 1]) }); if (v && note) k.zeugnis.push({ fach, note }); return; }
         if (!XLS_FACH[H] || !v) return;
         const m = v.match(/^([EG])?\s*([1-6])?/i) || [];
         if (KURS_SP[H] && m[1]) k.kurse[KURS_SP[H]] = { a: m[1].toUpperCase() };
@@ -451,6 +451,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     }
     return { kinder, klasse, spalten };
   }
+  const wpkName = v => /^(wpk?\b|wahlpflicht)/i.test(v) ? v : "WPK " + v;   // „WP Bd“ und „WPK-NW“ bleiben, „Technik“ wird „WPK Technik“
   const vermerk = v => { const t = klein(v); return /[1-6]|\p{L}{2,}|\bn\.\s*[a-z]/iu.test(t) ? t : ""; };   // „---“ oder ein einzelnes Zeichen heißt: nichts eingetragen
 
   /* „Wer hat schon eingetragen?“ (ab 0.65): zählt je Fach, bei wie vielen Kindern in der Leistungsübersicht eine Zeugnisnote (oder ein Vermerk wie „befreit“) steht.
@@ -466,7 +467,7 @@ table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fiel
     for (const f of lu.spalten) {
       const s = Object.keys(KURS_SP).find(x => XLS_FACH[x] === f);
       if (s) { const gr = {}; for (const n of namen) { const a = (lu.kinder[n].kurse[KURS_SP[s]] || {}).a || ""; (gr[a] = gr[a] || []).push(n); }
-        for (const a of ["E", "G", ""]) if (gr[a]) zeile(f, a ? a + "-Kurs" : Object.keys(gr).length > 1 ? "ohne Kurs" : "", gr[a], k => da(k, f)); continue; }
+        for (const a of ["E", "G", ""]) if (gr[a]) zeile(f, a ? a + "-Kurs" : Object.keys(gr).length > 1 ? "E/G nicht eingetragen" : "", gr[a], k => da(k, f)); continue; }
       if (reWn && f === "Werte und Normen") continue;
       const paar = reWn && f === "Religion", hat = paar ? k => da(k, "Religion") || da(k, "Werte und Normen") : k => da(k, f);
       if (!namen.some(n => hat(lu.kinder[n])) && klassenfaecher && !klassenfaecher.some(x => fachGleich(x, f) || (paar && fachGleich(x, "Werte und Normen")))) { leer.push(paar ? RE_WN : f); continue; }
