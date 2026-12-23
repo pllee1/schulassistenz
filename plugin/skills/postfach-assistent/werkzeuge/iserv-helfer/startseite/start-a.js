@@ -1365,7 +1365,7 @@ function iservJson(text,was){
 }
 function iservPlugins(j){
   const l=Array.isArray(j)?j:(j&&(j.eventSources||j.eventsources||j.sources||j.data))||[];
-  return (Array.isArray(l)?l:Object.values(l)).filter(x=>x&&x.type==="plugin"&&x.id&&!/geburtstag|birthday/i.test(String(x.id)+" "+(x.title||x.name||""))).map(x=>({id:String(x.id),name:String(x.title||x.name||x.id)}));
+  return (Array.isArray(l)?l:Object.values(l)).filter(x=>x&&x.type==="plugin"&&x.id&&!/geburtstag|birthday/i.test(String(x.id)+" "+(x.title||x.name||x.label||""))).map(x=>({id:String(x.id),name:String(x.title||x.name||x.label||x.id)}));
 }
 function iservQuellenLesen(j){
   const l=Array.isArray(j)?j:(j&&(j.eventSources||j.eventsources||j.sources||j.calendars||j.data))||[];const m={};
@@ -1415,14 +1415,18 @@ async function iservWebHolen(q){
     try{const qj=iservJson(await ueberHelfer(u),"Kalenderliste");quellen=iservQuellenLesen(qj);plugins=iservPlugins(qj);break}catch(e){if(/Anmeldeseite/.test(e.message))throw e}}
   const ev=[],fehler=[];
   const holen=async(url,standard)=>{try{const j=iservJson(await ueberHelfer(url),"Terminliste");iservTermineLesen(j,quellen,standard).forEach(e=>ev.push(e))}catch(e){if(/Anmeldeseite/.test(e.message))throw e;fehler.push(e)}};
+  // Adressen des IServ-Kalenders, wie ihn die Kalenderseite selbst lädt (geprüft am 23.12.2026; die früheren Adressen unter /feed/ gibt es nicht mehr)
+  const standard=async()=>{
+    await holen(`${b}/iserv/calendar/api/calendar-multi-appointments?start=${tag(von)}&end=${tag(bis)}`,"");
+    for(const p of plugins)await holen(`${b}/iserv/calendar/api/plugin?plugin=${encodeURIComponent(p.id)}&start=${tag(von)}&end=${tag(bis)}`,p.name);
+  };
   if(feeds.length){
     for(const f of feeds){const m=f.match(/[?&](?:calendar|cal|calendarId|calendar_id|plugin|source|id|uri)=([^&]+)/i);let k=m?decodeURIComponent(m[1]):"";
       if(!k){const p=f.match(/\/feed\/([^/?]+)\/?([^/?]*)/);k=p?(p[2]||p[1]):""}
       await holen(zeitraumSetzen(f,von,bis),quellen[k]||(k&&!/^(calendar-multi|calendar)$/.test(k)?k:""))}
-  }else{
-    await holen(`${b}/iserv/calendar/feed/calendar-multi?start=${tag(von)}&end=${tag(bis)}`,"");
-    for(const p of plugins)await holen(`${b}/iserv/calendar/feed/plugin?plugin=${encodeURIComponent(p.id)}&start=${tag(von)}T00:00:00&end=${tag(bis)}T00:00:00`,p.name);
-  }
+    // Gemerkte Adressen können nach einem IServ-Update ins Leere gehen: dann die bekannten nehmen
+    if(!ev.length)await standard();
+  }else await standard();
   if(!ev.length&&fehler.length){
     if(!gelernt&&fehler.some(e=>/404|405|unbekannten|lesbares/.test(e.message)))throw new Error("Euer IServ lädt den Kalender über eine andere Adresse. So lernt der Helfer sie: 1. In edge://extensions den Schulassistenz-Helfer neu laden (Version 0.3.1). 2. In IServ den Kalender öffnen und warten, bis Termine zu sehen sind. 3. Hier noch einmal auf „IServ verbinden“ klicken.");
     throw fehler[0];

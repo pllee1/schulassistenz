@@ -451,8 +451,8 @@
         const html = (() => { try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); } })();
         const d = new DOMParser().parseFromString(html, "text/html");
         const sels = [...d.querySelectorAll('select[name^="note["]')];
-        if (sels.length) { e.von = sels.length; e.noten = sels.filter(s => { const o = s.querySelector("option[selected]"); const v = o ? parseInt(o.value, 10) : NaN; return v >= 1 && v <= 6; }).length; }
-      } catch { }
+        if (sels.length) { e.von = sels.length; e.noten = sels.filter(s => { const v = parseInt(s.value, 10); return v >= 1 && v <= 6; }).length; }   // s.value statt option[selected]: LEB markiert zwei Einträge, es gilt der letzte
+      } catch { /* diese eine Leistung nicht lesbar: noten bleibt null, die Startseite zeigt dann keine Zahl */ }
       liste.push(e);
     }
     try { await chrome.runtime.sendMessage({ cmd: "leb-stand", bereich, id: gid, liste }); } catch { }

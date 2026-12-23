@@ -379,6 +379,7 @@ function nxSetzen(key,wert){const w=nxWeg();
 let lebStatus=null;
 try{chrome.storage.local.get("saLebStatus").then(v=>{lebStatus=v.saLebStatus||null;nxBald()}).catch(()=>{});
   chrome.storage.onChanged.addListener((c,a)=>{if(a==="local"&&c.saLebStatus){lebStatus=c.saLebStatus.newValue||null;nxBald()}})}catch{}
+const lebNoten=x=>x.von?`${x.status==="angefangen"?"angefangen":"offen"}: ${x.noten||0} von ${x.von} Noten eingetragen`:x.status==="angefangen"?"angefangen":"offen";
 function lebKarte(){
   const s=lebStatus;if(!s||!s.zeit||Date.now()-s.zeit>14*864e5)return null;
   const hj=s.halbjahr||String(((s.kb&&Object.keys(s.kb).filter(k=>/^[12]$/.test(k)))||[]).slice(-1)[0]||"");
@@ -492,7 +493,7 @@ function naechstes(){
       const teile=[];if(t.f.length)teile.push(`${t.f.length} ${t.f.length===1?"Zeugnisfach":"Zeugnisfächer"} nicht fertig`);
       if(t.kOffen)teile.push(`Klassenbewertung: ${t.kOffen}${t.kGesamt?" von "+t.kGesamt:""} Kinder offen`);if(t.ku.length)teile.push(`${t.ku.length} eigene Kurse offen`);
       text=esc(teile.join(" · "))+` <span class="note">(Stand beim letzten Öffnen in LEB-online)</span>`;
-      knoepfe=`<div class="nx-gruppen">${[...t.f.map(x=>`<span class="nx-gr offen" title="${x.status==="angefangen"?"angefangen":"offen"}">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...t.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`;
+      knoepfe=`<div class="nx-gruppen">${[...t.f.map(x=>`<span class="nx-gr offen" title="${lebNoten(x)}">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...t.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`;
     }else if((t.art.id==="notenschluss"&&!MIND_EINE.test(t.titel||"")&&!t.schritt.ziel)||t.art.id==="fehlstopp"){
       // Stichtag mit Prüfliste: ✓ erledigt, ○ offen (nie nur Farbe)
       titel=esc(t.titel);text=esc(t.schritt.text);
@@ -503,7 +504,7 @@ function naechstes(){
           li.push(punkt(!off,`Mitarbeitsnote: ${off?`${off} von ${t.gruppen.length} Lerngruppen mit Lücken`:"alle Lerngruppen mit genug Einträgen"}<div class="nx-gruppen">${t.gruppen.map((g,j)=>`<button class="nx-gr${g._mm.wenig?" offen":""}" data-nx-mm="${i}|${j}" title="${g._mm.wenig?`${g._mm.wenig} von ${g._mm.alle} mit weniger als 2 Mitarbeitseinträgen. Klick: mündliche Note vorschlagen`:"genug Einträge. Klick: mündliche Note vorschlagen"}">${esc(g._gruppe.id)}${g._mm.wenig?` · ${g._mm.wenig}`:" ✓"}</button>`).join("")}</div>`))}
         if(t.leb==="unbekannt")li.push(punkt(false,`LEB-online: Stand unbekannt. <span class="note">Öffne einmal die Zeugnis-Liste in LEB-online, dann steht hier, was noch offen ist.</span>`));
         else if(t.leb){const L=t.leb,teile=[];if(L.f.length)teile.push(`${L.f.length} ${L.f.length===1?"Zeugnisfach":"Zeugnisfächer"}`);if(L.ku.length)teile.push(`${L.ku.length} ${L.ku.length===1?"Kurs":"Kurse"}`);if(L.kOffen)teile.push(`Klassenbewertung ${L.kOffen}${L.kGesamt?" von "+L.kGesamt:""} Kinder`);
-          li.push(punkt(false,`LEB-online offen: ${esc(teile.join(", "))} <span class="note">(Stand ${esc(datumDE(L.iso).slice(0,6))})</span><div class="nx-gruppen">${[...L.f.map(x=>`<span class="nx-gr offen">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...L.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`))}
+          li.push(punkt(false,`LEB-online offen: ${esc(teile.join(", "))} <span class="note">(Stand ${esc(datumDE(L.iso).slice(0,6))})</span><div class="nx-gruppen">${[...L.f.map(x=>`<span class="nx-gr offen" title="${lebNoten(x)}">${esc(x.fach)}${x.status==="angefangen"?" ·":""}</span>`),...L.ku.map(x=>`<span class="nx-gr offen">${esc(x.name)}</span>`)].join("")}</div>`))}
         else if(!t.nurOberstufe)li.push(punkt(true,"LEB-online: nichts offen (Stand beim letzten Öffnen)"));
       }else{
         const kl=t.klassen||{gids:[]};
