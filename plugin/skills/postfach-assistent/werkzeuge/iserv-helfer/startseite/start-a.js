@@ -2566,7 +2566,10 @@ async function zeigeNoten(gidStart,opt){
         let weg=null;if(await speichern(h=>{weg=h;return {}},"AV und SV stehen wieder auf dem Vorschlag")){vorher=weg;rueck.hidden=false;rueck.focus()}});
       rueck.addEventListener("click",()=>{const w=vorher;if(!w)return;vorher=null;rueck.hidden=true;speichern(()=>w,"Deine Änderungen sind wieder da")});
       $("#zg-ok").addEventListener("click",async()=>{
-        try{await zgKette;const frisch=await zgHandLesen(gid,E.hj);
+        try{const wartet=window.saFassungWartet?await saFassungWartet():"";
+          if(wartet){sagen(`Noch nicht bereitgelegt: Der Helfer läuft in LEB-online noch in der alten Fassung. Bitte erst neu starten und danach die LEB-Seite neu laden (F5). Deine Änderungen an AV und SV bleiben gespeichert. `,true);
+            const b=document.createElement("button");b.type="button";b.className="btn primary small";b.id="zg-neustart";b.textContent="Jetzt neu starten";b.addEventListener("click",()=>saHelferNeustart());st.append(b);return}
+          await zgKette;const frisch=await zgHandLesen(gid,E.hj);
           if(JSON.stringify(frisch)!==JSON.stringify(E.hand)){E.hand=frisch;auffrischen();return sagen("AV oder SV wurden in einem anderen Fenster geändert. Die Tabelle zeigt jetzt den neuen Stand. Bitte ansehen und noch einmal auf „Für LEB-online bereitlegen“ klicken.",true)}
           const neu={...(((await chrome.storage.local.get("saLebZeugnis")).saLebZeugnis||{}).eintraege||{})};let hand=0;
           for(const k of Object.keys(E.vs)){const v=fertig(k),e={quelle:"Startseite",av:v.av,sv:v.sv};if(v.hand.length)hand++;if(v.note!=null)e.note=String(v.note);if(v.hinweise.length)e.hinweis=v.hinweise.join("; ");neu[k]=e}
@@ -2581,7 +2584,7 @@ async function zeigeNoten(gidStart,opt){
     if($("#lb-quartal"))$("#lb-quartal").addEventListener("change",e=>{if(!e.target.value)return;[ed.von,ed.bis]=e.target.value.split("|");ed.bez=lebMmBez(sj,ed.von,ed.bis);zeichnen()});
     ["#lb-von","#lb-bis"].forEach(s=>{if($(s))$(s).addEventListener("change",e=>{ed[s==="#lb-von"?"von":"bis"]=e.target.value;zeichnen()})});
     const lebLos=async direkt=>{
-      const q=lebQ.find(x=>x.id===ed.q);if(!q)return;const bez=ohnePipe($("#lb-bez").value);const p=textPruefen(bez,namen);if(p)return fehler(p);
+      const q=lebQ.find(x=>x.id===ed.q);if(!q)return;if(window.saFassungWartet&&await saFassungWartet())return fehler("Noch nicht bereitgelegt: Der Helfer läuft in LEB-online noch in der alten Fassung. Bitte oben auf „Jetzt neu starten“ klicken und danach die LEB-Seite neu laden (F5).");const bez=ohnePipe($("#lb-bez").value);const p=textPruefen(bez,namen);if(p)return fehler(p);
       if(!Object.keys(namen).length)namen=await namenLesen(gid);
       if(!Object.keys(namen).length)return fehler(`Die Kürzelliste von ${gid} wurde nicht gefunden. Ohne Namen kann der Helfer die Noten in LEB-online nicht zuordnen.`);
       if(!(window.chrome&&chrome.storage&&chrome.storage.session))return fehler("Das geht nur in der Startseite im Helfer (Klick auf das Helfer-Symbol).");

@@ -25,6 +25,12 @@ const setze = async (k, f, w) => { await s.selectOption(`.zg-w[data-k="${k}"][da
 const werte = k => s.evaluate(k => [...document.querySelectorAll(`.zg-w[data-k="${k}"]`)].map(x => x.value).join(""), k);
 const lager = k => s.evaluate(async k => { const e = (await chrome.storage.local.get("saLebZeugnis")).saLebZeugnis.eintraege[k]; return e.av + e.sv; }, k);
 const v3 = await werte("Z03");
+// Update liegt auf der Platte, der Helfer läuft noch alt: nichts bereitlegen, Neustart anbieten
+const M = join(EXT, "manifest.json"), mAlt = readFileSync(M, "utf8"); writeFileSync(M, mAlt.replace(/"version": "[^"]+"/, '"version": "99.0.0"'));
+await s.click("#zg-ok"); await s.waitForSelector("#zg-neustart"); await s.waitForTimeout(300);
+pruefe("alte Fassung läuft noch: gesperrt mit Hinweis", await s.evaluate(async () => [!(await chrome.storage.local.get("saLebZeugnis")).saLebZeugnis, !!document.querySelector("#update-hw")]), [true, true]);
+await s.locator(".n-edit .actions").evaluate(x => x.scrollIntoView({ block: "center" })); await s.screenshot({ path: `${OUT}/neustart-noetig.png` });
+writeFileSync(M, mAlt); await s.evaluate(() => chrome.storage.local.remove("saUpdateBereit"));
 await setze("Z01", "av", "b"); await setze("Z03", "av", "d"); await setze("Z03", "sv", "b");
 await s.click("#zg-ok"); await s.waitForTimeout(300); pruefe("bereitgelegt mit Änderung", [await lager("Z03"), (await lager("Z01"))[0]], ["db", "b"]);
 await s.click("#ne-zu"); await s.waitForTimeout(300); await s.click("#n-zg"); await s.waitForSelector(".zg-w"); pruefe("nach Schließen gemerkt", await werte("Z03"), "db");
