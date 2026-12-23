@@ -251,7 +251,10 @@
     } catch { infoCache = null; }
     return infoCache;
   }
-  const bezNorm = t => norm(t).replace(/\b(nr|nummer)\b/g, "").replace(/\s+/g, " ").trim();
+  // Bezeichnungen vergleichen: Ziffern zählen mit („Klassenarbeit 1“ ist nicht „Klassenarbeit 2“), deshalb nicht norm() (für Namen, streicht Ziffern).
+  // „mündlich bis 23.12.2026“ bleibt dieselbe Leistung, auch wenn das Datum weiterläuft. Gleiche Regel wie bzN in startseite/start-a.js.
+  const bezNorm = t => String(t || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/(muendlich bis) \d{1,2}\.\d{1,2}\.\d{4}/, "$1").replace(/klausur|klassenarbeit|\bka\b/g, "ka").replace(/\b(nr|nummer)\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   async function bewerten(meldung = "") {
     const p = await paketHolen();
     if (!p) return zeigen(ohnePaket);

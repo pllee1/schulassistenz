@@ -2,6 +2,9 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.62.3", punkte: [
+    "LEB-online: Der Helfer unterscheidet jetzt „Klassenarbeit 1“ und „Klassenarbeit 2“. Bisher ließ er die Zahl beim Vergleich weg und konnte die falsche Leistung öffnen. Bitte prüfe bei zweiten Arbeiten und Quartalsnoten einmal, ob die Noten in LEB-online an der richtigen Stelle stehen.",
+  ] },
   { v: "0.62.2", punkte: [
     "Fehlzeiten-Ampel: „Aus WebUntis holen“ nimmt wieder den CSV-Bericht. Das direkte Lesen ohne Datei ist in der Testphase und ausgeschaltet. Einschalten kannst du es unter „Welche Daten braucht die Ampel?“.",
   ] },

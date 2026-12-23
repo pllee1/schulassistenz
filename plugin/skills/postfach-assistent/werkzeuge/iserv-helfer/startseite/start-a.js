@@ -2455,7 +2455,7 @@ async function zeigeNoten(gidStart,opt){
     // Nach LEB-online: Quelle wählen, Vorschau, Paket für den Helfer bereitlegen
     const lebQ=lebQuellen(daten,kaSp,kaVon,gilt);
     let lebStand=null;try{if(window.chrome&&chrome.storage&&chrome.storage.local)lebStand=((await chrome.storage.local.get("saLebStand")).saLebStand||{})[gid]||null}catch{}
-    const bzN=t=>String(t||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/klausur|klassenarbeit|\bka\b/g,"ka").replace(/\b(nr|nummer)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
+    const bzN=t=>String(t||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/(muendlich bis) \d{1,2}\.\d{1,2}\.\d{4}/,"$1").replace(/klausur|klassenarbeit|\bka\b/g,"ka").replace(/\b(nr|nummer)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
     const inLeb=q=>{if(!lebStand)return null;const b=q.id==="mm"?null:bzN(q.titel);return b?lebStand.liste.find(e=>bzN(e.bez)===b)||null:null};
     const lebStandHTML=lebStand&&lebStand.liste.length?`<div class="note n-lebstand"><strong>In LEB-online eingetragen</strong> (Stand ${esc(new Date(lebStand.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}): ${lebStand.liste.map(e=>`${esc(e.bez||"ohne Bezeichnung")}${e.datum?" ("+esc(e.datum)+")":""}${e.von!=null?` · ${e.noten}/${e.von} Noten`:""}`).join(" · ")}<br><span class="sub">Aktualisiert sich, sobald du in LEB-online die Leistungsüberprüfungen dieser Lerngruppe öffnest.</span></div>`:"";
     if(ed&&ed.typ==="zg"){
