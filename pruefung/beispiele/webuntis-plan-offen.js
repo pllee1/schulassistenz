@@ -17,7 +17,7 @@ const tage=(von,bis)=>{const aus=[];for(let d=von;d<=bis;d=plus(d,1)){const t=(n
   return aus};
 const SJ=[(new Date().getMonth()>=7?new Date().getFullYear():new Date().getFullYear()-1)+"-08-13"];SJ[1]=(+SJ[0].slice(0,4)+1)+"-07-07";
 const kurse=[["NW","10d",14],["MA","10a, 10b, 10c, 10d",9],["BI","11a",3],["Donaudampfschifffahrtsgesellschaftskunde","10a, 10b, 10c, 10d, 9a, 9b",1]],offen=[];
-if(FALL!=="leer")kurse.forEach(([f,k,n],i)=>{for(let j=0;j<n;j++){const d=plus(mo0,-7*j-3+i);if(d<SJ[0])continue;offen.push({period:{dtRange:{start:`${d}T08:00`,end:`${d}T08:45`},subject:{shortName:f},classes:k.split(", ").map(x=>({shortName:x}))},absCheckNeeded:true,absChecked:j%3!==0,topicNeeded:true,topicShort:j%3===0&&j?"steht":""})}});
+if(FALL!=="leer")kurse.forEach(([f,k,n],i)=>{for(let j=0;j<n;j++){const d=plus(mo0,-7*j-7+i);if(d<SJ[0])continue;offen.push({period:{dtRange:{start:`${d}T08:00`,end:`${d}T08:45`},subject:{shortName:f},classes:k.split(", ").map(x=>({shortName:x}))},absCheckNeeded:true,absChecked:j%3!==0,topicNeeded:true,topicShort:j%3===0&&j?"steht":""})}});
 const antw=(b,s)=>new Response(typeof b==="string"?b:JSON.stringify(b),{status:s||200,headers:{"content-type":"application/json"}}),echt=window.fetch.bind(window);window.WU_LOG=[];
 window.fetch=async(u,o)=>{u=String(u);if(!u.startsWith(WU))return echt(u,o);const x=new URL(u);WU_LOG.push({weg:x.pathname.replace("/WebUntis/api/","")+(x.search?"?":""),von:x.searchParams.get("start"),body:o&&o.body?JSON.parse(o.body):null});
   if(/token\/new$/.test(x.pathname))return antw("aa."+btoa(JSON.stringify({person_id:1}))+".cc");
@@ -30,5 +30,6 @@ const horcher=[],rt=chrome.runtime,altOn=rt.onMessage,altUrl=rt.getURL;rt.onMess
 await new Promise((ok,nein)=>{const s=document.createElement("script");s.src="../webuntis-bg.js";s.onload=ok;s.onerror=nein;document.head.appendChild(s)});rt.onMessage=altOn;
 rt.sendMessage=m=>new Promise(ok=>{rt.getURL=p=>"chrome-extension://test/"+(p||"");let nimmt=false;for(const h of horcher)if(h(m,{url:"chrome-extension://test/start.html"},ok)===true)nimmt=true;rt.getURL=altUrl;if(!nimmt)ok({ok:false})});
 store.set("wu-host",WU);store.set("wu-direkt",{plan:true,offen:true});store.set("wu-offen-auf",["BI · 11a"]);
+ordner.zustand="an";ordner.gruppen=[{id:"10d-inf",gruppeText:"",akten:[]},{id:"11a-bio",gruppeText:"",akten:[]}];
 location.hash="#heute";await saUntis.holen();await new Promise(r=>setTimeout(r,900));const s=document.querySelector("#untis");if(s)s.scrollIntoView();
 })();
