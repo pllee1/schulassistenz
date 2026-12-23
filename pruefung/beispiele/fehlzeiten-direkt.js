@@ -1,6 +1,6 @@
 // Beispiel für --vorher: Fehlzeiten-Ampel liest 21 Kunstkinder direkt aus einem nachgebauten WebUntis (echter Hintergrundteil webuntis-bg.js).
 // Aufruf: node pruefung/oberflaeche.mjs plugin/skills/postfach-assistent/werkzeuge/iserv-helfer/startseite/start.html --vorher pruefung/beispiele/fehlzeiten-direkt.js
-// window.FZD_FALL: "" (Normalfall), "abgemeldet", "kurs" (Klasse nicht freigegeben), "laeuft" (bleibt beim Lesen stehen). Prüfung der Zahlen: fehlzeiten-direkt.mjs
+// window.FZD_FALL: "" (Normalfall), "abgemeldet", "kurs" (Klasse nicht freigegeben), "laeuft" (bleibt beim Lesen stehen), "aus" (Schalter aus: CSV-Bericht). Prüfung der Zahlen: fehlzeiten-direkt.mjs
 (async()=>{
 const FALL=window.FZD_FALL||"";const HOST="https://schule.webuntis.com";
 const pad=n=>String(n).padStart(2,"0");const heute=new Date(isoTag(new Date())+"T12:00:00");const J=heute.getMonth()>=7?heute.getFullYear():heute.getFullYear()-1;
@@ -48,7 +48,7 @@ const horcher=[];const rt=chrome.runtime;const altOn=rt.onMessage,altUrl=rt.getU
 await new Promise((ok,nein)=>{const s=document.createElement("script");s.src="../webuntis-bg.js";s.onload=ok;s.onerror=nein;document.head.appendChild(s)});rt.onMessage=altOn;rt.getURL=altUrl;
 const getURL="chrome-extension://test/";
 rt.sendMessage=m=>new Promise(ok=>{const u=rt.getURL;rt.getURL=p=>getURL+(p||"");let nimmt=false;for(const h of horcher)if(h(m,{url:getURL+"start.html"},ok)===true)nimmt=true;rt.getURL=u;if(!nimmt)ok({ok:m.op!=="holen",seite:false,geoeffnet:false,wartet:false,lernen:true})});
-document.documentElement.setAttribute("data-sa-helfer","0.62.0");store.set("wu-host",HOST);
+document.documentElement.setAttribute("data-sa-helfer","0.62.0");store.set("wu-host",HOST);store.set("fz-direkt",FALL!=="aus");
 ordner.zustand="an";ordner.gruppen=[{id:"10d-inf",gruppeText:"10d-inf",akten:Object.keys(namen).map(k=>({kuerzel:k,text:""}))}];
 const nf=async()=>{throw new DOMException("nicht da","NotFoundError")};ordnerHandle={name:"test",kind:"directory",getDirectoryHandle:nf,getFileHandle:nf,values:async function*(){},entries:async function*(){}};window.namenLesen=async()=>namen;
 location.hash="#gruppe/10d-inf/fehlzeiten";await new Promise(r=>setTimeout(r,700));

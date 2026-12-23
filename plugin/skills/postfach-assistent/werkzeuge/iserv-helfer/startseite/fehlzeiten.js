@@ -513,7 +513,7 @@ function zeichnen(meldung){
         <li>Oben: <b>Klasse</b> wählen, Schüler*innen <b>„- Alle -“</b>, Zeitraum <b>„Aktuelles Schuljahr“</b>.</li>
         <li>Bei Abwesenheiten die Haken <b>Fehlzeiten</b> und <b>Verspätungen</b> setzen.</li>
         <li>Zeile <b>„Fehlzeiten pro Schüler*in“</b>, Auswahl <b>„pro Stunde“</b>, dann das <b>CSV- oder Excel-Symbol</b> (nicht die PDF) klicken.</li>
-        <li>Die Datei unten hineinziehen und „Stand speichern“.</li></ol></details></details>`})();
+        <li>Die Datei unten hineinziehen und „Stand speichern“.</li></ol></details>${direktMoeglich()&&klasseAus(F.gid)?`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;min-height:24px"><input type="checkbox" id="fz-direkt"${direktKann()?" checked":""}><span><b>Direkt lesen ohne Datei (Testphase)</b><br><span style="color:var(--muted)">„Aus WebUntis holen“ liest dann die Seite „Fehlzeiten“ deiner Klasse statt des CSV-Berichts.</span></span></label>`:""}</details>`})();
   const hinw=F.neu&&F.hinweise&&F.hinweise.length?`<div class="fz-warn">${F.hinweise.map(esc).join("<br>")}</div>`:"";
   slot.innerHTML=`<div class="panel" role="region" aria-label="Fehlzeiten-Ampel"><div class="p-kopf"><h4>Fehlzeiten-Ampel</h4><span class="sp"></span><label class="r-skala">Lerngruppe <select id="fz-gruppe">${gruppenOpt}</select></label><label class="r-skala"><input type="checkbox" id="fz-namen"${zeigeNamen?" checked":""}> Namen zeigen</label></div>
     ${check}<div class="actions" style="margin-top:0">${helfer}<label class="btn ${helfer?"ghost":"primary"}">Export-Datei(en) wählen<input type="file" id="fz-datei" accept=".xls,.xlsx,.csv,.txt,.tsv,.htm,.html,.pdf" multiple hidden></label><span class="toast" id="fz-toast">${esc(meldung||"")}</span></div>
@@ -563,6 +563,7 @@ function zeichnen(meldung){
   ["dragleave","drop"].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove("ueber")));
   drop.addEventListener("drop",e=>{e.preventDefault();const l=e.dataTransfer.files;if(l.length)einlesen(ausListe(l),l.length===1?"Datei "+l[0].name:l.length+" Dateien")});
   if($("#fz-holen"))$("#fz-holen").addEventListener("click",holen);
+  if($("#fz-direkt"))$("#fz-direkt").addEventListener("change",e=>{store.set("fz-direkt",e.target.checked);zeichnen(e.target.checked?"Direktes Lesen ist an.":"Es gilt wieder der CSV-Bericht.")});
   if($("#fz-csv"))$("#fz-csv").addEventListener("click",()=>holenBericht());
   // aus der Konferenz-Mappe angestoßen: sofort frisch aus WebUntis holen (einmal)
   if($("#fz-holen")&&F&&F.gid&&store.get("fz-auto-holen","")===F.gid){store.set("fz-auto-holen","");store.set("fz-zurueck-konf",F.gid);setTimeout(holen,50)}
@@ -613,7 +614,8 @@ function monatsUebersicht(zeilen,namen){
 const klasseAus=gid=>((String(gid||"").match(/^(\d{1,2}[a-z]{1,2}\d?)(?=$|[^a-z0-9])/i)||[])[1]||"").toLowerCase();
 const wuHostFest=async()=>{for(const v of [store.get("wu-host",""),E.webuntis,store.get("ical","")]){const m=String(v||"").match(/^https:\/\/[a-z0-9.-]+\.webuntis\.com(?=$|[/:?#])/i);if(m)return m[0]}
   try{const d=await chrome.storage.local.get("saWuSeite");const m=String(d.saWuSeite||"").match(/^https:\/\/[a-z0-9.-]+\.webuntis\.com(?=$|[/:?#])/i);return m?m[0]:""}catch{return ""}};   // ohne Speicher gilt: keine Adresse bekannt
-const direktKann=()=>helferAb(0,62)&&!!(window.chrome&&chrome.runtime&&chrome.runtime.sendMessage);
+const direktMoeglich=()=>helferAb(0,62)&&!!(window.chrome&&chrome.runtime&&chrome.runtime.sendMessage);
+const direktKann=()=>direktMoeglich()&&store.get("fz-direkt",false)===true;   // Schalter, anfangs aus (Paul 23.12.2026: vorerst bleibt der CSV-Bericht)
 const FZD_SPALTEN=["Schüler*innen","Datum","Fehlstd.","Fehlmin.","Status"];
 function fzdSeite(html){
   const fehler=t=>Object.assign(new Error(t),{art:"aufbau"});const glatt=e=>e.textContent.replace(/\s+/g," ").trim();
