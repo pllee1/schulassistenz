@@ -376,18 +376,20 @@ function nxSetzen(key,wert){const w=nxWeg();
   w[key]=wert;store.set("nx-weg",w)}
 /* LEB-online-Bearbeitungsstand (ab 0.46): der Helfer merkt beim Öffnen der Zeugnis-Listen bzw. beim Sammeln, welche Fächer
    und Klassenbewertungen noch offen sind (ohne Namen, chrome.storage.local saLebStatus). */
-let lebStatus=null;
-try{chrome.storage.local.get("saLebStatus").then(v=>{lebStatus=v.saLebStatus||null;nxBald()}).catch(()=>{});
-  chrome.storage.onChanged.addListener((c,a)=>{if(a==="local"&&c.saLebStatus){lebStatus=c.saLebStatus.newValue||null;nxBald()}})}catch{}
+let lebStatus=null,lebEintrag=null;   // lebEintrag: „Wer hat schon eingetragen?“ (ab 0.65), je Klasse und Halbjahr, ohne Namen
+const eintragNeu=o=>Object.values(o||{}).filter(e=>e&&Array.isArray(e.zeilen)).sort((a,b)=>b.zeit-a.zeit)[0]||null;
+try{chrome.storage.local.get(["saLebStatus","saLebEintrag"]).then(v=>{lebStatus=v.saLebStatus||null;lebEintrag=eintragNeu(v.saLebEintrag);nxBald()}).catch(()=>{});
+  chrome.storage.onChanged.addListener((c,a)=>{if(a!=="local")return;if(c.saLebStatus){lebStatus=c.saLebStatus.newValue||null;nxBald()}if(c.saLebEintrag){lebEintrag=eintragNeu(c.saLebEintrag.newValue);nxBald()}})}catch{}
 const lebNoten=x=>x.von?`${x.status==="angefangen"?"angefangen":"offen"}: ${x.noten||0} von ${x.von} Noten eingetragen`:x.status==="angefangen"?"angefangen":"offen";
 function lebKarte(){
-  const s=lebStatus;if(!s||!s.zeit||Date.now()-s.zeit>14*864e5)return null;
+  const frisch=x=>x&&x.zeit&&Date.now()-x.zeit<=14*864e5?x:null;const e=frisch(lebEintrag),s=frisch(lebStatus)||(e?{zeit:e.zeit,klasse:e.klasse,halbjahr:e.halbjahr}:null);if(!s)return null;
   const hj=s.halbjahr||String(((s.kb&&Object.keys(s.kb).filter(k=>/^[12]$/.test(k)))||[]).slice(-1)[0]||"");
-  const f=(s.faecher||[]).filter(x=>x.status!=="fertig");const kb=(s.kb&&s.kb[hj])||{};const kOffen=(kb.offen||0)+(kb.angefangen||0)+(kb["?"]||0);
+  // Der Stand der ganzen Klasse zählt vor den Statusbildern, solange er höchstens einen Tag älter ist
+  const f=e&&e.zeit>s.zeit-864e5?e.zeilen.filter(z=>z.da<z.von).map(z=>({fach:z.fach+(z.teil?` ${z.teil}`:""),status:z.da?"angefangen":"offen",noten:z.da,von:z.von})):(s.faecher||[]).filter(x=>x.status!=="fertig");const kb=(s.kb&&s.kb[hj])||{};const kOffen=(kb.offen||0)+(kb.angefangen||0)+(kb["?"]||0);
   const ku=(s.kurse||[]).filter(x=>(x.status||[])[(+hj||1)-1]&&x.status[(+hj||1)-1]!=="fertig");
   if(!f.length&&!kOffen&&!ku.length)return null;
   const iso=isoTag(new Date(s.zeit));
-  return {_leb:true,iso,tage:Math.round((new Date(iso+"T12:00")-new Date(isoTag(new Date())+"T12:00"))/864e5),titel:`LEB-online ${s.klasse||""} ${hj?hj+". Hj":""}`.replace(/\s+/g," ").trim(),art:{id:"leb",name:"LEB-online"},f,kOffen,kGesamt:(s.kb&&s.kb.gesamt)||0,ku};
+  return {_leb:true,iso,tage:Math.round((new Date(iso+"T12:00")-new Date(isoTag(new Date())+"T12:00"))/864e5),titel:`LEB-online ${s.klasse||(e&&e.klasse)||""} ${hj?hj+". Hj":""}`.replace(/\s+/g," ").trim(),art:{id:"leb",name:"LEB-online"},f,kOffen,kGesamt:(s.kb&&s.kb.gesamt)||0,ku};
 }
 /* Fehlzeiten-Stichtag: Klassen, für die die Fehltage ins Zeugnis gehen (Klassenleitung aus der Fehlzeiten-Ampel,
    sonst alle Lerngruppen mit Klasse im Namen). Stand und offene Entschuldigungen kommen aus dem gespeicherten
