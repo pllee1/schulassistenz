@@ -2348,6 +2348,21 @@ function zgVorschlag(akteText,d,imZr){
   const info=`${z!=null?"Ø "+komma(z,2):"keine Noten"}${ms!=null?` · Mitarbeit Ø ${komma(ms,1)} (${mm.length})`:""}${verm.AV.length||verm.SV.length?` · Vermerke AV ${verm.AV.map(x=>x.r>0?"+":"−").join("")||"–"}, SV ${verm.SV.map(x=>x.r>0?"+":"−").join("")||"–"}`:""}`;
   return {note,av:STUFEN[av],sv:STUFEN[sv],info,hinweise};
 }
+/* AV/SV von Hand (ab 0.63): Pauls Wahl geht vor dem Vorschlag und bleibt je Lerngruppe und Halbjahr gemerkt (chrome.storage.local saZgAsv,
+   nur Kürzel). Bewusst nicht in store: umzug.js schreibt dessen Werte in den Datenordner, dort gehören keine Bewertungen hin. */
+const ASV_TEXT={a:"verdient besondere Anerkennung",b:"entspricht den Erwartungen in vollem Umfang",c:"entspricht den Erwartungen",d:"entspricht den Erwartungen mit Einschränkungen",e:"entspricht nicht den Erwartungen"};
+const ZG_WAS={beides:"Note und AV/SV",note:"nur Note",asv:"nur AV/SV"};   // chrome.storage.local saZgWas, gemeinsam mit leb-zusatz.js
+let zgKette=Promise.resolve();
+async function zgHandLesen(gid,hj){const {saZgAsv}=await chrome.storage.local.get("saZgAsv");return (((saZgAsv||{})[gid]||{})[hj])||{}}
+/* aendern(hand) verändert den gespeicherten Stand; nacheinander, damit schnelle Klicks sich nicht überschreiben */
+function zgHandSchreiben(gid,hj,aendern){const p=zgKette.then(async()=>{const {saZgAsv}=await chrome.storage.local.get("saZgAsv");const a={...(saZgAsv||{})};
+    const h=JSON.parse(JSON.stringify((a[gid]||{})[hj]||{}));const neu=aendern(h)||h;a[gid]={...(a[gid]||{}),[hj]:neu};await chrome.storage.local.set({saZgAsv:a});return neu});
+  zgKette=p.catch(()=>{});return p}   // der Fehler selbst wird beim Aufrufer gemeldet
+const zgHinweise=v=>v.hinweise.map(h=>`<span class="hinweis-warn">${esc(h)}</span>`).join("");
+function zgMitHand(v,h){h=h||{};const o={...v,hand:[]};
+  for(const f of ["av","sv"])if(h[f]&&STUFEN.includes(h[f])&&h[f]!==v[f]){o[f]=h[f];o.hand.push(f)}
+  if(o.hand.length)o.hinweise=[...v.hinweise.filter(t=>!o.hand.some(f=>t.startsWith(f.toUpperCase()))),...o.hand.map(f=>`${f.toUpperCase()} von Hand: ${o[f]} (Vorschlag ${v[f]})`)];
+  return o}
 /* Für andere Teile der Startseite (z. B. „Was steht an?“): Notenübersicht mit vorgewähltem LEB-Panel öffnen */
 window.saLebOeffnen=(gid,quelleId,o)=>{if(quelleId)store.set("leb-quelle-"+gid,quelleId);return zeigeNoten(gid,{leb:quelleId||store.get("leb-quelle-"+gid,null),sofort:!!(o&&o.sofort)})};
 function lebMmBez(sj,von,bis){if(bis&&von===`${sj}-08-01`&&!(lebQuartal(sj,null,1)[1]===bis))return `mündlich bis ${datumDE(bis)}`;const n=[1,2,3,4].find(i=>lebQuartal(sj,null,i)[0]===von);return n?`mündlich ${n}. Quartal`:"mündlich"}
@@ -2459,12 +2474,17 @@ async function zeigeNoten(gidStart,opt){
     const inLeb=q=>{if(!lebStand)return null;const b=q.id==="mm"?null:bzN(q.titel);return b?lebStand.liste.find(e=>bzN(e.bez)===b)||null:null};
     const lebStandHTML=lebStand&&lebStand.liste.length?`<div class="note n-lebstand"><strong>In LEB-online eingetragen</strong> (Stand ${esc(new Date(lebStand.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}): ${lebStand.liste.map(e=>`${esc(e.bez||"ohne Bezeichnung")}${e.datum?" ("+esc(e.datum)+")":""}${e.von!=null?` · ${e.noten}/${e.von} Noten`:""}`).join(" · ")}<br><span class="sub">Aktualisiert sich, sobald du in LEB-online die Leistungsüberprüfungen dieser Lerngruppe öffnest.</span></div>`:"";
     if(ed&&ed.typ==="zg"){
-      const vs={};daten.forEach(d=>{const a=g.akten.find(x=>x.kuerzel===d.k);vs[d.k]=zgVorschlag(a?a.text:"",d,imZr)});ed.vs=vs;
+      const vs={};daten.forEach(d=>{const a=g.akten.find(x=>x.kuerzel===d.k);vs[d.k]=zgVorschlag(a?a.text:"",d,imZr)});ed.vs=vs;ed.hj=`${sj}-${hjAkt}`;
+      try{ed.hand=await zgHandLesen(gid,ed.hj);const c=await chrome.storage.local.get(["saLebZeugnis","saZgWas"]);ed.bereit=(c.saLebZeugnis||{}).eintraege||{};ed.was=ZG_WAS[c.saZgWas]?c.saZgWas:"beides"}catch{ed.hand=ed.hand||{};ed.bereit={};ed.was=ed.was||"beides"}   // ohne Helfer-Speicher: Fehler erscheint beim Ändern und Bereitlegen
+      const wahl=(k,f)=>{const v=vs[k],w=zgMitHand(v,ed.hand[k]);return `<select class="zg-w${w.hand.includes(f)?" an":""}" data-k="${esc(k)}" data-f="${f}" aria-label="${f.toUpperCase()} für ${esc(k)}" title="Vorschlag: ${v[f]}">${[...STUFEN].map(x=>`<option value="${x}" title="${ASV_TEXT[x]}"${x===w[f]?" selected":""}>${x}</option>`).join("")}</select>`};
       edHTML=`<div class="n-edit"><div><strong>Zeugnis nach LEB-online</strong> · ${esc(gid)} · Zeitraum: ${zr==="sj"?"Schuljahr":zr==="hj1"?"1. Halbjahr":"2. Halbjahr"}</div>
         <p class="note">Ohne KI: Note aus dem Zeugnisvorschlag (x,5 zugunsten des Kindes), AV aus den Mitarbeitsnoten (Ausgangspunkt c, b erst ab Ø 1,7 und mindestens 3 Mitarbeitsnoten), SV Ausgangspunkt c; Vermerke AV+/AV−/SV+/SV− verschieben nur bei mindestens 3 gleichgerichteten aus mehreren Wochen. Grenzfälle und Verschiebungen sind markiert. Für Bemerkungen und Begründungen bei Notensprüngen bleibt die Kachel „Zeugnisnoten für LEB-online“.</p>
-        <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Note</th><th>AV</th><th>SV</th><th>aus</th><th>bitte ansehen</th></tr></thead><tbody>${reihe.map(k=>{const v=vs[k];return `<tr><td class="m">${esc(k)}</td>${zeigN?`<td>${esc(nameVon(k))}</td>`:""}<td class="m">${v.note??"–"}</td><td class="m">${v.av}</td><td class="m">${v.sv}</td><td class="note">${esc(v.info)}</td><td>${v.hinweise.map(h=>`<span class="hinweis-warn" style="display:inline;padding:0 4px">${esc(h)}</span>`).join(" ")}</td></tr>`}).join("")}</tbody></table></div>
-        <div class="actions"><button class="btn primary small" id="zg-ok">Für LEB-online bereitlegen</button><button class="btn ghost small" id="ne-zu">Abbrechen</button><span class="toast" id="zg-toast" role="status"></span></div>
-        <p class="note">Danach in LEB-online Zeugnisse › Bewerten › Noteneingabe des Fachs öffnen: Der Kasten unten rechts zeigt die Vorschläge, „Ins Formular füllen“ trägt sie ein. Speichern klickst du selbst. Gespeichert wird im Helfer nur mit Kürzeln.</p></div>`}
+        <p class="note"><strong>AV und SV kannst du hier ändern.</strong> Deine Wahl geht vor dem Vorschlag und bleibt für dieses Halbjahr auf diesem PC gemerkt. ${[...STUFEN].map(x=>`<b>${x}</b> ${ASV_TEXT[x]}`).join(" · ")}.</p>
+        <div class="r-tab-wrap zg-wrap"><table class="r-tab n-tab zg-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Note</th><th>AV</th><th>SV</th><th>aus</th><th>bitte ansehen</th></tr></thead><tbody>${reihe.map(k=>{const v=vs[k];return `<tr><td class="m">${esc(k)}</td>${zeigN?`<td class="zg-n">${esc(nameVon(k))}</td>`:""}<td class="m">${v.note??"–"}</td><td>${wahl(k,"av")}</td><td>${wahl(k,"sv")}</td><td class="note">${esc(v.info)}</td><td class="zg-h" data-k="${esc(k)}">${zgHinweise(zgMitHand(v,ed.hand[k]))}</td></tr>`}).join("")}</tbody></table></div>
+        <div class="n-felder"><label>In LEB-online eintragen <select id="zg-was" title="Gilt auch im Kasten in LEB-online und lässt sich dort noch ändern">${Object.entries(ZG_WAS).map(([v,t])=>`<option value="${v}"${v===ed.was?" selected":""}>${t}</option>`).join("")}</select></label></div>
+        <div class="actions"><button class="btn primary small" id="zg-ok">Für LEB-online bereitlegen</button><button class="btn ghost small" id="zg-std" title="Setzt AV und SV bei allen Kindern dieser Lerngruppe auf den Vorschlag zurück" hidden></button><button class="btn ghost small" id="zg-rueck" hidden>Rückgängig</button><button class="btn ghost small" id="ne-zu" title="Deine Änderungen an AV und SV bleiben gemerkt">Schließen</button></div>
+        <p class="zg-status" id="zg-toast" role="status"></p>
+        <p class="note">Danach in LEB-online Zeugnisse › Bewerten › Noteneingabe des Fachs öffnen: Der Kasten des Helfers zeigt die Vorschläge, „Ins Formular füllen“ trägt sie ein. Steht dort schon eine andere Stufe, setze im Kasten das Häkchen bei „Ersetzen“. Speichern klickst du selbst. Gespeichert wird im Helfer nur mit Kürzeln.</p></div>`}
     if(ed&&ed.typ==="leb"){const q=lebQ.find(x=>x.id===ed.q)||lebQ.find(x=>x.id==="mm")||lebQ[0];ed.q=q?q.id:null;
       if(q){if(ed.art==null)ed.art=q.art;if(q.id==="mm"&&!ed.von){const v=lebQuartal(sj,heuteISO());ed.von=v[0];ed.bis=v[1]}if(ed.bez==null)ed.bez=q.id==="mm"?lebMmBez(sj,ed.von):q.titel}
       const werte=q?lebWerte(q,daten,ed):{};
@@ -2524,11 +2544,36 @@ async function zeigeNoten(gidStart,opt){
     $("#n-namen").addEventListener("click",()=>{store.set("akten-namen",!store.get("akten-namen",false));zeichnen()});
     $("#n-bearb").addEventListener("click",()=>{bearb=!bearb;store.set("noten-bearbeiten",bearb);ed=null;zeichnen()});
     if($("#n-zg"))$("#n-zg").addEventListener("click",()=>{ed=ed&&ed.typ==="zg"?null:{typ:"zg"};zeichnen()});
-    if($("#zg-ok"))$("#zg-ok").addEventListener("click",async()=>{
-      try{const alt=((await chrome.storage.local.get("saLebZeugnis")).saLebZeugnis||{}).eintraege||{};const neu={...alt};
-        for(const [k,v] of Object.entries(ed.vs||{})){const e={quelle:"Startseite",av:v.av,sv:v.sv};if(v.note!=null)e.note=String(v.note);if(v.hinweise.length)e.hinweis=v.hinweise.join("; ");neu[k]=e}
-        await chrome.storage.local.set({saLebZeugnis:{stand:Date.now(),eintraege:neu}});
-        $("#zg-toast").textContent=`${Object.keys(ed.vs||{}).length} Kinder bereitgelegt`}catch(e){$("#zg-toast").textContent="Bereitlegen ging nicht: "+(e.message||e)}});
+    if($("#zg-ok")){
+      const E=ed,st=$("#zg-toast"),std=$("#zg-std"),rueck=$("#zg-rueck");let vorher=null,sicher=null;
+      const jetzt=()=>new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+      const sagen=(t,fehler,warn)=>{st.textContent=t;st.classList.toggle("fehler",!!fehler);st.classList.toggle("warn",!!warn)};
+      const fertig=k=>zgMitHand(E.vs[k],E.hand[k]);
+      // Kinder, bei denen im Helfer noch ein anderer Stand für LEB-online liegt
+      const alt=()=>Object.keys(E.vs).filter(k=>{const b=E.bereit[k],v=fertig(k);return b&&b.quelle==="Startseite"&&(b.av!==v.av||b.sv!==v.sv||String(b.note??"")!==String(v.note??""))}).length;
+      const stand=vor=>{const n=alt();sagen([vor||"",n?`Für LEB-online liegt noch der alte Stand bereit (${n} ${n===1?"Kind":"Kinder"} anders). Bitte „Für LEB-online bereitlegen“ klicken.`:""].filter(Boolean).join(" "),false,!!n)};
+      const stdText=()=>{const n=Object.keys(E.vs).filter(k=>fertig(k).hand.length).length;clearTimeout(sicher);sicher=null;std.hidden=!n;std.textContent=`Auf Vorschlag zurücksetzen (${n})`};
+      const auffrischen=()=>{slot.querySelectorAll(".zg-w").forEach(s=>{const v=fertig(s.dataset.k);s.value=v[s.dataset.f];s.classList.toggle("an",v.hand.includes(s.dataset.f))});
+        slot.querySelectorAll(".zg-h").forEach(z=>{z.innerHTML=zgHinweise(fertig(z.dataset.k))});stdText()};
+      const speichern=async(aendern,text)=>{try{E.hand=await zgHandSchreiben(gid,E.hj,aendern);if(ed!==E||!st.isConnected)return true;auffrischen();stand(`${text} · gespeichert ${jetzt()}.`);return true}
+        catch(e){console.warn(e);if(st.isConnected){auffrischen();sagen("Die Änderung wurde nicht gespeichert, es gilt der angezeigte Stand. Bitte noch einmal versuchen oder die Startseite über das Helfer-Symbol neu öffnen.",true)}return false}};
+      slot.querySelectorAll(".zg-w").forEach(s=>s.addEventListener("change",()=>{const {k,f}=s.dataset,w=s.value,v=E.vs[k][f];vorher=null;rueck.hidden=true;
+        speichern(h=>{const x={...(h[k]||{})};if(w===v)delete x[f];else x[f]=w;if(Object.keys(x).length)h[k]=x;else delete h[k]},`${k}: ${f.toUpperCase()} ${w}${w===v?" (Vorschlag)":""}`)}));
+      $("#zg-was").addEventListener("change",async e=>{const w=e.target.value;
+        try{await chrome.storage.local.set({saZgWas:w});E.was=w;stand(`In LEB-online wird eingetragen: ${ZG_WAS[w]} · gespeichert ${jetzt()}.`)}
+        catch(x){console.warn(x);e.target.value=E.was;sagen("Die Auswahl wurde nicht gespeichert. Du kannst sie in LEB-online im Kasten des Helfers treffen.",true)}});
+      std.addEventListener("click",async()=>{if(!sicher){std.textContent="Wirklich zurücksetzen? Nochmal klicken";sicher=setTimeout(stdText,5000);return}
+        let weg=null;if(await speichern(h=>{weg=h;return {}},"AV und SV stehen wieder auf dem Vorschlag")){vorher=weg;rueck.hidden=false;rueck.focus()}});
+      rueck.addEventListener("click",()=>{const w=vorher;if(!w)return;vorher=null;rueck.hidden=true;speichern(()=>w,"Deine Änderungen sind wieder da")});
+      $("#zg-ok").addEventListener("click",async()=>{
+        try{await zgKette;const frisch=await zgHandLesen(gid,E.hj);
+          if(JSON.stringify(frisch)!==JSON.stringify(E.hand)){E.hand=frisch;auffrischen();return sagen("AV oder SV wurden in einem anderen Fenster geändert. Die Tabelle zeigt jetzt den neuen Stand. Bitte ansehen und noch einmal auf „Für LEB-online bereitlegen“ klicken.",true)}
+          const neu={...(((await chrome.storage.local.get("saLebZeugnis")).saLebZeugnis||{}).eintraege||{})};let hand=0;
+          for(const k of Object.keys(E.vs)){const v=fertig(k),e={quelle:"Startseite",av:v.av,sv:v.sv};if(v.hand.length)hand++;if(v.note!=null)e.note=String(v.note);if(v.hinweise.length)e.hinweis=v.hinweise.join("; ");neu[k]=e}
+          await chrome.storage.local.set({saLebZeugnis:{stand:Date.now(),eintraege:neu}});E.bereit=neu;
+          const n=Object.keys(E.vs).length;sagen(`✓ ${n} ${n===1?"Kind":"Kinder"} bereitgelegt um ${jetzt()}${hand?`, ${hand} davon mit AV/SV von Hand`:""}. Eingetragen wird: ${ZG_WAS[E.was]}.`)}
+        catch(e){console.warn(e);sagen("Bereitlegen ging nicht, in LEB-online liegt noch der alte Stand. Bitte noch einmal versuchen oder die Startseite über das Helfer-Symbol neu öffnen.",true)}});
+      stdText();stand("")}
     if($("#n-leb"))$("#n-leb").addEventListener("click",()=>{ed=ed&&ed.typ==="leb"?null:{typ:"leb",q:store.get("leb-quelle-"+gid,null)};zeichnen()});
     if($("#lb-q"))$("#lb-q").addEventListener("change",e=>{ed={typ:"leb",q:e.target.value};store.set("leb-quelle-"+gid,e.target.value);zeichnen()});
     if($("#lb-art"))$("#lb-art").addEventListener("change",e=>{ed.art=+e.target.value});

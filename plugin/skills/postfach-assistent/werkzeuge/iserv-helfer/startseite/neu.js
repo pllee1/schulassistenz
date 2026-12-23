@@ -2,6 +2,10 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.63.0", punkte: [
+    "Notenübersicht › „Zeugnis nach LEB“: AV und SV lassen sich jetzt je Kind ändern. Deine Wahl geht vor dem Vorschlag, bleibt gemerkt und wird nach „Für LEB-online bereitlegen“ so in LEB-online eingetragen.",
+    "Du wählst jetzt, was in LEB-online eingetragen wird: Note und AV/SV, nur die Note oder nur AV/SV. Das geht auf der Startseite und im Kasten in LEB-online.",
+  ] },
   { v: "0.62.3", punkte: [
     "LEB-online: Der Helfer unterscheidet jetzt „Klassenarbeit 1“ und „Klassenarbeit 2“. Bisher ließ er die Zahl beim Vergleich weg und konnte die falsche Leistung öffnen. Bitte prüfe bei zweiten Arbeiten und Quartalsnoten einmal, ob die Noten in LEB-online an der richtigen Stelle stehen.",
   ] },

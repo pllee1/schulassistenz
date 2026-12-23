@@ -115,6 +115,7 @@
     table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}th{text-align:left;color:#aaa196;font-weight:600;border-bottom:1px solid #38342f;padding:3px 4px}
     td{border-bottom:1px solid #2a2724;padding:3px 4px;vertical-align:top}td.z{text-align:center;font-variant-numeric:tabular-nums}
     details{margin-top:8px;border-top:1px solid #38342f;padding-top:6px}summary{cursor:pointer;color:#aaa196;font-size:12.5px}
+table.zn th,table.zn td:first-child{overflow-wrap:normal;white-space:nowrap}fieldset.was{border:1px solid #38342f;border-radius:8px;margin:8px 0;padding:4px 10px 6px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}fieldset.was legend{color:#aaa196;padding:0 4px}fieldset.was label{display:flex;gap:6px;align-items:center;min-height:24px;cursor:pointer}
     label.c{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:5px 0}label.c.warn{color:#e8b86a}
     dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:8px 0}dt{color:#aaa196}dd{margin:0;white-space:pre-wrap}
     code{font:12px Consolas,monospace;color:#cfc6b6}
@@ -198,7 +199,7 @@
     });
     if (!zeilen.length) return;
     const fachTitel = klein((document.querySelector("h1,h2,h3,.ueberschrift,title") || {}).textContent || "");
-    let daten = {}, asvListe = {}, ausErgebnis = false, meldung = "", art = "ok";
+    let daten = {}, asvListe = {}, was = "beides", ausErgebnis = false, meldung = "", art = "ok";
     const { root, el: box, zuklappen } = kasten("Schulassistenz: Zeugnisnoten vorausfüllen");
 
     const noteOpt = (sel, d) => [...sel.options].find(o => o.id === String(d)) || [...sel.options].find(o => new RegExp("^\\s*" + d + "\\s*[-–]").test(o.textContent));
@@ -209,20 +210,21 @@
 
     function plan(z) {
       const e = z.k ? daten[z.k] : null, p = { felder: [], hinweise: [] };
-      let note = e ? wert(e, "note", "zeugnisnote") : "";
+      const mitNote = was !== "asv", mitAsv = was !== "note";   // Auswahl „Was eintragen?“ (saZgWas); Kurs und Begründung gehören zur Note
+      let note = e && mitNote ? wert(e, "note", "zeugnisnote") : "";
       let vonErgebnis = false;
-      if (!note && ausErgebnis && z.ergebnis != null) {
+      if (mitNote && !note && ausErgebnis && z.ergebnis != null) {
         const f = z.ergebnis - Math.floor(z.ergebnis);
         // x,5 zugunsten des Kindes (2,5 → 2), darüber aufrunden
         note = String(Math.min(6, Math.max(1, Math.ceil(z.ergebnis - 0.5 - 1e-9)))); vonErgebnis = true;
         if (Math.abs(f - 0.5) < 0.001) p.hinweise.push({ t: "x,5: zugunsten des Kindes gerundet", a: "warn" });
       }
-      if (e && e.hinweis) p.hinweise.push({ t: String(e.hinweis), a: "warn" });
+      if (e && e.hinweis) { const t = String(e.hinweis).split("; ").filter(x => /^(AV|SV)\b/.test(x) ? mitAsv : mitNote).join("; "); if (t) p.hinweise.push({ t, a: "warn" }); }
       // Plausibilität
-      if (z.anzahl === 0) p.hinweise.push({ t: "keine Noten in Noten PLUS", a: "warn" }); else if (z.anzahl === 1) p.hinweise.push({ t: "nur eine Note", a: "warn" });
+      if (!mitNote) { /* nur AV/SV: Hinweise zu Noten wären hier überflüssig */ } else if (z.anzahl === 0) p.hinweise.push({ t: "keine Noten in Noten PLUS", a: "warn" }); else if (z.anzahl === 1) p.hinweise.push({ t: "nur eine Note", a: "warn" });
       if (note && z.ergebnis == null && z.anzahl !== 0) p.hinweise.push({ t: "kein LEB-Ergebnis zum Vergleich", a: "warn" });
       // Grenzfall: LEB-Ergebnis nahe einer Notengrenze (x,35 bis x,65) → zum Nachsehen markieren
-      if (z.ergebnis != null) { const f = z.ergebnis - Math.floor(z.ergebnis); if (Math.abs(f - 0.5) <= 0.15 && Math.abs(f - 0.5) >= 0.001) p.hinweise.push({ t: "Grenzfall " + fmt(z.ergebnis) + ": bitte ansehen", a: "warn" }); p.grenz = Math.abs(f - 0.5) <= 0.15; }
+      if (mitNote && z.ergebnis != null) { const f = z.ergebnis - Math.floor(z.ergebnis); if (Math.abs(f - 0.5) <= 0.15 && Math.abs(f - 0.5) >= 0.001) p.hinweise.push({ t: "Grenzfall " + fmt(z.ergebnis) + ": bitte ansehen", a: "warn" }); p.grenz = Math.abs(f - 0.5) <= 0.15; }
       if (note) {
         const d = (String(note).match(/^[1-6]/) || [])[0];
         const o = d ? noteOpt(z.sel, d) : sonderOpt(z.sel, String(note).toLowerCase().replace(/\s/g, ""));
@@ -239,13 +241,13 @@
       }
       // AV/SV: aus Claudes Zeugnisnoten-Liste, sonst aus der AV/SV-Liste der Klassenbewertung (Kachel „Arbeits- und Sozialverhalten“)
       const kb = z.k ? asvListe[z.k] : null;
-      for (const [key, selEl, titel] of [["av", z.av, "AV"], ["sv", z.sv, "SV"]]) {
+      for (const [key, selEl, titel] of mitAsv ? [["av", z.av, "AV"], ["sv", z.sv, "SV"]] : []) {
         let b = e ? (String(wert(e, key)).match(/^[a-eA-E]\b/) || [""])[0].toLowerCase() : "", aus = "";
         if (!b && kb && kb[key]) { b = String(kb[key]).toLowerCase(); aus = " (AV/SV-Liste)"; }
         if (!b) continue;
         const o = stufeOpt(selEl, b); if (o) p.felder.push({ el: selEl, neu: o.value, zeigt: titel + " " + b + aus }); else if (selEl) p.hinweise.push({ t: titel + " „" + b + "“ nicht in der Liste", a: "err" });
       }
-      if (e) {
+      if (e && mitNote) {
         const kurs = (String(wert(e, "kursnähj", "kursnaehj", "kursnächsteshalbjahr", "kursnaechsteshalbjahr", "kurserwartung", "kurs")).match(/^[EG]/i) || [""])[0].toUpperCase();
         if (kurs) { const o = kursOpt(z.kursNae, kurs); if (o) p.felder.push({ el: z.kursNae, neu: o.value, zeigt: "Kurs " + kurs }); else if (z.kursNae) p.hinweise.push({ t: "Kurs „" + kurs + "“ nicht in der Liste", a: "err" }); }
       }
@@ -256,13 +258,14 @@
       const keys = Object.keys(daten), plaene = zeilen.map(z => ({ z, p: plan(z) }));
       const mitFeld = plaene.filter(x => x.p.felder.length), belegt = plaene.filter(x => x.p.felder.some(f => f.belegt)).length;
       const grenzN = plaene.filter(x => x.p.grenz).length;
-      const ohneAsv = !zeilen.some(z => z.k && ((daten[z.k] && (wert(daten[z.k], "av") || wert(daten[z.k], "sv"))) || (asvListe[z.k] && (asvListe[z.k].av || asvListe[z.k].sv))));
+      const ohneAsv = was !== "note" && !zeilen.some(z => z.k && ((daten[z.k] && (wert(daten[z.k], "av") || wert(daten[z.k], "sv"))) || (asvListe[z.k] && (asvListe[z.k].av || asvListe[z.k].sv))));
       box.innerHTML = `${ohneAsv && (z0 => z0.av || z0.sv)(zeilen[0]) ? `<p class="warn">Für AV/SV gibt es noch keine Vorschläge. Hol dir die Liste über die Kachel „Zeugnisnoten für LEB-online“ (AV/SV je Fach) und füge sie unten ein. Ersatzweise nimmt der Helfer die Stufen aus der AV/SV-Liste der Klassenbewertung, wenn du die dort schon eingefügt hast.</p>` : ""}<p>${esc(fachTitel)} · ${zeilen.length} Kinder${grenzN ? ` · <span class="warn">${grenzN} Grenzfälle ◐</span>` : ""} · ${keys.length ? keys.length + " Vorschläge im Helfer" : "noch keine Vorschläge (Startseite › Notenübersicht › „Zeugnis nach LEB“ oder Liste von der KI)"}</p>
-        <table><tr><th>Kind</th><th>Ergebnis</th><th>letzte</th><th>jetzt</th><th>Vorschlag</th><th>Hinweis</th></tr>${plaene.map(({ z, p }) => `<tr>
+        <fieldset class="was"><legend>Was eintragen?</legend>${[["beides", "Note und AV/SV"], ["note", "nur Note"], ["asv", "nur AV/SV"]].map(([v, t]) => `<label><input type="radio" name="was" value="${v}"${was === v ? " checked" : ""}> ${t}</label>`).join("")}</fieldset>
+        <table class="zn"><tr><th>Kind</th><th>Ergebnis</th><th>letzte</th><th>jetzt</th><th>Vorschlag</th><th>Hinweis</th></tr>${plaene.map(({ z, p }) => `<tr>
           <td>${z.k ? `<b>${esc(z.k)}</b>` : `<span class="warn" title="nicht in der Kürzelliste">?</span>`}</td><td class="z${p.grenz ? " warn" : ""}">${fmt(z.ergebnis)}${p.grenz ? " ◐" : ""}</td><td class="z">${z.letzte || "–"}</td><td class="z">${esc(aktNote(z.sel)) || "–"}</td>
           <td>${p.felder.map(f => esc(f.zeigt) + (f.vonErgebnis ? " <span class='warn'>(aus Ergebnis)</span>" : "")).join(", ") || "–"}</td>
           <td>${p.hinweise.map(h => `<span class="${h.a}">${esc(h.t)}</span>`).join("<br>")}${p.felder.some(f => f.belegt) ? `<span class="warn">ersetzt Eingetragenes</span>` : ""}</td></tr>`).join("")}</table>
-        <label class="c"><input type="checkbox" id="erg"${ausErgebnis ? " checked" : ""}> Fehlende Noten aus dem LEB-Ergebnis vorschlagen (x,5 zugunsten des Kindes)</label>
+        ${was === "asv" ? "" : `<label class="c"><input type="checkbox" id="erg"${ausErgebnis ? " checked" : ""}> Fehlende Noten aus dem LEB-Ergebnis vorschlagen (x,5 zugunsten des Kindes)</label>`}
         ${belegt ? `<label class="c warn"><input type="checkbox" id="ers"> Bei ${belegt} ${belegt === 1 ? "Kind" : "Kindern"} steht schon etwas anderes. Ersetzen.</label>` : ""}
         <button class="b" id="fuellen"${mitFeld.length ? "" : " disabled"}>Ins Formular füllen (${mitFeld.length})</button> <button class="g" id="fuer-claude">Ergebnisse für die KI kopieren</button>
         ${meldung ? `<p class="${art}">${esc(meldung)}</p>` : ""}
@@ -271,7 +274,12 @@
           <p>Aus der Kachel „Zeugnisnoten für LEB-online“. Eine Zeile je Kind, nur Kürzel:<br><code>I07 | Note: 3 | AV: b | SV: c | Kurs nä. Hj: E | Begründung: …</code></p>
           <textarea id="text" spellcheck="false"></textarea><button class="b" id="ok">Übernehmen</button> <button class="g" id="weg">Alle löschen</button> <span id="info"></span></details>`;
       const $ = s => box.querySelector(s);
-      $("#erg").addEventListener("change", e => { ausErgebnis = e.target.checked; meldung = ""; zeichnen(); });
+      box.querySelectorAll('input[name="was"]').forEach(x => x.addEventListener("change", async () => {
+        was = x.value; meldung = "";
+        try { await chrome.storage.local.set({ saZgWas: was }); } catch (e) { meldung = "Die Auswahl gilt jetzt, konnte aber nicht für das nächste Mal gemerkt werden."; art = "warn"; }
+        zeichnen(); const neu = box.querySelector('input[name="was"]:checked'); if (neu) neu.focus();
+      }));
+      if ($("#erg")) $("#erg").addEventListener("change", e => { ausErgebnis = e.target.checked; meldung = ""; zeichnen(); });
       $("#fuellen").addEventListener("click", () => {
         const ers = $("#ers"); let n = 0, kinder = 0;
         for (const { p } of mitFeld) {
@@ -302,15 +310,27 @@
       });
       zweimal($("#weg"), async () => { daten = {}; try { await chrome.storage.local.remove("saLebZeugnis"); } catch (e) {} meldung = "Vorschläge gelöscht."; zeichnen(); });
     }
-    (async () => {
-      await listeLaden();
-      try { const v = await chrome.storage.local.get(["saLebZeugnis", "saLebKb"]); daten = (v.saLebZeugnis && v.saLebZeugnis.eintraege) || {}; asvListe = (v.saLebKb && v.saLebKb.eintraege) || {}; } catch (e) {}
+    const laden = async () => {
+      try { const v = await chrome.storage.local.get(["saLebZeugnis", "saLebKb", "saZgWas"]); daten = (v.saLebZeugnis && v.saLebZeugnis.eintraege) || {}; asvListe = (v.saLebKb && v.saLebKb.eintraege) || {}; if (["beides", "note", "asv"].includes(v.saZgWas)) was = v.saZgWas; }
+      catch (e) { meldung = "Die Vorschläge ließen sich nicht laden. Bitte diese LEB-Seite neu öffnen."; art = "warn"; }
       // Steht ein Kind in mehreren Kürzellisten, gilt zuerst das Kürzel mit Vorschlag, sonst der Buchstabe, der auf dieser Seite am häufigsten eindeutig ist
       zeilen.forEach(z => z.k = kuerzelVon(z.name, x => !!daten[x]));
       const pre = {}; zeilen.forEach(z => { if (z.k) { const b = z.k.replace(/\d+$/, ""); pre[b] = (pre[b] || 0) + 1; } });
       const haupt = Object.keys(pre).sort((a, b) => pre[b] - pre[a])[0] || "";
       zeilen.forEach(z => { const k = kandidaten(z.name); if (k.length > 1) { const d = k.filter(x => daten[x]); z.k = d.length === 1 ? d[0] : (k.filter(x => x.replace(/\d+$/, "") === haupt)[0] || z.k); } });
       zeichnen();
+    };
+    (async () => {
+      await listeLaden(); await laden();
+      // Auf der Startseite neu bereitgelegt, während diese Seite offen ist: Vorschläge gleich auffrischen (Getipptes bleibt stehen)
+      chrome.storage.onChanged.addListener(async (c, wo) => {
+        if (wo !== "local") return;
+        const neu = c.saLebZeugnis && JSON.stringify((c.saLebZeugnis.newValue || {}).eintraege || {}) !== JSON.stringify(daten), neuWas = c.saZgWas && c.saZgWas.newValue && c.saZgWas.newValue !== was;
+        if (!neu && !neuWas) return;
+        const alt = box.querySelector("#text"), text = alt ? alt.value : "", offen = !!(alt && alt.closest("details").open);
+        meldung = neu ? "Neue Vorschläge von der Startseite übernommen." : ""; art = "ok"; await laden();
+        const t = box.querySelector("#text"); if (t && text) { t.value = text; t.closest("details").open = offen; }
+      });
     })();
   }
 
