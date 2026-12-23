@@ -2,6 +2,11 @@
    Nach einem Update erscheint oben einmal eine Zeile mit den Neuerungen seit dem letzten Öffnen; „Verstanden“ blendet sie aus.
    Beim allerersten Start erscheint nichts. Neue Fassungen tragen hier oben ein bis drei Sätze in Alltagssprache ein. */
 window.SA_WAS_IST_NEU = [
+  { v: "0.66.0", punkte: [
+    "Funktionen finden: Das Suchfeld oben kennt jetzt jede Funktion, auch die Kästen in LEB-online, WebUntis und IServ, zum Beispiel „AV eintragen“. Ein Klick bringt dich hin und umrandet den Knopf kurz.",
+    "„Werkzeuge“ fragt jetzt „Was hast du vor?“ und sortiert alles nach neun Bereichen. Unter jeder Funktion steht, wo sie sonst zu finden ist.",
+    "Lerngruppen: „Nach LEB-online“ zeigt alle Wege auf einmal (einzelne Leistung, Zeugnis mit AV und SV, Fehltage, Bemerkungen, ILE PLUS). In den Noten stehen die Knöpfe vorn, Skala und Gewichtung sind aufklappbar.",
+  ] },
   { v: "0.65.1", punkte: [
     "LEB-online, „Wer hat schon eingetragen?“: Der Helfer findet jetzt auch Wahlpflichtkurse, in denen noch gar keine Note steht, und zählt Religion / Werte und Normen immer mit. Bitte prüfe einmal neu, bevor du die Erinnerung verschickst.",
     "Beim Arbeits- und Sozialverhalten sagt der Kasten „unklar“, wenn LEB-online Wahlpflichtkurs und Pflichtfach gleich nennt und nur eine Bewertung zeigt.",

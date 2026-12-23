@@ -494,6 +494,25 @@ chrome.runtime.onMessage.addListener((m, sender, antwort) => {
     })().then(antwort).catch(e => antwort({ ok: false, fehler: "Helfer-Fehler (" + String((e && e.message) || e) + ")." }));
     return true;
   }
+  // LEB-online nur nach vorn holen (Startseite › Werkzeuge). Schaltet den offenen Tab nicht weiter, damit nichts Ungespeichertes verloren geht.
+  if (m.cmd === "leb-zeigen") {
+    (async () => {
+      const { saLebOrigin } = await chrome.storage.local.get("saLebOrigin");
+      const { saLebSitzung } = await chrome.storage.session.get("saLebSitzung");
+      const origin = (saLebSitzung && saLebSitzung.origin) || saLebOrigin || (await lebZiele()).adresse;
+      if (!origin) return { ok: false, fehler: "Der Helfer kennt LEB-online noch nicht. Bitte LEB-online einmal selbst öffnen und anmelden." };
+      if (saLebSitzung && saLebSitzung.tabId != null) {
+        // Ein zweiter LEB-Tab meldet den ersten ab: Solange der bekannte Tab noch bei LEB-online ist, immer diesen nehmen
+        let tab = null; try { tab = await chrome.tabs.get(saLebSitzung.tabId); } catch (e) { /* Tab ist geschlossen: unten neu öffnen */ }
+        if (tab && String(tab.url || "").startsWith(origin + "/")) {
+          await chrome.tabs.update(tab.id, { active: true }); await chrome.windows.update(tab.windowId, { focused: true }); return { ok: true };
+        }
+      }
+      await chrome.tabs.create({ url: origin + "/" });
+      return { ok: true };
+    })().then(antwort).catch(e => antwort({ ok: false, fehler: "LEB-online ließ sich nicht öffnen. Bitte selbst in einem Tab öffnen." }));
+    return true;
+  }
   if (m.cmd === "leb-oeffnen") {
     (async () => {
       const { saLebOrigin } = await chrome.storage.local.get("saLebOrigin");

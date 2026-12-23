@@ -100,43 +100,9 @@ function kachel(k){
   return el;
 }
 function fill(sel,list){const c=$(sel);c.innerHTML="";list.forEach(k=>c.appendChild(kachel(k)))}
-/* Werkzeuge-Seite (Helfer 0.23): alle Werkzeuge auf einer Seite in sieben Gruppen statt Reitern.
-   Was zu einer Lerngruppe gehört (Noten, Fehlzeiten, Akten, Kürzel) oder Technik ist (Dateien, Sicherung), steht nicht hier, die Suche findet es trotzdem. */
-const WZ_GRUPPEN=[["planen","Planen","#8fb3e8"],["material","Material","#c6a0e8"],["unterricht","Unterrichten & fördern","#8fcf9f"],["pruefen","Prüfen & bewerten","#e9b65f"],["zeugnis","Zeugnis & Konferenz","#e9786a"],["eltern","Eltern & Post","#7fd1c7"],["organisieren","Organisieren","#b5aa9b"]];
-const WZ_BEREICH={planen:"planen",selbst:"planen",material:"material",unterricht:"unterricht",bewerten:"pruefen",kommunizieren:"eltern",verwaltung:"organisieren",kooperation:"organisieren",entwicklung:"organisieren"};
-const WZ_ID={"zeugnis-noten":"zeugnis","zeugnis-asv":"zeugnis",konferenz:"zeugnis",bericht:"zeugnis",dokument:"organisieren",pseudonymisierer:"organisieren"};
-const WZ_ANDERSWO=new Set(["notenuebersicht","lerngruppe-neu","fehlzeiten","fehlzeiten-ampel","sicherung","akte","helfer","kuerzelliste","akten-ordner","ausgaben","profil","profil-aendern"]);
-const wzGruppe=k=>WZ_ANDERSWO.has(k.id)?null:(WZ_ID[k.id]||WZ_BEREICH[k.bereich]||(k.bereich==="werkzeuge"?"organisieren":null));
 const suchNorm=s=>String(s||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss");
-function render(){
-  const roh=$("#q").value.trim(),q=suchNorm(roh);
-  const byId=id=>ALLE.find(k=>k.id===id);
-  const fl=favs.map(byId).filter(Boolean);
-  fill("#favs",fl);
-  if(!fl.length)$("#favs").innerHTML='<div class="empty">Setze in „Werkzeuge“ einen ★, dann steht das Werkzeug hier.</div>';
-  const area=$("#area");area.innerHTML="";
-  if(q){
-    const woerter=q.split(/\s+/);
-    const treffer=ALLE.filter(k=>{const t=suchNorm(k.titel+" "+k.kurz+" "+(k.stichworte||""));return woerter.every(w=>t.includes(w))});
-    const ziele=window.saAnsicht?saAnsicht.suchZiele(roh):[];
-    $("#all-h").textContent=treffer.length||ziele.length?`Treffer für „${roh}“`:"Nichts gefunden";$("#wz-hinweis").hidden=true;
-    const liste=document.createElement("div");liste.className="such-liste";area.appendChild(liste);
-    ziele.forEach(z=>{const b=document.createElement("button");b.className="such-ziel";b.innerHTML=`<b>${esc(z.titel)}</b><small>${esc(z.kurz)}</small>`;b.addEventListener("click",z.los);liste.appendChild(b)});
-    treffer.forEach(k=>liste.appendChild(kachel(k)));
-    if(!treffer.length&&!ziele.length){
-      area.innerHTML='<div class="empty"><span>Dafür gibt es noch keinen Knopf. Du kannst den Text direkt als Auftrag an die KI geben.</span><button class="btn primary" id="frei" style="justify-self:start">Als Auftrag an die KI</button></div>';
-      $("#frei").addEventListener("click",()=>oeffne({id:"frei",titel:"Freier Auftrag",typ:"claude",felder:[],auftrag:roh}));
-    }else{const f=document.createElement("p");f.className="note";f.style.marginTop="10px";f.innerHTML=`Nicht das Richtige? <button class="linkbtn" id="frei">„${esc(roh)}“ als Auftrag an die KI geben</button>`;area.appendChild(f);
-      $("#frei").addEventListener("click",()=>oeffne({id:"frei",titel:"Freier Auftrag",typ:"claude",felder:[],auftrag:roh}))}
-    matHinweis(roh).catch(()=>{});
-  }else{
-    $("#all-h").textContent="Werkzeuge";$("#wz-hinweis").hidden=false;
-    WZ_GRUPPEN.forEach(([id,name,farbe])=>{const ks=ALLE.filter(k=>wzGruppe(k)===id);if(!ks.length)return;
-      const box=document.createElement("section");box.className="wz-gruppe";box.style.setProperty("--c",farbe);
-      box.dataset.g=id;const zu=(store.get("klapp-zu",[])||[]).includes("wz-"+id);if(zu)box.classList.add("zu");
-      box.innerHTML=`<h3 class="klapp-t" role="button" tabindex="0" aria-expanded="${!zu}" data-klapp="wz-${esc(id)}">${esc(name)}</h3>`;ks.forEach(k=>box.appendChild(kachel(k)));area.appendChild(box)});
-  }
-}
+/* Schnellstart, Werkzeuge und Suche zeichnet ab 0.66 funktionen.js (setzt render neu); bis dahin nur der Schnellstart */
+let render=()=>fill("#favs",favs.map(id=>ALLE.find(k=>k.id===id)).filter(Boolean));
 function merke(k){if(!k||k.id==="frei"||k.id==="live")return;recent=[k.id,...recent.filter(x=>x!==k.id)].slice(0,6);store.set("recent",recent)}
 
 /* ---------- Kürzel-Schutz ---------- */
@@ -2412,7 +2378,7 @@ async function zeigeNoten(gidStart,opt){
   const slot=$("#panel-slot");const gruppen=ordner.gruppen.map(g=>g.id);if(!gruppen.length)return;
   let gid=gidStart&&gruppen.includes(gidStart)?gidStart:store.get("noten-gruppe",gruppen[0]);if(!gruppen.includes(gid))gid=gruppen[0];
   let sofortFertig=false,autoLauf=false;
-  let namen={},ed=opt&&("leb" in opt)?{typ:"leb",q:opt.leb||null}:null,meldung="",skalaRueck=null,bearb=store.get("noten-bearbeiten",false),reg=[];
+  let namen={},ed=opt&&opt.zg?{typ:"zg"}:opt&&("leb" in opt)?{typ:"leb",q:opt.leb||null}:null,meldung="",skalaRueck=null,bearb=store.get("noten-bearbeiten",false),reg=[];
   const opsK=()=>"noten-aend-"+gid;const ops=()=>store.get(opsK(),[])||[];const opsSetzen=l=>store.set(opsK(),l.length?l:null);
   const zeichnen=async()=>{
     const g=ordner.gruppen.find(x=>x.id===gid);store.set("noten-gruppe",gid);
@@ -2426,7 +2392,7 @@ async function zeigeNoten(gidStart,opt){
     if((zeigN||bearb||sort==="nachname"||sort==="vorname")&&!Object.keys(namen).length)namen=await namenLesen(gid);
     const skAuto=skalaStandard(gid,g.gruppeText),skWahl=store.get(`skala-${gid}`,null),np=skalaGruppe(gid,g.gruppeText)==="np";
     // LEB-online braucht ganze Noten 1–6: die Knöpfe richten sich nach dem Standard der Lerngruppe (Beschluss/Jahrgang), nicht nach der Anzeige
-    const lebAus=skAuto==="np";
+    const lebAus=skAuto==="np";if(lebAus&&ed&&ed.typ==="zg")ed=null;
     const skSel=skWahl==="np"?"np":skWahl&&SKALEN[skWahl]?"note":"auto";
     const sj=(g.gruppeText.match(/^schuljahr:\s*(\d{4})/m)||[])[1]||String(new Date().getMonth()>=7?new Date().getFullYear():new Date().getFullYear()-1);
     const hj2=`${+sj+1}-02-01`;const imZr=d=>zr==="sj"?true:zr==="hj1"?d<hj2:d>=hj2;
@@ -2555,17 +2521,21 @@ async function zeigeNoten(gidStart,opt){
     slot.innerHTML=`<div class="panel" role="region" aria-label="Notenübersicht"><div class="p-kopf"><h4>Notenübersicht</h4><span class="sp"></span><button class="btn ghost small" id="n-close">Schließen</button></div>
       <div class="n-steuer">
         <label class="r-skala">Lerngruppe <select id="n-gruppe">${gruppen.map(x=>`<option${x===gid?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
-        <label class="r-skala" title="In welcher Skala Noten und Schnitte dieser Lerngruppe erscheinen und eingetippt werden. Gilt auch für die Live-Beobachtung. Gespeicherte Noten bleiben unverändert, sie werden nur umgerechnet angezeigt.">Skala <select id="n-skala"><option value="auto"${skSel==="auto"?" selected":""}>Automatisch: ${skAuto==="np"?"Punkte 0–15":"Noten 1–6"} (${esc(skalaHerkunft(gid,g.gruppeText))})</option><option value="note"${skSel==="note"?" selected":""}>Noten 1–6</option><option value="np"${skSel==="np"?" selected":""}>Punkte 0–15</option></select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
-        <label class="r-skala" title="Wie viel Prozent mündliche und schriftliche Leistungen im Zeugnisvorschlag dieser Lerngruppe zählen. Sollte zu LEB-online passen, dort steht die Gewichtung je Kurs.">Gewichtung <select id="n-gew"><option value="auto"${W.hand?"":" selected"}>Automatisch: ${Wauto.mu}:${Wauto.sc} (${Wauto.leb?"wie in LEB-online":Wauto.beschluss&&BS&&BS.gewichtung?"laut "+esc(Wauto.beschluss):Wauto.ausProfil?"aus dem Profil":"Standard"})</option>${[...new Set([70,60,50,40,...(W.hand?[W.mu]:[])])].sort((a,b)=>b-a).map(p=>`<option value="${p}"${W.hand&&W.mu===p?" selected":""}>${p} % mündlich, ${100-p} % schriftlich</option>`).join("")}</select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
-        <label class="r-skala">Mitarbeit <select id="n-modus"><option value="einzeln"${modus==="einzeln"?" selected":""}>Einzelnoten</option><option value="summe"${modus==="summe"?" selected":""}>nur zusammengerechnet</option></select></label>
-        <label class="r-skala">Zeitraum <select id="n-zr"><option value="sj"${zr==="sj"?" selected":""}>Schuljahr ${sj}/${String(+sj+1).slice(2)}</option><option value="hj1"${zr==="hj1"?" selected":""}>1. Halbjahr</option><option value="hj2"${zr==="hj2"?" selected":""}>2. Halbjahr</option></select></label>
-        <label class="r-skala">Sortieren <select id="n-sort">${[...SORT_OPT,["zeugnis","Zeugnisnote"]].map(([k,v])=>`<option value="${k}"${sort===k?" selected":""}>${v}</option>`).join("")}</select></label>
-        <button class="btn ghost small" id="n-namen" aria-pressed="${zeigN}">${zeigN?"Namen ausblenden":"Namen einblenden"}</button>
         <button class="btn ${bearb?"primary":"ghost"} small" id="n-bearb" aria-pressed="${bearb}" title="Noten eintragen, korrigieren oder streichen">${bearb?"Bearbeiten beenden":"Noten bearbeiten"}</button>
         ${bearb?`<button class="btn ghost small" id="n-alle">Für alle eintragen</button>`:""}
         ${lebAus?"":`<button class="btn ${ed&&ed.typ==="zg"?"primary":"ghost"} small" id="n-zg" title="Zeugnisnote, AV und SV aus den Akten für die LEB-Noteneingabe bereitlegen">Zeugnis nach LEB</button>`}
         ${lebAus?"":`<button class="btn ${ed&&ed.typ==="leb"?"primary":"ghost"} small" id="n-leb" title="Noten für LEB-online bereitlegen; der Helfer trägt sie dort ein">Nach LEB-online</button>`}
         <button class="btn ghost small" id="n-druck">Drucken</button>
+        <button class="btn ghost small" id="n-namen" aria-pressed="${zeigN}">${zeigN?"Namen ausblenden":"Namen einblenden"}</button>
+      </div>
+      <div class="n-steuer n-sicht">
+        <label class="r-skala">Zeitraum <select id="n-zr"><option value="sj"${zr==="sj"?" selected":""}>Schuljahr ${sj}/${String(+sj+1).slice(2)}</option><option value="hj1"${zr==="hj1"?" selected":""}>1. Halbjahr</option><option value="hj2"${zr==="hj2"?" selected":""}>2. Halbjahr</option></select></label>
+        <label class="r-skala">Sortieren <select id="n-sort">${[...SORT_OPT,["zeugnis","Zeugnisnote"]].map(([k,v])=>`<option value="${k}"${sort===k?" selected":""}>${v}</option>`).join("")}</select></label>
+        <details class="n-selten"${store.get("noten-selten",false)?" open":""}><summary>Skala, Gewichtung, Mitarbeit${skSel!=="auto"||W.hand?" (eigene Wahl)":""}</summary><div class="n-steuer">
+        <label class="r-skala" title="In welcher Skala Noten und Schnitte dieser Lerngruppe erscheinen und eingetippt werden. Gilt auch für die Live-Beobachtung. Gespeicherte Noten bleiben unverändert, sie werden nur umgerechnet angezeigt.">Skala <select id="n-skala"><option value="auto"${skSel==="auto"?" selected":""}>Automatisch: ${skAuto==="np"?"Punkte 0–15":"Noten 1–6"} (${esc(skalaHerkunft(gid,g.gruppeText))})</option><option value="note"${skSel==="note"?" selected":""}>Noten 1–6</option><option value="np"${skSel==="np"?" selected":""}>Punkte 0–15</option></select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
+        <label class="r-skala" title="Wie viel Prozent mündliche und schriftliche Leistungen im Zeugnisvorschlag dieser Lerngruppe zählen. Sollte zu LEB-online passen, dort steht die Gewichtung je Kurs.">Gewichtung <select id="n-gew"><option value="auto"${W.hand?"":" selected"}>Automatisch: ${Wauto.mu}:${Wauto.sc} (${Wauto.leb?"wie in LEB-online":Wauto.beschluss&&BS&&BS.gewichtung?"laut "+esc(Wauto.beschluss):Wauto.ausProfil?"aus dem Profil":"Standard"})</option>${[...new Set([70,60,50,40,...(W.hand?[W.mu]:[])])].sort((a,b)=>b-a).map(p=>`<option value="${p}"${W.hand&&W.mu===p?" selected":""}>${p} % mündlich, ${100-p} % schriftlich</option>`).join("")}</select> <span class="n-info" aria-hidden="true">ⓘ</span></label>
+        <label class="r-skala">Mitarbeit <select id="n-modus"><option value="einzeln"${modus==="einzeln"?" selected":""}>Einzelnoten</option><option value="summe"${modus==="summe"?" selected":""}>nur zusammengerechnet</option></select></label>
+        </div></details>
       </div>
       ${abgl&&lebStand?"":lebStandHTML}${abglHTML}
       ${meldung?`<div class="guard" id="n-guard">${esc(meldung)}</div>`:`<div class="guard" id="n-guard" hidden></div>`}
@@ -2573,11 +2543,12 @@ async function zeigeNoten(gidStart,opt){
       <div class="r-tab-wrap"><table class="r-tab n-tab"><thead><tr><th>Kürzel</th>${zeigN?"<th>Name (nur hier)</th>":""}<th>Mitarbeit</th>${hatTests?"<th>Tests/sonst.</th>":""}<th>Ø mündl./sonst.</th>${kaSp.map(x=>`<th>Klausur ${esc(x)}</th>`).join("")}<th>Ø schriftl.</th><th>Zeugnis (Vorschlag)</th>${bearb?"<th></th>":""}</tr></thead>
       <tbody>${zeilenHTML||`<tr><td colspan="9">Keine Akten in dieser Lerngruppe.</td></tr>`}</tbody>
       <tfoot><tr><td>Ø Gruppe</td>${zeigN?"<td></td>":""}<td></td>${hatTests?"<td></td>":""}<td class="m">${ds(daten.map(d=>d.mu))}</td>${kaSp.map(key=>`<td class="m">${ds(daten.flatMap(d=>gilt(kaVon(d,key)).map(e=>e.v)))}</td>`).join("")}<td class="m">${ds(daten.map(d=>d.sc))}</td><td class="m">${ds(daten.map(d=>d.z))}</td>${bearb?"<td></td>":""}</tr></tfoot></table></div>
-      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"}${skSel==="auto"?"":" (eigene Wahl, oben bei „Skala“ änderbar)"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.hand?" (eigene Wahl, oben bei „Gewichtung“ änderbar)":W.leb?" (wie in LEB-online, abgelesen in der Konferenz-Mappe)":W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
+      <p class="note">${np?"Notenpunkte 0–15":"Noten 1–6"}${skSel==="auto"?"":" (eigene Wahl, oben unter „Skala, Gewichtung, Mitarbeit“ änderbar)"} · Gewichtung mündlich/sonstige ${W.mu} % zu schriftlich ${W.sc} %${W.hand?" (eigene Wahl, oben bei „Gewichtung“ änderbar)":W.leb?" (wie in LEB-online, abgelesen in der Konferenz-Mappe)":W.beschluss&&BS&&BS.gewichtung?` (Beschluss: ${esc(W.beschluss)})`:W.ausProfil?` (aus deinem Profil${W.beschluss?`, im Rahmen des Beschlusses (${esc(W.beschluss)})`:""})`:" (Standard, im Profil unter bewertung.gewichtung einstellbar)"}. Mitarbeit aus der Live-Beobachtung und aus übernommenen Notenlisten. Symbole zählen als ++ = 1, + = 2, o = 3, − = 4, −− = 5. ${np?"Noten werden mit 17 − 3 × Note in Punkte umgerechnet. ":"Punkte werden mit (17 − Punkte) / 3 in Noten umgerechnet. "}${hatTests?"Tests und sonstige Noten (Abfrage, Referat …) zählen wie eine Mitarbeitsnote zu „mündlich/sonstige“. ":""}Fährst du mit der Maus über eine Note, siehst du Datum und Eintrag. Durchgestrichene Noten wurden korrigiert oder gestrichen und zählen nicht mehr. Der Zeugnisvorschlag ist rein rechnerisch, die pädagogische Entscheidung bleibt bei dir. Mit „Noten bearbeiten“ kannst du Noten antippen und korrigieren oder streichen und mit „+ Note“ neue eintragen. Erst „In Akten speichern“ schreibt sie in die Akten.</p></div>`;
     meldung="";
     const fehler=t=>{const g=$("#n-guard");g.hidden=false;g.textContent=t};
     const opDazu=o=>{const l=ops();l.push(o);opsSetzen(l);ed=null;zeichnen()};
     $("#n-close").addEventListener("click",()=>slot.innerHTML="");
+    slot.querySelector(".n-selten").addEventListener("toggle",e=>store.set("noten-selten",e.target.open));
     if(abgl){saNotenAbgleich.verdrahten(slot,abgl);if($("#na-erst"))$("#na-erst").addEventListener("click",()=>saNotenAbgleich.oeffnen(abgl))}
     if(window.saNotenAbgleich)saNotenAbgleich.beiNeu(()=>{if(!ed&&slot.querySelector("#n-gruppe"))zeichnen()});
     $("#n-gruppe").addEventListener("change",e=>{gid=e.target.value;namen={};ed=null;zeichnen()});
@@ -2726,7 +2697,7 @@ function auswertenMitClaude(gid){
 }
 
 /* ---------- Start ---------- */
-$("#q").addEventListener("input",render);
+$("#q").addEventListener("input",()=>render());
 $("#q").addEventListener("keydown",e=>{
   if(e.key==="Escape"){e.target.value="";render()}
   if(e.key==="Enter"){const erste=$("#area .such-ziel, #area .tile .go");if(erste)erste.click();else if($("#frei"))$("#frei").click()}

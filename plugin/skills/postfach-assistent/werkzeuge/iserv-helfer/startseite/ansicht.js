@@ -9,13 +9,15 @@
 "use strict";
 const slot=$("#panel-slot"),dialog=$("#dialog"),dialogBox=dialog.querySelector(".dialog-box"),inhalt=$("#lg-inhalt");
 const REITER=[["akten","Akten"],["noten","Noten"],["fehlzeiten","Fehlzeiten"],["stoff","Stoff & Themen"],["konferenz","Konferenz"],["namen","Namen & Kürzel"]];
-const CLAUDE_GRUPPE=["korrektur","beob-note","zeugnis-noten","wiederholung","lernplaene-gruppe"];
+// Aufträge an die KI passend zum Reiter (ab 0.66), alle weiteren unter „Werkzeuge“
+const KI_REITER={akten:["akte","eltern","lernplan","lernplaene-gruppe","beob-nachtrag"],noten:["korrektur","beob-note","zeugnis-noten","unterschreitung"],fehlzeiten:["fehlzeiten","brief"],stoff:["stunde","wiederholung","pruefung"],konferenz:["konferenz","zeugnis-asv","bericht"],namen:[]};
+const MEHR_REITER={akten:"stunde",noten:"pruefen",fehlzeiten:"fehlzeiten",stoff:"planen",konferenz:"zeugnis",namen:"klassen"};
 const S={v:"heute",gid:null,reiter:store.get("lg-reiter","akten"),tabAktiv:false,leer:0};
 const gruppeVon=gid=>ordner.gruppen.find(g=>g.id===gid);
 
 /* ---------- Bereiche ---------- */
 function ansichtZeigen(v){
-  S.v=v;
+  S.v=v;document.body.dataset.ansicht=v;const menue=$("#leb-menue");if(menue)menue.remove();
   document.querySelectorAll(".ansicht").forEach(a=>a.hidden=a.dataset.v!==v);
   document.querySelectorAll("#nav a,#nav-einst").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   // Fenster-Bereich: in der Lerngruppe sitzt er in der Ansicht, sonst mittig über der Seite
@@ -24,6 +26,7 @@ function ansichtZeigen(v){
   dialogPruefen();
   if(v==="heute")renderHeute();
   if(v==="einstellungen")renderEinst();
+  if(v==="werkzeuge")render();   // Bereich steht in der Adresse (#werkzeuge/zeugnis)
   if(v==="einrichten"&&window.saEinrichten)saEinrichten.zeigen(S.einrSchritt);   // geführte Einrichtung (einrichten.js, ab 0.58)
   if(v==="gruppen")gruppeZeigen(S.gid||store.get("letzte-gruppe","")||((ordner.gruppen[0]||{}).id),S.reiter,true);
 }
@@ -32,6 +35,7 @@ function adresseLesen(){
   const m=h.match(/^gruppe\/([^/]+)(?:\/(\w+))?$/);
   if(m){S.gid=m[1];if(m[2])S.reiter=m[2];return "gruppen"}
   const ei=h.match(/^einrichten(?:\/(\d))?$/);if(ei){S.einrSchritt=ei[1]||null;return "einrichten"}
+  if(/^werkzeuge\/[a-z]+$/.test(h))return "werkzeuge";
   return ["heute","gruppen","werkzeuge","einstellungen"].includes(h)?h:null;
 }
 function geheZu(hash){if(location.hash!=="#"+hash)location.hash=hash;else anwenden()}
@@ -134,17 +138,16 @@ function gruppeZeigen(gid,reiter,ausAdresse){
     inhaltLeer(ordner.zustand==="an"?"Noch keine Lerngruppe angelegt. Links mit „+ Neue Lerngruppe“ beginnen.":"Sobald links dein Datenordner verbunden ist, stehen hier deine Lerngruppen mit Akten, Noten, Fehlzeiten und Namen.");return}
   const feld=n=>((g.gruppeText.match(new RegExp("^"+n+":\\s*(.+)$","mi"))||[])[1]||"").trim();
   const info=[feld("fach")+(feld("kurs")?" "+feld("kurs"):""),`${g.akten.length} Kinder`,g.offen?`${g.offen} offene ${g.offen===1?"Punkt":"Punkte"}`:""].filter(Boolean).join(" · ");
-  kopf.innerHTML=`<h2>${esc(g.id)}</h2><span class="info">${esc(info)}</span><span class="sp"></span><button class="btn live-btn" id="lg-live"${liveHeuteOffen(g.id)?' title="Die Beobachtung von heute ist unterbrochen. Alles ist noch da."':""}>${liveHeuteOffen(g.id)?"● Weitermachen":"● Live-Beobachtung"}</button><button class="btn primary" id="lg-leb" title="Noten für LEB-online auswählen und eintragen lassen; speichern tust du in LEB-online selbst">Nach LEB-online</button>`;
+  kopf.innerHTML=`<h2>${esc(g.id)}</h2><span class="info">${esc(info)}</span><span class="sp"></span><button class="btn live-btn" id="lg-live"${liveHeuteOffen(g.id)?' title="Die Beobachtung von heute ist unterbrochen. Alles ist noch da."':""}>${liveHeuteOffen(g.id)?"● Weitermachen":"● Live-Beobachtung"}</button><button class="btn primary" id="lg-leb" aria-expanded="false" title="Noten, Zeugnis mit AV und SV, Fehltage: Weg auswählen. Speichern tust du in LEB-online selbst">Nach LEB-online ▾</button>`;
   $("#lg-live").addEventListener("click",()=>{store.set("letzte-gruppe",g.id);rasterStarten(g.id,null)});
   if(typeof skalaStandard==="function"&&skalaStandard(g.id,g.gruppeText)==="np")$("#lg-leb").hidden=true;
-  $("#lg-leb").addEventListener("click",async()=>{S.notenOpt={leb:store.get("leb-quelle-"+g.id,null)};if(S.reiter==="noten")await reiterZeigen();else await gruppeZeigen(g.id,"noten");
-    for(let i=0;i<20;i++){const b=document.querySelector("#lg-inhalt .n-edit");if(b){b.scrollIntoView({block:"nearest",behavior:"smooth"});break}await new Promise(r=>setTimeout(r,100))}});
+  $("#lg-leb").addEventListener("click",e=>saFunktionen.lebMenue(e.currentTarget));
   reit.innerHTML=REITER.map(([id,n])=>`<button role="tab" aria-selected="${id===S.reiter}" data-r="${id}">${esc(n)}</button>`).join("");
   reit.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>gruppeZeigen(g.id,b.dataset.r)));
-  const ks=CLAUDE_GRUPPE.map(id=>ALLE.find(k=>k.id===id)).filter(Boolean);
-  cl.hidden=!ks.length;cl.innerHTML=`<span class="t">Mit KI für ${esc(g.id)}</span>`+ks.map(k=>`<button class="btn small" data-k="${esc(k.id)}" title="${esc(k.kurz)}">${esc(k.titel)}</button>`).join("")+`<button class="btn small ghost" data-mehr="1" style="background:transparent;border-color:transparent;color:var(--accent)">Mehr …</button>`;
+  const ks=KI_REITER[S.reiter].map(id=>ALLE.find(k=>k.id===id)).filter(Boolean);
+  cl.hidden=!ks.length;cl.innerHTML=`<span class="t">Mit KI für ${esc(g.id)}</span>`+ks.map(k=>`<button class="btn small" data-k="${esc(k.id)}" title="${esc(k.kurz)}">${esc(k.titel)}</button>`).join("")+`<button class="btn small ghost" data-mehr="1" style="background:transparent;border-color:transparent;color:var(--accent)">Alles zu diesem Thema ›</button>`;
   cl.querySelectorAll("button[data-k]").forEach(b=>b.addEventListener("click",()=>{const k=ALLE.find(x=>x.id===b.dataset.k);if(k)oeffne(k,{gruppe:g.id})}));
-  cl.querySelector("[data-mehr]").addEventListener("click",()=>{$("#q").value="";geheZu("werkzeuge")});
+  cl.querySelector("[data-mehr]").addEventListener("click",()=>{$("#q").value="";geheZu("werkzeuge/"+MEHR_REITER[S.reiter])});
   reiterZeigen();
 }
 function inhaltLeer(text){slot.innerHTML="";const p=document.createElement("p");p.className="lg-leer";p.textContent=text;slot.appendChild(p);S.leer=0}
@@ -158,11 +161,11 @@ function reiterZeigen(){
   if(S.reiter==="konferenz"){store.set("konf-gruppe",g.id);if(window.saKonferenz)return window.saKonferenz.zeigen(g.id);return inhaltLeer("Die Konferenz-Mappe ist auf diesem Gerät nicht geladen.")}
   if(S.reiter==="namen"){
     extra.hidden=false;
-    const k=(t,fn,tipp)=>{const b=document.createElement("button");b.className="btn ghost small";b.textContent=t;if(tipp)b.title=tipp;b.addEventListener("click",fn);extra.appendChild(b)};
+    const k=(t,fn,tipp,id)=>{const b=document.createElement("button");b.className="btn ghost small";b.textContent=t;if(id)b.id=id;if(tipp)b.title=tipp;b.addEventListener("click",fn);extra.appendChild(b)};
     k("Namensliste",()=>_kl(g),"Namen und Codes dieser Lerngruppe bearbeiten");
-    if(ordner.gruppen.length>1)k("Kürzel verknüpfen",zeigeVerknuepfen,"Dasselbe Kind in mehreren Lerngruppen verbinden");
-    k("Code-Zuordnung",zeigeCodeZuordnung,"Codes auf Klassenarbeiten den Kürzeln zuordnen");
-    k("Kürzel nachschlagen",zeigeKuerzel,"Kürzel aus allen Lerngruppen nachschlagen");
+    if(ordner.gruppen.length>1)k("Kürzel verknüpfen",zeigeVerknuepfen,"Dasselbe Kind in mehreren Lerngruppen verbinden","lgx-verkn");
+    k("Code-Zuordnung",zeigeCodeZuordnung,"Codes auf Klassenarbeiten den Kürzeln zuordnen","lgx-code");
+    k("Kürzel nachschlagen",zeigeKuerzel,"Kürzel aus allen Lerngruppen nachschlagen","lgx-nach");
     return _kl(g);
   }
 }
@@ -209,6 +212,9 @@ setInterval(()=>{if(S.v==="heute"&&!document.hidden)renderHeute()},60000);
 /* ---------- Einrichtung & Daten ---------- */
 function renderEinst(){
   einrOffen=true;einrBereit=true;renderEinrichtung();
+  const sp=$("#einst-sprung");
+  if(!sp.childElementCount)[["Schülerdaten","#einst-daten"],["Meine Klasse","#einst-klasse-sec"],["Kalender und Stundenplan","#einst-kal"],["WebUntis","#wu-einst"],["IServ","#is-einst"],["ILE PLUS","#ile-einst"],["Bedienung","#einst-bed"],["Dateien und Ordner","#einst-dateien"]]
+    .forEach(([t,sel])=>{const b=document.createElement("button");b.className="fk-chip";b.textContent=t;b.addEventListener("click",()=>saFunktionen.hervorheben(sel));sp.appendChild(b)});
   const d=$("#einst-daten");d.innerHTML="";
   const k=(box,t,fn,cls,tipp)=>{const b=document.createElement("button");b.className="btn small "+(cls||"ghost");b.textContent=t;if(tipp)b.title=tipp;b.addEventListener("click",fn);box.appendChild(b);return b};
   $("#einst-daten-note").textContent=ordner.zustand==="an"?`${ordner.gruppen.length} Lerngruppen, ${ordner.gruppen.reduce((s,g)=>s+g.akten.length,0)} Akten. ${sdExtern()?"Akten und Kürzellisten liegen in "+sdPfad("")+".":"Akten und Kürzellisten liegen im Datenordner."}`:"Datenordner noch nicht verbunden.";
@@ -249,7 +255,6 @@ function suchZiele(roh){
   for(const g of ordner.gruppen){if(suchNorm(g.id).includes(q))out.push({titel:g.id,kurz:`Lerngruppe · ${g.akten.length} Kinder`,los:()=>{$("#q").value="";render();gruppeZeigen(g.id,store.get("lg-reiter","akten"))}})}
   const k=roh.trim().toUpperCase();
   if(/^[A-ZÄÖÜ]{1,3}\d{1,3}$/.test(k))for(const g of ordner.gruppen){if(g.akten.some(a=>a.kuerzel.toUpperCase()===k))out.push({titel:`${k} in ${g.id}`,kurz:"Akte öffnen",los:()=>{$("#q").value="";render();gruppeZeigen(g.id,"akten");setTimeout(()=>{const b=document.querySelector(`#kids .kid[data-k="${CSS.escape(k)}"]`)||[...document.querySelectorAll("#kids .kid")].find(x=>x.dataset.k.toUpperCase()===k);if(b)b.click()},80)}})}
-  for(const [w,titel,r] of [["noten","Noten",""],["fehlzeit","Fehlzeiten",""],["akte","Akten",""],["namen","Namen & Kürzel",""],["kuerzel","Namen & Kürzel",""]]){if(q.length>=4&&w.startsWith(q.slice(0,Math.min(q.length,w.length)))&&w.includes(q.slice(0,4))){const id={Noten:"noten",Fehlzeiten:"fehlzeiten",Akten:"akten","Namen & Kürzel":"namen"}[titel];if(!out.some(o=>o.titel===titel))out.push({titel,kurz:`in der Lerngruppe ${S.gid||store.get("letzte-gruppe","")||""}`.trim(),los:()=>{$("#q").value="";render();gruppeZeigen(S.gid||store.get("letzte-gruppe","")||((ordner.gruppen[0]||{}).id),id)}})}}
   return out.slice(0,8);
 }
 $("#q").addEventListener("input",()=>{if($("#q").value.trim()){if(S.v!=="werkzeuge"){S.vorSuche=location.hash||"#heute";geheZu("werkzeuge")}}});
